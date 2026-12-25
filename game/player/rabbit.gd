@@ -83,6 +83,7 @@ func _process(delta: float) -> void:
 			position=Vector3.ZERO
 			rig.set_expression("content",.48)
 	Motion.pose_character(rig,delta,elapsed,stride,weight,pose,{
+		"idle":body.is_physics_processing() and not busy() and not (seated or airborne or wet or climbing) and body.get("duck")<.01 and shoot<=0.,
 		"bend":bend,"grip":grip,"target":target,"duck":body.get("duck"),"hop":hop,"air":air_mix,"sprint":sprint,"swim":paddle_mix,"stroke":stroke,
 		"landing":landing,"vertical":body.velocity.y,"shoot":shoot})
 
@@ -132,5 +133,6 @@ func handle(item:Node3D,action:String):
 	t.tween_property(item,"global_transform",original,.36)
 	await t.finished
 	handling=false
+
 
 

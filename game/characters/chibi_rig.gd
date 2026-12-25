@@ -21,6 +21,7 @@ var face := PackedFloat32Array([1.,-.015,0.,1.,0.,0.])
 var action := ""
 var action_time := 0.
 var duration := 0.
+var habits := preload("res://characters/mannerisms.gd").new()
 var time := 0.
 var friend: Node3D
 var glance := 0.
@@ -314,7 +315,7 @@ func apply_pose(dt: float) -> void:
 		remaining-=dt
 		if remaining<=0.:set_expression("neutral")
 	for i in face.size():
-		face[i]=lerpf(face[i],FACES[expression][i],1.-exp(-17.*dt))
+		face[i]=lerpf(face[i],habits.facial(i,FACES[expression][i]),1.-exp(-17.*dt))
 	if in_chat:
 		face[3]=1.-speech
 		face[4]=0.
@@ -352,6 +353,7 @@ func apply_pose(dt: float) -> void:
 		if id.begins_with("Ear"):
 			pose.basis=pose.basis*Basis(Vector3.BACK,(face[1]*5.+interest*(.15 if id=="EarL" else -.05)+.12*pow(maxf(0.,sin(time*3.1+(1.2 if bunny else .0))),16.))*(-1. if id=="EarL" else 1.))
 		set_bone_pose(i,pose)
+
 
 
 

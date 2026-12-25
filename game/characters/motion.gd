@@ -119,7 +119,10 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 	else:
 		rig.drivers.Head.rotation.z+=.023*sin(elapsed*2.6)
 		rig.drivers.Tail.rotation.y=.31*sin(elapsed*2.5)
+	rig.habits.tick(rig,delta,state.get("idle",false) and weight<.02 and pose<.01)
+	rig.habits.perform(rig)
 	rig.apply_pose(delta)
+
 
 
 

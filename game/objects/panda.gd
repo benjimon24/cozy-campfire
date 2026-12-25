@@ -349,7 +349,7 @@ func _physics_process(delta: float) -> void:
 	var swing := walking*sin(stride)
 	model.position.y = .017*sin(clock*3.)+.037*walking*pow(cos(stride),2.)
 	if rig:
-		Motion.pose_character(rig,delta,clock,stride,walking)
+		Motion.pose_character(rig,delta,clock,stride,walking,0.,{"idle":pause>0. and hello<=0.})
 		return
 	model.get_node("Head").rotation.z = .062*sin(clock*2.6)
 	model.get_node("Tail").rotation.y = .31*sin(clock*2.5)
@@ -359,4 +359,5 @@ func _physics_process(delta: float) -> void:
 		var paw := model.get_node("Paw"+suffix)
 		paw.rotation.x = -swing*.55*s
 		paw.rotation.z = 2.11+.35*sin(clock*15.) if hello>0. and s==1 else 0.
+
 
