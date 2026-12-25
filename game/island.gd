@@ -419,7 +419,10 @@ func undo() -> void:
 		return
 	if not placed.is_empty():remove_prop(placed.back(),false)
 
+var social := preload("res://characters/social.gd").new()
+
 func _physics_process(_delta: float) -> void:
+	social.tick(self,_delta)
 	if talking:return
 	$Prompt.visible = false
 	if $Player.get_node("Model").busy():return
@@ -555,6 +558,7 @@ func populate_commons() -> void:
 		model.name="Pip"
 		villager.add_child(model)
 		add_child(villager)
+
 
 
 

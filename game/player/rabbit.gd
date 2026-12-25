@@ -102,6 +102,7 @@ func collect(item:Node3D,what:String):
 	pickup_time=0.
 	held=item
 	kind=what
+	rig.habits.cue=what
 	held.reparent(self,true)
 	pickup_start=held.position
 	initial_scale=held.scale
@@ -133,6 +134,7 @@ func handle(item:Node3D,action:String):
 	t.tween_property(item,"global_transform",original,.36)
 	await t.finished
 	handling=false
+
 
 
 

@@ -184,12 +184,11 @@ func _ready():
 func react(kind:String):
 	reactions.hide()
 	$Model.rig.react(kind)
-	var pip=get_node_or_null("../Panda")
-	if pip and pip.rig and pip.position.distance_to(position)<5.:pip.rig.react(kind)
 
 func _unhandled_key_input(event):
 	if event.pressed and not event.echo:
 		if event.keycode==KEY_R and not $Model.busy() and not $"../Builder".opened and not get_parent().get("entering"):
 			reactions.visible=not reactions.visible
 		elif event.keycode in [KEY_ESCAPE,KEY_CTRL,KEY_E]:reactions.hide()
+
 

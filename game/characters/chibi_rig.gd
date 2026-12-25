@@ -52,12 +52,12 @@ func attention(dt: float, walking: float) -> Basis:
 			glance=1.6 if bunny else 2.2
 		direction=clampf(atan2(-local.x,-local.z),-.56,.56)
 	glance=maxf(0.,glance-dt)
-	var focus := 1. if in_chat else (1.-walking*.75 if facing and glance>0. else 0.)
+	var focus := 1. if in_chat or habits.replying else (1.-walking*.75 if facing and glance>0. else 0.)
 	interest=lerpf(interest,focus,1.-exp(-6.*dt))
 	# Open the two-shot slightly so the speaking mouth clears the muzzle in profile.
-	if in_chat:
+	if in_chat or habits.replying:
 		var view := global_basis.inverse()*Vector3.BACK
-		direction+=.68*clampf(-view.x,-1.,1.)
+		direction+=(.68 if in_chat else .48)*clampf(-view.x,-1.,1.)
 	var idle := .13*sin(clock*1.42)*smoothstep(.15,.85,sin(clock*1.09))*(1.-walking)
 	tilt=lerpf(tilt,lerpf(idle,direction*.72,focus),1.-exp(-7.*dt))
 	var beat := line_age-(.64 if bunny else .1)
@@ -238,6 +238,7 @@ const REACTIONS={
 
 func react(kind:String):
 	if not REACTIONS.has(kind):return
+	habits.cue=kind
 	action=kind
 	action_time=1.8
 	duration=action_time
@@ -353,6 +354,8 @@ func apply_pose(dt: float) -> void:
 		if id.begins_with("Ear"):
 			pose.basis=pose.basis*Basis(Vector3.BACK,(face[1]*5.+interest*(.15 if id=="EarL" else -.05)+.12*pow(maxf(0.,sin(time*3.1+(1.2 if bunny else .0))),16.))*(-1. if id=="EarL" else 1.))
 		set_bone_pose(i,pose)
+
+
 
 
 

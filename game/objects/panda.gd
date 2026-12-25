@@ -15,6 +15,7 @@ var route := 0
 var destination := STOPS[0]
 var pause := 2.8
 var hello := 0.
+var social_stop := 0.
 var clock := 0.
 var stride := 0.
 var patience := 0.
@@ -245,6 +246,7 @@ func arrived() -> void:
 				rig.react("Stretch")
 			1:
 				message.text="A little pearl shell!"
+				rig.habits.cue="pearl"
 				rig.play_action("read",1.35)
 				var shell=get_parent().beach.model("PearlShell",position+Vector3.FORWARD*.52)
 				var tween=shell.create_tween()
@@ -254,6 +256,7 @@ func arrived() -> void:
 				tween.tween_property(shell,"scale",Vector3.ONE*.01,.32)
 				tween.tween_callback(shell.queue_free)
 			2:
+				rig.habits.cue="castle"
 				rig.play_action("reach",1.65)
 				message.text="Pat, pat, pat!"
 				var fort=get_parent().beach.model("SandFort",position+Vector3.FORWARD*.8)
@@ -299,7 +302,10 @@ func _physics_process(delta: float) -> void:
 					model.get_node("Boot"+side).rotation.x=1.3*t
 					model.get_node("Paw"+side).rotation.x=.7*t
 			return
-	if pause>0.:
+	if social_stop>0.:
+		social_stop=maxf(0.,social_stop-delta)
+		face(player.position-position,delta*.48)
+	elif pause>0.:
 		pause -= delta
 		if hello>0. or player.position.distance_to(position)<2.:
 			face(player.position-position,delta)
@@ -349,7 +355,7 @@ func _physics_process(delta: float) -> void:
 	var swing := walking*sin(stride)
 	model.position.y = .017*sin(clock*3.)+.037*walking*pow(cos(stride),2.)
 	if rig:
-		Motion.pose_character(rig,delta,clock,stride,walking,0.,{"idle":pause>0. and hello<=0.})
+		Motion.pose_character(rig,delta,clock,stride,walking,0.,{"idle":(pause>0. or social_stop>0.) and hello<=0.})
 		return
 	model.get_node("Head").rotation.z = .062*sin(clock*2.6)
 	model.get_node("Tail").rotation.y = .31*sin(clock*2.5)
@@ -359,5 +365,6 @@ func _physics_process(delta: float) -> void:
 		var paw := model.get_node("Paw"+suffix)
 		paw.rotation.x = -swing*.55*s
 		paw.rotation.z = 2.11+.35*sin(clock*15.) if hello>0. and s==1 else 0.
+
 
 

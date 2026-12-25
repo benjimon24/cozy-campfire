@@ -13,6 +13,29 @@ var prop: Node3D
 var side := 1.
 var bunny := false
 
+var cue := ""
+var replying := false
+
+func take_cue() -> String:
+	var result := cue
+	cue=""
+	return result
+
+func end_reply():
+	if replying:
+		replying=false
+		act=""
+		amount=0.
+
+func respond(response: String):
+	act=response
+	replying=true
+	prop=null
+	age=0.
+	amount=0.
+	yaw=0.
+	cooldown=5.
+
 func choose(rig) -> void:
 	var settings = rig.get_node_or_null("../../../../WorldSettings") if rig.species=="rabbit" else rig.get_node_or_null("../../../WorldSettings")
 	var weather: int = settings.weather if settings and settings.visible else 0
@@ -45,6 +68,7 @@ func choose(rig) -> void:
 		prop=null
 		yaw=0.
 	act=candidate
+	cue=act
 	last=act
 	side=1. if rng.randf()>.5 else -1.
 	age=0.
@@ -55,6 +79,7 @@ func tick(rig, dt: float, free: bool) -> void:
 	cooldown=maxf(0.,cooldown-dt)
 	if not free or rig.in_chat or rig.action_time>0. or rig.expression!="neutral":
 		still=0.
+		replying=false
 		act=""
 		amount=0.
 		return
@@ -68,7 +93,9 @@ func tick(rig, dt: float, free: bool) -> void:
 		if not is_instance_valid(prop) or not prop.is_visible_in_tree() or rig.global_position.distance_to(prop.global_position)>2.8 or (act in ["warm","embers"] and not prop.get_meta("effect").lit):
 			age=maxf(age,span-.31)
 	amount=smoothstep(0.,.32,age)*smoothstep(0.,.32,span-age)
-	if age>=span:act=""
+	if age>=span:
+		act=""
+		replying=false
 
 func perform(rig) -> void:
 	if amount<=0.:return
@@ -79,6 +106,31 @@ func perform(rig) -> void:
 	var turn := yaw
 	var spread := .0
 	match act:
+		"applause":
+			reach=1.47+.09*pulse
+			nod=.09*sin(age*13.)
+		"copy_stretch":
+			spread=2.69
+			nod=.29
+			tilt=.12*sin(age*4.)
+		"wave_back":
+			tilt=-.16
+			nod=.08
+		"chuckle","delight":
+			nod=.14*sin(age*16.)
+			reach=1.74 if act=="chuckle" else .67
+			spread=.58 if act=="delight" else 0.
+		"encourage","sleepy_nod":
+			nod=-.15+.15*cos(age*7.)
+			tilt=.14
+			reach=1.17 if act=="encourage" else .31
+		"curious":
+			tilt=.27
+			nod=-.12
+			reach=.52
+		"dance_along":
+			tilt=.24*sin(age*4.6)
+			spread=.82+.23*pulse
 		"listen":
 			tilt=.23*side
 			turn=.45*side*sin(age*2.65)
@@ -122,6 +174,18 @@ func perform(rig) -> void:
 		var lift := reach*.12 if act in ["groom","drops","catch"] and sign_x!=side else reach
 		var inward := .0
 		if act in ["warm","savour","groom","huddle"]:inward=.77
+		if act=="applause":
+			# Bring both short paws forward of the vest before closing the gap.
+			var contact := smoothstep(-.8,.7,-cos(age*13.))
+			var palm := Vector3(.162*sign_x,-.265,-.102)
+			var target := Vector3(sign_x*lerpf(.34,.099,contact),.748+.035*pulse,-.397)
+			var shoulder := arm.position+Vector3(-.075*sign_x*contact,0.,-.134)
+			arm.position=arm.position.lerp(shoulder,amount)
+			var aim := Quaternion(palm.normalized(),(target-shoulder).normalized())
+			arm.basis=arm.basis.orthonormalized().slerp(Basis(aim),amount)
+			continue
+		if act=="chuckle":inward=.85
+		if act=="wave_back" and sign_x==1:spread=2.05+.4*sin(age*14.)
 		arm.rotation+=Vector3(lift,sign_x*inward,sign_x*spread)*amount
 		if bunny:
 			var ear: Node3D=rig.drivers["Ear"+suffix]
@@ -133,10 +197,12 @@ func perform(rig) -> void:
 func facial(index: int, base: float) -> float:
 	if amount<=0.:return base
 	if index==0:
-		var relaxed := act in ["warm","savour","sniff","groom","sway","brace"]
+		var relaxed := act in ["chuckle","sleepy_nod","copy_stretch","warm","savour","sniff","groom","sway","brace"]
 		return lerpf(base,.12 if relaxed else 1.13,amount)
 	if index==1:return base+.024*amount
-	if index==3 and act in ["flake","catch","peek","embers"]:return base-.72*amount
+	if index==3 and act in ["applause","delight","wave_back","chuckle","dance_along","flake","catch","peek","embers"]:return base-.72*amount
 	return base
+
+
 
 
