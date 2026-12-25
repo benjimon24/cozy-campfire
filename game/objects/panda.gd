@@ -1,0 +1,360 @@
+extends CharacterBody3D
+
+# Keep coastal trips on the same collision-aware grid as the commons.
+var coast_step=0
+var beach_trip=false
+const COVE=[Vector3(47,0,0),Vector3(57,0,-6.1),Vector3(60,0,-3.6),Vector3(63,0,-7.4)]
+const STOPS := [Vector3(11,0,.17),Vector3(14,0,.46),Vector3(16,0,-.54),Vector3(13,0,2.39),Vector3(10,0,1.39),Vector3(7.38,0,.18)]
+const Motion = preload("res://characters/motion.gd")
+const Rig = preload("res://characters/chibi_rig.gd")
+var rig: Rig
+var villager_name := "Pip"
+var routine := "Morning exercise"
+var actor_id: StringName = &"pip"
+var route := 0
+var destination := STOPS[0]
+var pause := 2.8
+var hello := 0.
+var clock := 0.
+var stride := 0.
+var patience := 0.
+var message := Label3D.new()
+var speech := SubViewport.new()
+var bubble := Sprite3D.new()
+var bubble_label := Label.new()
+var seat: Node3D
+var seat_timer := 0.
+var seat_amount := 0.
+var seat_target := Vector3.ZERO
+var interest: Node3D
+var path := PackedVector3Array()
+var dirty := true
+var nav := AStarGrid2D.new()
+var rng := RandomNumberGenerator.new()
+@onready var player := $"../Player"
+@onready var model := $Pip
+
+func _ready() -> void:
+	rng.seed = 328
+	set_meta("kind","panda")
+	add_to_group("smart_objects")
+	add_to_group("villagers")
+	set_meta("villager_name",villager_name)
+	var shape := CapsuleShape3D.new()
+	shape.height = 1.5
+	shape.radius = .32
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	collision.position.y = .75
+	add_child(collision)
+	message.position.y = 2.07
+	message.font_size = 49
+	message.pixel_size = .005
+	message.outline_size = 13
+	message.outline_modulate = Color("482636")
+	message.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(message)
+	message.hide()
+	speech.size = Vector2i(480,156)
+	speech.transparent_bg = true
+	speech.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(speech)
+	var paper := Panel.new()
+	paper.size = Vector2(480,132)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("fff5d9")
+	style.border_color = Color("9b6a45")
+	style.set_border_width_all(4)
+	style.set_corner_radius_all(28)
+	paper.add_theme_stylebox_override("panel",style)
+	var tail := Polygon2D.new()
+	tail.polygon = PackedVector2Array([Vector2(210,126),Vector2(267,126),Vector2(235,153)])
+	tail.color = Color("9b6a45")
+	speech.add_child(tail)
+	var fill := Polygon2D.new()
+	fill.polygon = PackedVector2Array([Vector2(215,125),Vector2(260,125),Vector2(235,146)])
+	fill.color = Color("fff5d9")
+	speech.add_child(fill)
+	speech.add_child(paper)
+	bubble_label.position = Vector2(20,12)
+	bubble_label.size = Vector2(440,108)
+	bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bubble_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bubble_label.add_theme_font_size_override("font_size",35)
+	bubble_label.add_theme_color_override("font_color",Color("483121"))
+	paper.add_child(bubble_label)
+	bubble.texture = speech.get_texture()
+	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bubble.pixel_size = .0042
+	bubble.position.y = 2.15
+	bubble.shaded = false
+	bubble.hide()
+	add_child(bubble)
+	configure_navigation()
+	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	nav.update()
+	model.rotation.y = PI
+	if actor_id==&"pip":
+		rig=Rig.new()
+		rig.install(model,"pip")
+		return
+	for part in model.get_children():
+		for index in part.mesh.get_surface_count():
+			var base: StandardMaterial3D = part.mesh.surface_get_material(index)
+			var code := base.resource_name.right(6)
+			if code=="ff896d" or code=="ffffff":
+				var accent := base.duplicate() as StandardMaterial3D
+				accent.emission_enabled=true
+				accent.emission=base.albedo_color
+				accent.emission_energy_multiplier=.43
+				part.set_surface_override_material(index,accent)
+				continue
+			if code in ["281821","843026"]:
+				continue
+			var mat := ShaderMaterial.new()
+			mat.shader = preload("res://player/felt.gdshader")
+			mat.set_shader_parameter("dye",base.albedo_color)
+			mat.set_shader_parameter("painted_coat",code=="fffefd")
+			mat.set_shader_parameter("fur",code not in ["e99c29","438781","388681","ffc04a"])
+			part.set_surface_override_material(index,mat)
+
+func configure_navigation() -> void:
+	nav.region = Rect2i(0,0,82,25)
+	nav.cell_size = Vector2(.4,.4)
+	nav.offset = Vector2(6.,-4.8)
+
+func greet() -> void:
+	if is_instance_valid(seat):
+		seat_timer = 0.
+	hello = 2.6
+	if rig:rig.play_action("wave",hello)
+	pause = 2.85
+	if position.x>41.:
+		message.text=["The shells come back with the tide.","Wait for the float to dip!","Let's build a sandcastle!"][rng.randi_range(0,2)]
+		return
+	message.text = ["Hi! I'm Pip.","Race you to the bridge!","Picnic later?"][rng.randi_range(0,2)]
+
+func listen(item: Node3D) -> void:
+	if position.distance_to(item.position)<8.:
+		message.text = "I know that tune!"
+		pause = 3.
+		interest = item
+
+func choose() -> void:
+	if is_instance_valid(seat):
+		return
+	patience = 0.
+	message.text = ""
+	route = (route+1)%STOPS.size()
+	destination = STOPS[route]
+	interest = null
+	if route%2==1:
+		var nearest := 6.
+		for prop in get_tree().get_nodes_in_group("props"):
+			var d := global_position.distance_to(prop.global_position)
+			if prop.get_meta("kind") in ["flowers","campfire","picnic","log"] and d>2. and d<nearest and prop.position.x>7.:
+				var approach: Vector3 = prop.position.direction_to(position)
+				var candidate: Vector3 = prop.position+approach*1.46
+				if candidate.x<6.9 or candidate.x>18. or absf(candidate.z)>4.:
+					continue
+				interest = prop
+				destination = candidate
+				nearest = d
+
+	var settings = get_parent().get_node("WorldSettings")
+	var hour: float = settings.hour if settings.time_auto else [13.,18.6,0.,6.][settings.time]
+	routine = "Morning exercise" if hour>=6. and hour<11. else ("Meadow games" if hour>=11. and hour<17. else ("Commons campfire" if hour>=17. and hour<22. else "Evening rest"))
+	beach_trip=(player.position.x>41. and hour>=5. and hour<19.) or (hour>=10. and hour<11.5 and get_tree().get_nodes_in_group("kickable").is_empty())
+	if beach_trip:
+		interest=null
+		routine=["Beach walk","Shell hunting","Sand sculpting","Watching waves"][coast_step]
+		destination=COVE[coast_step]
+		refresh_route()
+		return
+	if routine in ["Commons campfire","Evening rest"]:
+		interest = null
+		destination = Vector3(27.2,0,1.1) if routine=="Commons campfire" else Vector3(27.4,0,2.1)
+		for prop in get_tree().get_nodes_in_group("props"):
+			if prop.position.x>24. and prop.get_meta("kind","")==("campfire" if routine=="Commons campfire" else "log"):
+				interest = prop
+				destination = prop.position+Vector3(0,0,-1.25)
+				break
+		refresh_route()
+		return
+	var game = get_parent().games
+	for ball in get_tree().get_nodes_in_group("kickable"):
+		if ball.position.x<7. or absf(ball.position.z)>4. or ball.linear_velocity.length()>.4 or game.clock-ball.get_meta("last_kick",-20.)<6.:
+			continue
+		for goal in get_tree().get_nodes_in_group("goals"):
+			if goal.position.distance_to(ball.position)>7.:
+				continue
+			interest = ball
+			destination = ball.position + goal.position.direction_to(ball.position).slide(Vector3.UP).normalized()*.96
+			message.text = "My turn!"
+			break
+	refresh_route()
+
+func refresh_route() -> void:
+	var river = $"../River"
+	var coast=beach_trip or position.x>37.
+	if handles_pip_props() and coast!=(nav.region.size.x==356):
+		if coast:
+			nav.region=Rect2i(0,0,356,89)
+			nav.cell_size=Vector2(.2,.2)
+			nav.offset=Vector2(6.,-8.8)
+		else:
+			configure_navigation()
+		nav.update()
+		dirty=true
+	if dirty:
+		var query := PhysicsShapeQueryParameters3D.new()
+		var shape := SphereShape3D.new()
+		shape.radius = .325 if coast else .38
+		query.shape = shape
+		query.exclude = [get_rid(),player.get_rid()]
+		for other in get_tree().get_nodes_in_group("villagers"):
+			query.exclude.append(other.get_rid())
+		var space := get_world_3d().direct_space_state
+		for y in nav.region.size.y:
+			for x in nav.region.size.x:
+				var id := Vector2i(x,y)
+				var pos := nav.get_point_position(id)
+				query.transform.origin = Vector3(pos.x,.52 if coast else .42,pos.y)
+				nav.set_point_solid(id,not space.intersect_shape(query,1).is_empty() or not river.walkable(query.transform.origin,Vector2(.39,.39)))
+		dirty = false
+	path.clear()
+	var start := Vector2i(((Vector2(position.x,position.z)-nav.offset)/nav.cell_size).round())
+	var end := Vector2i(((Vector2(destination.x,destination.z)-nav.offset)/nav.cell_size).round())
+	if not nav.is_in_boundsv(start) or not nav.is_in_boundsv(end):
+		return
+	var blocked := nav.is_point_solid(start)
+	nav.set_point_solid(start,false)
+	for p in nav.get_point_path(start,end,true):
+		path.append(Vector3(p.x,0,p.y))
+	nav.set_point_solid(start,blocked)
+
+func arrived() -> void:
+	if not beach_trip:return
+	if position.distance_to(destination)<.75:
+		pause=5.
+		match coast_step:
+			0:
+				message.text="I can smell the sea!"
+				rig.react("Stretch")
+			1:
+				message.text="A little pearl shell!"
+				rig.play_action("read",1.35)
+				var shell=get_parent().beach.model("PearlShell",position+Vector3.FORWARD*.52)
+				var tween=shell.create_tween()
+				tween.tween_interval(.18)
+				tween.tween_property(shell,"position:y",.79,.38).set_trans(Tween.TRANS_SINE)
+				tween.tween_interval(.42)
+				tween.tween_property(shell,"scale",Vector3.ONE*.01,.32)
+				tween.tween_callback(shell.queue_free)
+			2:
+				rig.play_action("reach",1.65)
+				message.text="Pat, pat, pat!"
+				var fort=get_parent().beach.model("SandFort",position+Vector3.FORWARD*.8)
+				fort.scale=Vector3(.56,.01,.56)
+				var tween=fort.create_tween()
+				tween.tween_property(fort,"scale:y",.56,1.6)
+				tween.tween_interval(2.)
+				tween.tween_property(fort,"scale:y",.01,.72)
+				tween.tween_callback(fort.queue_free)
+			3:
+				message.text="One wave… two waves…"
+				rig.react("Doze")
+	coast_step=(coast_step+1)%COVE.size()
+
+func handles_pip_props() -> bool:
+	return true
+
+func face(v: Vector3,delta: float) -> void:
+	if v.length_squared()>.001:
+		model.rotation.y = lerp_angle(model.rotation.y,atan2(-v.x,-v.z),minf(delta*8.,1.))
+
+func _physics_process(delta: float) -> void:
+	clock += delta
+	hello = maxf(0,hello-delta)
+	var step := Vector3.ZERO
+	bubble_label.text = message.text
+	bubble.visible = message.text != ""
+	if is_instance_valid(seat):
+		seat_timer -= delta
+		seat_amount = move_toward(seat_amount,1. if seat_timer>0. else 0.,delta*2.22)
+		if seat_timer<=0. and seat_amount==0.:
+			seat.get_node("AffordanceComponent").release(actor_id)
+			seat = null
+			model.position = Vector3.ZERO
+			choose()
+		else:
+			var t := smoothstep(0.,1.,seat_amount)
+			model.position = seat_target*t+Vector3.UP*.155*sin(t*PI)
+			if rig:
+				Motion.pose_character(rig,delta,clock,stride,0.,t,{"hop":sin(t*PI)})
+			else:
+				for side in ["L","R"]:
+					model.get_node("Boot"+side).rotation.x=1.3*t
+					model.get_node("Paw"+side).rotation.x=.7*t
+			return
+	if pause>0.:
+		pause -= delta
+		if hello>0. or player.position.distance_to(position)<2.:
+			face(player.position-position,delta)
+		elif beach_trip:
+			face(Vector3.FORWARD,delta)
+		elif is_instance_valid(interest):
+			face(interest.position-position,delta)
+		if pause<=0.:
+			choose()
+	else:
+		if dirty:
+			refresh_route()
+		while not path.is_empty() and position.distance_to(path[0])<.105:
+			path.remove_at(0)
+		var to := Vector3.ZERO if path.is_empty() else (path[0]-position).slide(Vector3.UP)
+		patience += delta
+		if path.is_empty():
+			pause = 2.3
+			arrived()
+			if is_instance_valid(interest) and handles_pip_props():
+				if interest.get_meta("kind","")=="log" and position.distance_to(interest.position)<2.:
+					var slots = interest.get_node("AffordanceComponent")
+					if slots.claim(actor_id):
+						seat=interest
+						seat_timer=7.
+						var offset: Vector3 = seat.get_meta("seat_axis",Vector3.ZERO)*(1. if slots.slot(actor_id)==1 else -1.)
+						seat_target=to_local(seat.global_position+offset+Vector3.UP*.4)
+						message.text="Time for a rest."
+				if interest.is_in_group("kickable") and position.distance_to(interest.position)<1.75:
+					for goal in get_tree().get_nodes_in_group("goals"):
+						if goal.position.distance_to(interest.position)<7.:
+							get_parent().games.kick(interest,goal.position-interest.position,"Pip")
+							break
+				message.text = {"flowers":"Smells lovely!","campfire":"Toasty!","picnic":"Snack time?","log":"Time for a rest."}.get(interest.get_meta("kind"),"")
+		elif patience>(65. if beach_trip or position.x>38 else 13.):
+			choose()
+		else:
+			step = to.normalized()
+			if not $"../River".walkable(position+step*.25,Vector2(.41,.41)):
+				choose()
+				step = Vector3.ZERO
+			face(step,delta)
+	velocity = step*1.35+Vector3.DOWN
+	move_and_slide()
+	var walking := step.length()
+	stride += delta*walking*7.8
+	var swing := walking*sin(stride)
+	model.position.y = .017*sin(clock*3.)+.037*walking*pow(cos(stride),2.)
+	if rig:
+		Motion.pose_character(rig,delta,clock,stride,walking)
+		return
+	model.get_node("Head").rotation.z = .062*sin(clock*2.6)
+	model.get_node("Tail").rotation.y = .31*sin(clock*2.5)
+	for s in [-1,1]:
+		var suffix := "L" if s<0 else "R"
+		model.get_node("Boot"+suffix).rotation.x = swing*.59*s
+		var paw := model.get_node("Paw"+suffix)
+		paw.rotation.x = -swing*.55*s
+		paw.rotation.z = 2.11+.35*sin(clock*15.) if hello>0. and s==1 else 0.

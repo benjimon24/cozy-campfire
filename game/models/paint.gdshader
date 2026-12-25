@@ -1,0 +1,82 @@
+shader_type spatial;
+uniform vec4 pigment : source_color;
+uniform int finish = 0;
+uniform bool foliage = false;
+global uniform vec4 season_mix;
+global uniform vec4 weather_mix;
+varying vec3 p;
+varying vec3 n;
+
+float hash(vec2 a) {
+	vec3 q = fract(a.xyx * vec3(.1031,.103,.0973));
+	q += dot(q,q.yzx+33.33);
+	return fract((q.x+q.y)*q.z);
+}
+float dab(vec2 a){
+	vec2 i=floor(a), f=fract(a);
+	f=f*f*(3.-2.*f);
+	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+		mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+#include "res://models/bend.gdshaderinc"
+void vertex(){
+	p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	n=MODEL_NORMAL_MATRIX*NORMAL;
+	if(finish==4){
+		VERTEX.x+=(.028+.095*weather_mix.y)*sin(TIME*(1.55+weather_mix.y*3.8)+p.z*1.2+p.x*.84)*smoothstep(.04,1.8,p.y);
+	}
+ VERTEX=roll_ground(VERTEX,MODEL_MATRIX);
+}
+void fragment(){
+	vec2 uv=p.xz+vec2(.67,.91)*p.y;
+	float grain=dab(uv*85.)-.5;
+	float wash=dab(uv*2.4)-.5;
+	float strokes=dab(uv*vec2(19.,38.)+wash*2.)-.5;
+	vec3 c=pigment.rgb;
+	float value=1.+.2*wash+.16*strokes+.16*grain;
+	if(finish==6){
+		vec2 sand_uv=p.xz+vec2(.41,1.)*p.y;
+		value+=.39*(dab(sand_uv*94.)-.5)+.21*(dab(sand_uv*28.)-.5);
+		value-=.18*smoothstep(.71,.94,dab(sand_uv*36.));
+	}else if(finish==1){
+		vec2 cut=abs(n.y)>.55?p.xz:vec2(p.x+p.z,p.y);
+		float ring=cut.y*65.+4.*dab(cut*vec2(1.9,4.3))+sin(cut.x*4.);
+		value+=.11*sin(ring)+.085*sin(ring*2.3)+.24*(dab(cut*vec2(3.,44.))-.5);
+		c*=vec3(1.,.94,.86);
+	}else if(finish==2){
+		float moss=dab(uv*.88)+.36*wash+.19*strokes;
+		c=mix(vec3(.16,.346,.06),vec3(.45,.611,.105),smoothstep(.04,.99,moss));
+		value+=.14*strokes+.14*grain;
+	}else if(finish==3){
+		value+=.47*wash+.24*grain+.2*strokes;
+		c*=vec3(.87,.92,1.)*mix(.59,1.,smoothstep(-.61,-.22,p.y));
+	}else if(finish==4){
+		value+=.27*wash+.20*strokes;
+	}
+	float green=smoothstep(.015,.13,c.g-max(c.r,c.b));
+	float plant=max(float(foliage),green*float(finish==4));
+	float roof=step(.13,pigment.r-pigment.g)*step(.05,pigment.g-pigment.b)*smoothstep(2.45,3.1,p.y);
+	vec3 spring=c*vec3(.88,1.24,.86);
+	vec3 autumn=mix(vec3(.45,.16,.032),vec3(.89,.52,.09),clamp(wash+.5,0.,1.));
+	if(finish==2){autumn=mix(vec3(.36,.37,.09),vec3(.63,.48,.13),clamp(wash+.5,0.,1.));}
+	vec3 winter=c*vec3(.63,.76,.81);
+	c=mix(c,spring,plant*season_mix.x);
+	c=mix(c,autumn,plant*season_mix.z);
+	c=mix(c,winter,plant*season_mix.w);
+	float cover=smoothstep(.28,.79,normalize(n).y+.18*wash+.12*strokes)*smoothstep(-.57,-.17,p.y);
+	cover=max(cover,roof*smoothstep(.02,.54,normalize(n).y));
+	float snow=season_mix.w*cover*(1.-float(finish==5));
+	vec3 painted=c*value*(1.-.21*weather_mix.x);
+	ALBEDO=mix(painted,vec3(.88,.94,1.)*(.95+.11*grain),snow); if(finish==5){EMISSION=vec3(1.96,.68,.095);}
+	ROUGHNESS=mix(.87,.37,weather_mix.x*(1.-snow));
+	SPECULAR=.23;
+}
+
+
+
+
+
+
+
+
+
