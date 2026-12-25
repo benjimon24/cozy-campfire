@@ -54,7 +54,7 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 		"Stretch","Gasp":nod+=reaction*.29
 		"Resolve","Pout":lean-=reaction*.22
 	var pitch := Basis(Vector3.UP,.092*walk)*Basis(Vector3.BACK,roll*.51)*Basis(Vector3.RIGHT,lean)
-	var head := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,nod+lean*.32+.06*air_mix+.26*paddle_mix)
+	var head: Basis=rig.attention(delta,weight)*Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,nod+lean*.32+.06*air_mix+.26*paddle_mix)
 	var shift:=Vector3(-cos(stride)*(.033*walking+.022*skip),rise,0.)
 	var neck_pos := hips+pitch*(neck-hips)+shift
 	for part in rig.drivers.values():
@@ -114,12 +114,13 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 	if bunny:
 		rig.drivers.Satchel.rotation.z = (.09+.086*sprint)*swing+.046*sin(stride-.42)*skip
 		var eyes := rig.drivers.Eyes as Node3D
-		eyes.scale.y=maxf(.055,smoothstep(.0,.085,absf(fmod(elapsed,3.65)-2.8)))
+		eyes.scale.y=rig.eyelids(elapsed)
 		eyes.position+=head*Vector3.UP*(.16*(1.-eyes.scale.y))
 	else:
-		rig.drivers.Head.rotation.z+=.062*sin(elapsed*2.6)
+		rig.drivers.Head.rotation.z+=.023*sin(elapsed*2.6)
 		rig.drivers.Tail.rotation.y=.31*sin(elapsed*2.5)
 	rig.apply_pose(delta)
+
 
 
 

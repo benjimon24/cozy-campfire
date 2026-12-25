@@ -22,6 +22,59 @@ var action := ""
 var action_time := 0.
 var duration := 0.
 var time := 0.
+var friend: Node3D
+var glance := 0.
+var interest := 0.
+var tilt := 0.
+var nearby := false
+var in_chat := false
+var line_age := 10.
+var speech := 0.
+
+func hear_line():
+	in_chat=true
+	line_age=0.
+
+func attention(dt: float, walking: float) -> Basis:
+	var bunny := species=="rabbit"
+	var clock := time+(.0 if bunny else 1.71)
+	line_age+=dt
+	var direction := 0.
+	var facing := false
+	if is_instance_valid(friend) and friend.is_visible_in_tree():
+		var local := to_local(friend.global_position)
+		var distance := Vector2(local.x,local.z).length()
+		if distance>4.:nearby=false
+		facing=local.z<.22*distance and distance<3.65 and absf(local.y)<1.4
+		if facing and not nearby:
+			nearby=true
+			glance=1.6 if bunny else 2.2
+		direction=clampf(atan2(-local.x,-local.z),-.56,.56)
+	glance=maxf(0.,glance-dt)
+	var focus := 1. if in_chat else (1.-walking*.75 if facing and glance>0. else 0.)
+	interest=lerpf(interest,focus,1.-exp(-6.*dt))
+	# Open the two-shot slightly so the speaking mouth clears the muzzle in profile.
+	if in_chat:
+		var view := global_basis.inverse()*Vector3.BACK
+		direction+=.68*clampf(-view.x,-1.,1.)
+	var idle := .13*sin(clock*1.42)*smoothstep(.15,.85,sin(clock*1.09))*(1.-walking)
+	tilt=lerpf(tilt,lerpf(idle,direction*.72,focus),1.-exp(-7.*dt))
+	var beat := line_age-(.64 if bunny else .1)
+	var nod := sin(PI*clampf(beat/.42,0.,1.)) if in_chat else 0.
+	var chatter := smoothstep(0.,.1,line_age)*(1.-smoothstep(1.3,1.85,line_age))
+	speech=chatter*(.54+.32*sin(line_age*22.)+.14*sin(line_age*11.)) if in_chat and not bunny else 0.
+	var cock := (.13 if bunny else -.115)*interest*(.72+.28*sin(clock*2.))
+	return Basis(Vector3.UP,tilt)*Basis(Vector3.BACK,cock)*Basis(Vector3.RIGHT,.042*interest-.13*nod)
+
+func eyelids(elapsed: float) -> float:
+	var bunny := species=="rabbit"
+	var t := fmod(elapsed,13.7 if bunny else 14.6)
+	var closed := 1.
+	for center in ([2.8,6.94,7.23,11.85] if bunny else [3.22,8.1,11.25,11.56]):
+		var d: float=t-center
+		closed=minf(closed,smoothstep(0.,.065 if d<0. else .122,absf(d)))
+	return maxf(.055,closed)
+
 
 func joint(id: String, parent: String, pos: Vector3) -> void:
 	var i := add_bone(id)
@@ -262,12 +315,16 @@ func apply_pose(dt: float) -> void:
 		if remaining<=0.:set_expression("neutral")
 	for i in face.size():
 		face[i]=lerpf(face[i],FACES[expression][i],1.-exp(-17.*dt))
+	if in_chat:
+		face[3]=1.-speech
+		face[4]=0.
+		face[5]=speech*.22
 	for i in 3:
 		mouth.set_blend_shape_value(mouth.find_blend_shape_by_name(["Closed","Frown","Round"][i]),face[i+3])
 	var bunny := species=="rabbit"
 	var torso := delta_from("Coat" if bunny else "Body")
 	var head := delta_from("Head")
-	var blink: float=drivers.Eyes.scale.y if bunny else maxf(.055,smoothstep(0.,.085,absf(fmod(time,4.13)-3.22)))
+	var blink: float=drivers.Eyes.scale.y if bunny else eyelids(time)
 	var offset := {"Root":Transform3D.IDENTITY,"Hips":torso,"Chest":torso,"Spine":torso,"Head":head,
 		"Back":delta_from("Satchel") if bunny else torso,"Tail":torso if bunny else delta_from("Tail")}
 	for side in ["L","R"]:
@@ -285,12 +342,17 @@ func apply_pose(dt: float) -> void:
 		if world!=inherited:
 			var parent_origin := Vector3.ZERO if parent<0 else Vector3(joints[String(get_bone_name(parent))])
 			pose=Transform3D(Basis.IDENTITY,-parent_origin)*inherited.affine_inverse()*world*Transform3D(Basis.IDENTITY,joints[id])
-		if id=="Eyes":pose.basis=Basis.from_scale(Vector3(1.,blink*face[0],1.))
+		if id=="Eyes":
+			pose.origin.x+=tilt*(.026 if in_chat else -.022)
+			pose.basis=Basis.from_scale(Vector3(1.085,blink*face[0]*(1.09-.12*interest),1.))
 		if id.begins_with("Brow"):
-			pose.origin.y+=face[1]
+			pose.origin.y+=face[1]+interest*(.034 if id=="BrowL" else .012)+speech*.01
 			pose.origin.z+=face[1]*.58
 			pose.basis=Basis(Vector3.BACK,face[2]*(-1. if id=="BrowL" else 1.))
 		if id.begins_with("Ear"):
-			pose.basis=pose.basis*Basis(Vector3.BACK,face[1]*5.*(-1. if id=="EarL" else 1.))
+			pose.basis=pose.basis*Basis(Vector3.BACK,(face[1]*5.+interest*(.15 if id=="EarL" else -.05)+.12*pow(maxf(0.,sin(time*3.1+(1.2 if bunny else .0))),16.))*(-1. if id=="EarL" else 1.))
 		set_bone_pose(i,pose)
+
+
+
 

@@ -40,6 +40,10 @@ void fragment() {
 		pattern = 0.;
 		ROUGHNESS = finish==4 ? .26 : .36;
 		SPECULAR = .37;
+		if (finish==4 && dye.r<.3) {
+			float sparkle = smoothstep(.944,.997,dot(NORMAL,normalize(vec3(-.36,.47,.8))));
+			EMISSION = vec3(.95,.86,.72)*sparkle + vec3(.095,.042,.017)*smoothstep(.1,.78,-NORMAL.y);
+		}
 		if (dye.r>.5) { EMISSION = dye*.25; }
 	} else if (finish == 6) {
 		EMISSION = dye*.76;
@@ -49,4 +53,5 @@ void fragment() {
 	}
 	ALBEDO = dye*(1.+pattern*detail);
 }
+
 

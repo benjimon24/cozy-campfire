@@ -98,6 +98,7 @@ func _ready() -> void:
 	if actor_id==&"pip":
 		rig=Rig.new()
 		rig.install(model,"pip")
+		rig.friend=player
 		return
 	for part in model.get_children():
 		for index in part.mesh.get_surface_count():
@@ -358,3 +359,4 @@ func _physics_process(delta: float) -> void:
 		var paw := model.get_node("Paw"+suffix)
 		paw.rotation.x = -swing*.55*s
 		paw.rotation.z = 2.11+.35*sin(clock*15.) if hello>0. and s==1 else 0.
+

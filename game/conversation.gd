@@ -52,15 +52,22 @@ func begin(other):
 	else:
 		lines.append("I'm thinking of taking a walk to Shell Cove. Follow the bridges east if you want to join me.")
 	page=0
+	animate_line()
 	wait=.26
 	words.text=lines[0]
 	forward.text="E   Next"
 	show()
 
+func animate_line():
+	if npc.rig:npc.rig.hear_line()
+	player.get_node("Model").rig.hear_line()
+
 func finish():
 	if not visible:return
 	hide()
 	world.talking=false
+	player.get_node("Model").rig.in_chat=false
+	if is_instance_valid(npc) and npc.rig:npc.rig.in_chat=false
 	world.get_node("WorldSettings").show()
 	player.set_physics_process(true)
 	if is_instance_valid(npc):
@@ -78,8 +85,7 @@ func advance():
 	wait=.16
 	words.text=lines[page]
 	if page==lines.size()-1:forward.text="E   Goodbye"
-	if npc.rig:npc.rig.react("Wonder")
-	player.get_node("Model").rig.react("Resolve")
+	animate_line()
 
 func _input(event):
 	if visible and event is InputEventKey and event.pressed and not event.echo:
@@ -98,3 +104,5 @@ func _physics_process(dt):
 	if npc.rig:npc.Motion.pose_character(npc.rig,dt,npc.clock,npc.stride,0.,npc.seat_amount)
 	wait=maxf(0.,wait-dt)
 	if Input.is_action_just_pressed("interact"):advance()
+
+

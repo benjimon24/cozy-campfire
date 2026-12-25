@@ -10,6 +10,7 @@ var rig := Rig.new()
 
 func _ready() -> void:
 	rig.install(rabbit,"rabbit")
+	rig.friend=get_node_or_null("../../Panda")
 
 var run_mix := 0.0
 var air_mix := 0.0
@@ -131,4 +132,5 @@ func handle(item:Node3D,action:String):
 	t.tween_property(item,"global_transform",original,.36)
 	await t.finished
 	handling=false
+
 
