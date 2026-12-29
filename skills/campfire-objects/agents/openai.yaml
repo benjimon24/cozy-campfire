@@ -1,0 +1,4 @@
+interface:
+  display_name: "Campfire · Interactive Objects"
+  short_description: "Build editable props and persistent interactions"
+  default_prompt: "Use $campfire-objects to add an editable two-seat garden bench."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Campfire · Visual Review"
+  short_description: "Review concept fidelity in actual Godot gameplay"
+  default_prompt: "Use $campfire-review to compare this scene to the approved art and refine it."

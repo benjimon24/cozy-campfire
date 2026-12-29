@@ -1,0 +1,4 @@
+interface:
+  display_name: "Campfire · Terrain and Traversal"
+  short_description: "Build terrain, paths and reliable villager routes"
+  default_prompt: "Use $campfire-terrain to add a hillside path and test both directions."

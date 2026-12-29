@@ -1,0 +1,4 @@
+interface:
+  display_name: "Campfire · Miniature Modeling"
+  short_description: "Build tactile Blender assets for Cozy Campfire"
+  default_prompt: "Use $campfire-models to refine a villager or furniture model and verify its export."

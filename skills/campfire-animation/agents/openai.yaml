@@ -1,0 +1,4 @@
+interface:
+  display_name: "Campfire · Character Animation"
+  short_description: "Animate expressive shared rigs and social gestures"
+  default_prompt: "Use $campfire-animation to give Pip a playful new reaction without blocking movement."
