@@ -132,7 +132,7 @@ func greet() -> void:
 	hello = 2.6
 	if rig:rig.play_action("wave",hello)
 	pause = 2.85
-	if position.x>41.:
+	if position.x>41. and position.z> -10.:
 		message.text=["The shells come back with the tide.","Wait for the float to dip!","Let's build a sandcastle!"][rng.randi_range(0,2)]
 		return
 	message.text = ["Hi! I'm Pip.","Race you to the bridge!","Picnic later?"][rng.randi_range(0,2)]
@@ -168,6 +168,29 @@ func choose() -> void:
 	var hour: float = settings.hour if settings.time_auto else [13.,18.6,0.,6.][settings.time]
 	routine = "Morning exercise" if hour>=6. and hour<11. else ("Meadow games" if hour>=11. and hour<17. else ("Commons campfire" if hour>=17. and hour<22. else "Evening rest"))
 	beach_trip=(player.position.x>41. and hour>=5. and hour<19.) or (hour>=10. and hour<11.5 and get_tree().get_nodes_in_group("kickable").is_empty())
+	var at_garden:bool=player.position.z< -10. and player.position.x<43.
+	var leaving_garden:=position.z< -10. and not at_garden
+	if at_garden and position.x>41. and position.z> -10.:
+		beach_trip=false
+		routine="Terrace walk"
+		interest=null
+		destination=Vector3(29,0,-2.2)
+		refresh_route()
+		return
+	if at_garden or leaving_garden:
+		beach_trip=false
+		routine="Terrace walk"
+		interest=null
+		destination=Vector3(32,1.5,-20.65) if position.z> -19. else Vector3(30,0,-13)
+		if leaving_garden:destination=Vector3(29,0,-2.2)
+		if at_garden and player.position.z< -19. and (position.z< -19. or player.seated):
+			for obj in get_tree().get_nodes_in_group("props"):
+				if obj.get_meta("kind","")=="log" and obj.position.z< -20. and (not player.seated or obj==player.log_seat):
+					interest=obj
+					destination=obj.position+obj.basis.z*1.18+obj.basis.x*(.56 if player.seated else -.56)
+					break
+		refresh_route()
+		return
 	if beach_trip:
 		interest=null
 		routine=["Beach walk","Shell hunting","Sand sculpting","Watching waves"][coast_step]
@@ -199,12 +222,19 @@ func choose() -> void:
 
 func refresh_route() -> void:
 	var river = $"../River"
-	var coast=beach_trip or position.x>37.
-	if handles_pip_props() and coast!=(nav.region.size.x==356):
+	var coast=beach_trip or (position.x>37. and position.z> -10.)
+	var north:=position.z< -5. or destination.z< -5.
+	var width:=356 if coast else (181 if north else 82)
+	if handles_pip_props() and width!=nav.region.size.x:
 		if coast:
 			nav.region=Rect2i(0,0,356,89)
 			nav.cell_size=Vector2(.2,.2)
 			nav.offset=Vector2(6.,-8.8)
+		elif north:
+			configure_navigation()
+			nav.cell_size=Vector2(.2,.2)
+			nav.region=Rect2i(0,0,181,161)
+			nav.offset=Vector2(6.,-27.2)
 		else:
 			configure_navigation()
 		nav.update()
@@ -212,7 +242,7 @@ func refresh_route() -> void:
 	if dirty:
 		var query := PhysicsShapeQueryParameters3D.new()
 		var shape := SphereShape3D.new()
-		shape.radius = .325 if coast else .38
+		shape.radius = .325 if coast or north else .38
 		query.shape = shape
 		query.exclude = [get_rid(),player.get_rid()]
 		for other in get_tree().get_nodes_in_group("villagers"):
@@ -222,7 +252,7 @@ func refresh_route() -> void:
 			for x in nav.region.size.x:
 				var id := Vector2i(x,y)
 				var pos := nav.get_point_position(id)
-				query.transform.origin = Vector3(pos.x,.52 if coast else .42,pos.y)
+				query.transform.origin = river.ground(Vector3(pos.x,0,pos.y))+Vector3.UP*(.53 if coast or pos.y< -7. else .42)
 				nav.set_point_solid(id,not space.intersect_shape(query,1).is_empty() or not river.walkable(query.transform.origin,Vector2(.39,.39)))
 		dirty = false
 	path.clear()
@@ -230,11 +260,23 @@ func refresh_route() -> void:
 	var end := Vector2i(((Vector2(destination.x,destination.z)-nav.offset)/nav.cell_size).round())
 	if not nav.is_in_boundsv(start) or not nav.is_in_boundsv(end):
 		return
+	# Route around Rabbit's stationary collider while sharing the landing.
+	var occupied:Array[Vector2i]=[]
+	if north and player.seated:
+		var cell:=Vector2i(((Vector2(player.position.x,player.position.z)-nav.offset)/nav.cell_size).round())
+		for y in range(-5,6):
+			for x in range(-5,6):
+				var id:=cell+Vector2i(x,y)
+				if not nav.is_in_boundsv(id) or nav.is_point_solid(id):continue
+				if nav.get_point_position(id).distance_to(Vector2(player.position.x,player.position.z))<.87:
+					nav.set_point_solid(id,true)
+					occupied.append(id)
 	var blocked := nav.is_point_solid(start)
 	nav.set_point_solid(start,false)
 	for p in nav.get_point_path(start,end,true):
-		path.append(Vector3(p.x,0,p.y))
+		path.append(river.ground(Vector3(p.x,0,p.y)))
 	nav.set_point_solid(start,blocked)
+	for id in occupied:nav.set_point_solid(id,false)
 
 func arrived() -> void:
 	if not beach_trip:return
@@ -284,6 +326,7 @@ func _physics_process(delta: float) -> void:
 	var step := Vector3.ZERO
 	bubble_label.text = message.text
 	bubble.visible = message.text != ""
+	bubble.position.y=2.15+seat_amount*(.7 if routine=="Terrace walk" else .0)
 	if is_instance_valid(seat):
 		seat_timer -= delta
 		seat_amount = move_toward(seat_amount,1. if seat_timer>0. else 0.,delta*2.22)
@@ -316,9 +359,11 @@ func _physics_process(delta: float) -> void:
 		if pause<=0.:
 			choose()
 	else:
+		if routine=="Terrace walk" and player.seated and player.log_seat!=interest and player.log_seat.position.z< -20. and player.log_seat.get_meta("kind","")=="log":
+			choose()
 		if dirty:
 			refresh_route()
-		while not path.is_empty() and position.distance_to(path[0])<.105:
+		while not path.is_empty() and (position-path[0]).slide(Vector3.UP).length()<.105:
 			path.remove_at(0)
 		var to := Vector3.ZERO if path.is_empty() else (path[0]-position).slide(Vector3.UP)
 		patience += delta
@@ -330,21 +375,22 @@ func _physics_process(delta: float) -> void:
 					var slots = interest.get_node("AffordanceComponent")
 					if slots.claim(actor_id):
 						seat=interest
+						if routine=="Terrace walk":face(seat.basis.z,1.)
 						seat_timer=7.
 						var offset: Vector3 = seat.get_meta("seat_axis",Vector3.ZERO)*(1. if slots.slot(actor_id)==1 else -1.)
 						seat_target=to_local(seat.global_position+offset+Vector3.UP*.4)
-						message.text="Time for a rest."
+						message.text="" if routine=="Terrace walk" and player.seated else "Time for a rest."
 				if interest.is_in_group("kickable") and position.distance_to(interest.position)<1.75:
 					for goal in get_tree().get_nodes_in_group("goals"):
 						if goal.position.distance_to(interest.position)<7.:
 							get_parent().games.kick(interest,goal.position-interest.position,"Pip")
 							break
 				message.text = {"flowers":"Smells lovely!","campfire":"Toasty!","picnic":"Snack time?","log":"Time for a rest."}.get(interest.get_meta("kind"),"")
-		elif patience>(65. if beach_trip or position.x>38 else 13.):
+		elif patience>(65. if routine=="Terrace walk" or beach_trip or position.x>38 else 13.):
 			choose()
 		else:
 			step = to.normalized()
-			if not $"../River".walkable(position+step*.25,Vector2(.41,.41)):
+			if not $"../River".walkable(position+step*minf(.25,to.length()),Vector2(.39,.39)):
 				choose()
 				step = Vector3.ZERO
 			face(step,delta)
@@ -365,6 +411,3 @@ func _physics_process(delta: float) -> void:
 		var paw := model.get_node("Paw"+suffix)
 		paw.rotation.x = -swing*.55*s
 		paw.rotation.z = 2.11+.35*sin(clock*15.) if hello>0. and s==1 else 0.
-
-
-

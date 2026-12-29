@@ -136,6 +136,8 @@ func _ready() -> void:
 		starter(data)
 	$Builder.setup(self)
 	populate_commons()
+	for fixture in [["log",32,-22.,0.],["orchard",35,-23.6,0.],["lantern",30.1,-22.,0.],["flowers",33.7,-21.8,0.],["flowers",30,-18.3,0.],["flowers",34,-18.3,0.],["cherry",23.8,-21.9,0.],["orchard",40,-23.,0.]]:
+		starter(fixture)
 	add_child(beach)
 	var bag=preload("res://bag.gd").new()
 	bag.name="Bag"
@@ -192,6 +194,7 @@ func allowed(p: Vector3,key: String,yaw: float,spec := {}, ignore: PhysicsBody3D
 	var door := p+Basis(Vector3.UP,yaw)*Vector3(0,0,3.31)
 	var house: bool=spec.get("tree_form","")=="Cottage"
 	if house and not original and not $River.fits(door,Vector2(.5,.5),yaw):return false
+	if house and not is_equal_approx($River.garden.height(door),p.y):return false
 	if not house and is_instance_valid(cottage) and not original:
 		var diff := Basis(Vector3.UP,-yaw)*(door_position()-p)
 		if absf(diff.x)<size.x*.5+.43 and absf(diff.z)<size.z*.5+.43:return false
@@ -223,7 +226,7 @@ func allowed(p: Vector3,key: String,yaw: float,spec := {}, ignore: PhysicsBody3D
 	return true
 
 func try_place(p: Vector3,key := "bench",yaw := 0.,spec := {}) -> bool:
-	p.y = 0
+	p=$River.ground(p)
 	if not allowed(p,key,yaw,spec):
 		return false
 	var prop := spawn(key,p,yaw,spec)
@@ -318,7 +321,7 @@ var history: Array[Dictionary] = []
 var starters := {}
 
 func starter(data: Array) -> void:
-	var pos := Vector3(data[1],0,data[2])
+	var pos:Vector3=$River.ground(Vector3(data[1],0,data[2]))
 	var id := "%s@%.3f,%.3f"%[data[0],pos.x,pos.z]
 	starters[id]=[data[0],pos,data[3]]
 	spawn(data[0],pos,data[3]).set_meta("starter",id)
@@ -330,7 +333,7 @@ func editable(prop: PhysicsBody3D) -> bool:
 	return prop!=$Player.log_seat and (not seat or seat.users.is_empty())
 
 func ground_point(prop: PhysicsBody3D) -> Vector3:
-	return Vector3(prop.position.x,0,prop.position.z)
+	return $River.ground(prop.position)
 
 func remember(prop: PhysicsBody3D, op: String) -> void:
 	var state := {"token":prop.get_instance_id(),"op":op,"object":prop,"pos":ground_point(prop),"angle":prop.rotation.y}
@@ -355,12 +358,12 @@ func move_prop(prop: PhysicsBody3D, p: Vector3, angle: float, record := true) ->
 	if not editable(prop):return false
 	var kind: String=prop.get_meta("kind")
 	var options: Dictionary=prop.get_meta("spec",{})
-	p.y=0
+	p=$River.ground(p)
 	if not allowed(p,kind,angle,options,prop,"" if record else prop.get_meta("starter","")):return false
 	if record:remember(prop,"move")
 	var factor := float(options.get("size",1.))
 	if prop is RigidBody3D:
-		p.y=.33*factor+.035
+		p.y+=.33*factor+.035
 		prop.linear_velocity=Vector3.ZERO
 		prop.angular_velocity=Vector3.ZERO
 		prop.set_meta("home",p)
@@ -387,9 +390,17 @@ func remove_prop(prop: PhysicsBody3D, record := true) -> bool:
 	return true
 
 func undo() -> void:
+	if not $Builder.stroke.is_empty():
+		$Builder.finish_stroke(true)
+		$Builder.cancel_edit()
+		return
 	$Builder.cancel_edit()
 	while not history.is_empty():
 		var cmd := history.back() as Dictionary
+		if cmd.op=="paint":
+			for id in cmd.before:$River.garden.set_tile(id,cmd.before[id])
+			history.pop_back()
+			return
 		if cmd.op=="delete":
 			if not allowed(cmd.pos,cmd.kind,cmd.angle,cmd.spec,null,cmd.starter):
 				$Builder.notice("Clear the old spot to undo")
@@ -558,7 +569,3 @@ func populate_commons() -> void:
 		model.name="Pip"
 		villager.add_child(model)
 		add_child(villager)
-
-
-
-

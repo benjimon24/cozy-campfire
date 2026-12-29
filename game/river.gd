@@ -105,7 +105,15 @@ func split_grass(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3):
 	split_grass(st,mid,b,c)
 
 var beach_models={}
+var garden := preload("res://terrain/garden.gd").new()
+
+func ground(p:Vector3)->Vector3:
+	p.y=garden.height(p)
+	return p
+
 func _ready() -> void:
+	add_child(garden)
+	$Landscape/Upland.position.x-=4.
 	refine_banks()
 	paint_landscape()
 	var sand=ShaderMaterial.new()
@@ -171,7 +179,11 @@ func _ready() -> void:
 	barrier(Vector3(40.22,-1.5,0),Vector3(7.6,3.,2.12))
 	for side in [-1,1]:
 		barrier(Vector3(40.22,2.,side),Vector3(7.35,4.,.24))
-	barrier(Vector3(13,-2,-9),Vector3(62,3.8,2.4))
+	# Leave the commons crossing open and contain swimmers around the north shore.
+	barrier(Vector3(2,-2,-9),Vector3(40,3.8,2.4))
+	barrier(Vector3(43,-2,-9),Vector3(2,3.8,2.4))
+	barrier(Vector3(32,-2,-30),Vector3(28,4,1))
+	for x in [19.,43.]:barrier(Vector3(x,-2,-19),Vector3(1,4,21))
 	for bank in [Vector4(-11,8,5,5),Vector4(3,12,12,4.1),Vector4(15,12,6,4)]:
 		var body := StaticBody3D.new()
 		add_child(body)
@@ -195,6 +207,8 @@ func can_land(goal: Vector3, player: CharacterBody3D) -> bool:
 	query.transform.origin = goal+capsule.position
 	query.exclude = [player.get_rid()]
 	query.collision_mask=3
+	if garden.inside(goal):
+		return garden.height(goal)==0. and garden.walk(goal,.32) and get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
 	for poly in banks:
 		if Geometry2D.is_point_in_polygon(Vector2(goal.x,-goal.z),poly):
 			return get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
@@ -212,6 +226,7 @@ func barrier(pos: Vector3, size: Vector3, angle := 0.0) -> void:
 	add_child(body)
 
 func fits(pos: Vector3, extent := Vector2(1,.45), yaw := 0.) -> bool:
+	if garden.inside(pos):return garden.fits(pos,extent,yaw)
 	for bank in banks:
 		var valid := true
 		for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
@@ -272,11 +287,9 @@ func paint_object(root: Node) -> void:
 
 
 func walkable(pos: Vector3, extent: Vector2) -> bool:
+	if pos.z< -7. and garden.walk(pos,maxf(extent.x,extent.y)):return true
+	if garden.inside(pos):return false
 	if absf(pos.z)+extent.y < .89 and pos.x>=36. and pos.x<=44.4:return true
 	if absf(pos.z)+extent.y < .89 and pos.x>=19.15 and pos.x<=26.:
 		return true
 	return fits(pos,extent)
-
-
-
-

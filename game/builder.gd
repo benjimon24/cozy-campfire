@@ -23,6 +23,45 @@ var grid := MeshInstance3D.new()
 var status := Label.new()
 var rotation_text: Label
 var snap_button := Button.new()
+var ground_menu:=OptionButton.new()
+var stroke:Dictionary={}
+var last_brush:=Vector3.INF
+
+func finish_stroke(cancel:=false):
+	if not stroke.is_empty():
+		if cancel:
+			for id in stroke:world.get_node("River").garden.set_tile(id,stroke[id])
+		else:
+			world.history.append({"op":"paint","before":stroke.duplicate()})
+			if world.history.size()>128:world.history.pop_front()
+	stroke.clear()
+	last_brush=Vector3.INF
+
+func paint_at(p:Vector3):
+	var patch=world.get_node("River").garden
+	var index:=ground_menu.selected-1
+	var n:=1 if last_brush==Vector3.INF else maxi(1,ceili(last_brush.distance_to(p)*5.))
+	for j in n:
+		var at:=p if n==1 else last_brush.lerp(p,float(j+1)/n)
+		var id:String=patch.cell(at)
+		if id=="" or patch.tiles.get(id,0)==index:continue
+		if not stroke.has(id):stroke[id]=patch.tiles.get(id,0)
+		patch.set_tile(id,index)
+	last_brush=p
+
+func ground_tool(index:int):
+	ground_menu.select(index)
+	finish_stroke(true)
+	cancel_edit()
+	if index==0:
+		select(key,spec)
+		return
+	ghost.visible=false
+	outline.mesh.size=Vector2(.5,.5)
+	outline.material_override.set_shader_parameter("extent",outline.mesh.size)
+	edit_button.button_pressed=false
+	for tile in tiles.values():tile.button_pressed=false
+
 var step_button := Button.new()
 var pointer_override := Vector2.INF
 var pending := false
@@ -80,6 +119,7 @@ func cancel_edit() -> void:
 	if rotation_text:update_angle()
 
 func edit_mode() -> void:
+	if ground_menu.selected>0:ground_tool(0)
 	cancel_edit()
 	edit_only=true
 	edit_button.button_pressed=true
@@ -108,7 +148,14 @@ func delete_selected() -> void:
 
 func ground(at: Vector2) -> Vector3:
 	var ray := camera.project_ray_normal(at)
-	var intersection=Plane(Vector3.UP,0.).intersects_ray(camera.project_ray_origin(at),ray)
+	var origin:=camera.project_ray_origin(at)
+	var patch=world.get_node("River").garden
+	var upper=Plane(Vector3.UP,patch.RISE).intersects_ray(origin,ray)
+	if upper!=null and patch.inside(upper) and upper.z<=patch.ORIGIN.z:return upper
+	var incline=Plane(Vector3(0,1,.375).normalized(),patch.ORIGIN+Vector3.UP*patch.RISE).intersects_ray(origin,ray)
+	if incline!=null and patch.connector(incline-patch.ORIGIN):return incline
+	var intersection=Plane(Vector3.UP,0.).intersects_ray(origin,ray)
+	if intersection!=null and patch.inside(intersection) and intersection.z<patch.ORIGIN.z:return Vector3(intersection.x,patch.RISE,patch.ORIGIN.z)
 	return intersection if intersection!=null else center
 
 func pick(at: Vector2) -> PhysicsBody3D:
@@ -276,6 +323,14 @@ func setup(island) -> void:
 	snap_button.button_pressed = true
 	button(snapping,"0.5 m",cycle_step,step_button)
 	button(snapping,"Hide leaves",toggle_crowns,leaves_button)
+	ground_menu.add_item("Props")
+	for finish in world.get_node("River").garden.FINISH:ground_menu.add_item("Ground  ·  "+finish)
+	ground_menu.focus_mode=Control.FOCUS_NONE
+	ground_menu.item_selected.connect(ground_tool)
+	var surface_row:=row()
+	ground_menu.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	surface_row.add_child(ground_menu)
+	button(surface_row,"Terrace",func():center=Vector3(29.,1.,-18.);zoom_goal=19.)
 	var footer := row()
 	button(footer,"Undo   Z",world.undo)
 	button(footer,"Center",recenter)
@@ -392,6 +447,8 @@ func write(value: String) -> void:
 	select(parsed.key,parsed)
 
 func select(id: String,options := {}) -> void:
+	finish_stroke(true)
+	ground_menu.select(0)
 	cancel_edit()
 	edit_only=false
 	edit_button.button_pressed=false
@@ -420,12 +477,13 @@ func select(id: String,options := {}) -> void:
 
 func recenter() -> void:
 	center = world.get_node("Player").position
-	center.y = 0
+	center.y = world.get_node("River").garden.height(center)
 	center.x -= 2.55
 	distance = 14.
 	zoom_goal=distance
 
 func toggle() -> void:
+	finish_stroke(true)
 	opened = !opened
 	visible = opened
 	cancel_edit()
@@ -450,11 +508,11 @@ func toggle() -> void:
 var snapshots=preload("res://town_save.gd").new()
 
 func save_island():
-	if world.entering or dragging:return
+	if world.entering or dragging or not stroke.is_empty():return
 	notice("Island and cottage saved" if snapshots.save(world)!="" else "Could not save island")
 
 func load_island():
-	if world.entering or dragging:return
+	if world.entering or dragging or not stroke.is_empty():return
 	for file in snapshots.files():
 		if "_backup" in file:continue
 		if snapshots.restore(world,file):
@@ -465,6 +523,7 @@ func load_island():
 	notice("Save an island first")
 
 func turn(amount: int) -> void:
+	if ground_menu.selected>0:return
 	yaw = fposmod(yaw-amount*PI/(2. if selected and selected==world.cottage else 4.),TAU)
 	update_angle()
 	if selected:pending_turn=true
@@ -497,7 +556,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_G: flip_grid()
 			KEY_DELETE: delete_selected()
 			KEY_ESCAPE:
-				if selected:cancel_edit()
+				if ground_menu.selected>0:ground_tool(0)
+				elif selected:cancel_edit()
 				else:toggle()
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
@@ -507,7 +567,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				holding=true
 				released=false
 			MOUSE_BUTTON_RIGHT:
-				if selected:cancel_edit()
+				if ground_menu.selected>0:ground_tool(0)
+				elif selected:cancel_edit()
 				else:toggle()
 			MOUSE_BUTTON_WHEEL_UP:zoom_goal=maxf(7.,zoom_goal-1.)
 			MOUSE_BUTTON_WHEEL_DOWN:zoom_goal=minf(26.,zoom_goal+1.)
@@ -523,7 +584,7 @@ func _process(delta: float) -> void:
 	var dir := Vector2.ZERO if typing() else Input.get_vector("west","east","north","south")
 	center += Vector3(dir.x,0,dir.y)*delta*distance*.7
 	center.x = clampf(center.x,-13.,80.)
-	center.z = clampf(center.z,-11.,11.)
+	center.z = clampf(center.z,-29.,11.)
 	distance=lerpf(distance,zoom_goal,1.-exp(-14.*delta))
 	camera.position = center+Vector3(0,.85,.53)*distance
 	camera.look_at(center)
@@ -539,6 +600,25 @@ func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(selected) and actions.visible:cancel_edit()
 	var drop := false
 	var over := not get_viewport().get_visible_rect().has_point(mouse) or panel.get_global_rect().has_point(mouse)
+	if ground_menu.selected>0:
+		var patch=world.get_node("River").garden
+		var point:=ground(mouse)
+		var ok:bool=not over and patch.cell(point)!=""
+		var cell:=Vector3(floorf(point.x*2.)*.5+.25,point.y,floorf(point.z*2.)*.5+.25)
+		if grid.mesh.size.x!=5.:grid.mesh.size=Vector2.ONE*5.
+		grid.position=cell+Vector3.UP*.045
+		grid.visible=ok and snap
+		outline.visible=ok
+		outline.position=cell+Vector3.UP*.062
+		outline.rotation.y=0.
+		outline.material_override.set_shader_parameter("valid",ok)
+		if ok and (holding or released or pending):paint_at(point)
+		if not ok:last_brush=Vector3.INF
+		if released:finish_stroke()
+		pending=false
+		released=false
+		status.text=ground_menu.text if ok else "Paint on a flat terrace lawn"
+		return
 	if pending:
 		pending=false
 		if get_viewport().get_visible_rect().has_point(click) and not panel.get_global_rect().has_point(click):
@@ -559,6 +639,7 @@ func _physics_process(_delta: float) -> void:
 	var p := ground(mouse)
 	if dragging:p+=drag_offset
 	if snap:p=p.snapped(Vector3(step,0,step))
+	p=world.get_node("River").ground(p)
 	if selected:
 		if dragging and released:
 			if over or get_viewport().gui_get_hovered_control()!=null:
@@ -606,5 +687,3 @@ func _physics_process(_delta: float) -> void:
 	elif edit_only:status.text="Select an object"
 	else:status.text=caption+"   /   "+("Choose a spot" if over else ("Click to place" if ready_to_drop else "Blocked"))
 	if Time.get_ticks_msec()<message_until:status.text=message
-
-

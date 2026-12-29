@@ -16,6 +16,8 @@ func picture(filename: String) -> void:
 func run() -> void:
 	var world := preload("res://island.tscn").instantiate()
 	root.add_child(world)
+	# Exercise the weather layer in isolation. social.gd separately tests interruptions.
+	world.social.quiet=30.
 	var camera = world.get_node("Camera")
 	var player = world.get_node("Player")
 	var pip = world.get_node("Panda")
@@ -113,4 +115,3 @@ func run() -> void:
 	fire.free()
 	print("PASS mannerisms")
 	quit()
-

@@ -4,7 +4,7 @@ const CharacterRig = preload("res://characters/chibi_rig.gd")
 
 const DIRECTORY := "user://island_snapshots"
 const BOOK := preload("res://notebook.gd")
-const VERSION := 1
+const VERSION := 2
 var directory := DIRECTORY
 
 func files() -> Array[String]:
@@ -33,7 +33,8 @@ func valid_position(value: Variant) -> bool:
 			return false
 		if not is_finite(n) or absf(n)>82.:
 			return false
-	return value[0]>=-14 and value[0]<=81 and value[1]>=-3 and value[1]<=20 and value[2]>=-12 and value[2]<=12
+	if value[2]< -12. and (value[0]<19. or value[0]>43.):return false
+	return value[0]>=-14 and value[0]<=81 and value[1]>=-3 and value[1]<=20 and value[2]>=-30 and value[2]<=12
 
 func capture(world) -> Dictionary:
 	var player = world.get_node("Player")
@@ -46,7 +47,7 @@ func capture(world) -> Dictionary:
 		var key: String = obj.get_meta("kind")
 		var spec: Dictionary = obj.get_meta("spec",{})
 		var anchor: Vector3 = obj.get_meta("home",obj.position)
-		anchor.y = 0
+		anchor.y = world.get_node("River").garden.height(anchor)
 		var item := {"instance_id":obj.get_meta("id"),"base_id":key,"adjectives":spec.get("mods",[]),
 			"phrase":spec.get("phrase",""),"origin":coords(anchor),"angle":obj.rotation.y}
 		if spec.has("tree_form"):item.tree_form=spec.tree_form
@@ -68,7 +69,7 @@ func capture(world) -> Dictionary:
 		if not obj.has_meta("id") and obj.get_meta("kind","")=="lantern":
 			fixtures.append(obj.get_meta("effect").visible)
 	var safe: Vector3 = player.climb_to if player.climbing else player.position
-	return {"version":VERSION,"terrain_seed":84920481,"placed_objects":records,
+	return {"version":VERSION,"garden":{"layout":"terrace-1","tiles":world.get_node("River").garden.tiles.duplicate()},"terrain_seed":84920481,"placed_objects":records,
 		"rabbit_outfit":player.get_node("Model").rig.worn.duplicate(),"pip_outfit":panda.rig.worn.duplicate(),
 		"player":coords(safe),"swimming":player.swimming,"yaw":player.get_node("Model").rotation.y,
 		"score":world.games.score,"dusk":camp.dusk,"fire":camp.lit,"lamp":camp.get_node("Lantern").visible,
@@ -108,10 +109,20 @@ func read(name: String) -> Dictionary:
 		return raw
 	return {}
 
+func valid_anchor(world,value:Variant)->bool:
+	if not valid_position(value):return false
+	var p:=position_of(value)
+	if p.z>=-10.:return true
+	var garden=world.get_node("River").garden
+	return garden.cell(p)!="" and is_equal_approx(p.y,garden.height(p))
+
 func valid(world,data: Dictionary) -> bool:
 	if not world.beach.valid(data.get("seaside",{})):return false
-	if data.get("version")!=VERSION or data.get("terrain_seed")!=84920481:
+	if (data.get("version")!=1 and data.get("version")!=VERSION) or data.get("terrain_seed")!=84920481:
 		return false
+	if data.version==VERSION:
+		var patch=data.get("garden")
+		if not patch is Dictionary or patch.get("layout")!="terrace-1" or not world.get_node("River").garden.valid(patch.get("tiles")):return false
 	for key in ["rabbit_outfit","pip_outfit"]:
 		if data.has(key) and not CharacterRig.valid_outfit(data[key]):return false
 	if not valid_position(data.get("player")) or not valid_position(data.get("pip")):
@@ -139,7 +150,7 @@ func valid(world,data: Dictionary) -> bool:
 		if not data.starter_layout is Dictionary:return false
 		for id in data.starter_layout:
 			var state=data.starter_layout[id]
-			if not world.starters.has(id) or not state is Dictionary or not valid_position(state.get("origin")):return false
+			if not world.starters.has(id) or not state is Dictionary or not valid_anchor(world,state.get("origin")):return false
 			if not state.get("angle") is float and not state.get("angle") is int:return false
 			if not is_finite(state.angle) or not state.get("lit",true) is bool:return false
 	var ids := {}
@@ -149,7 +160,7 @@ func valid(world,data: Dictionary) -> bool:
 		if not row.get("instance_id") is String or ids.has(row.instance_id):
 			return false
 		ids[row.instance_id]=true
-		if not valid_position(row.get("origin")) or not row.get("phrase") is String:
+		if not valid_anchor(world,row.get("origin")) or not row.get("phrase") is String:
 			return false
 		if not row.get("angle") is float and not row.get("angle") is int:
 			return false
@@ -181,6 +192,7 @@ func restore(world,name: String) -> bool:
 		player.update_seat(2.)
 	world.get_node("Builder").cancel_edit()
 	world.history.clear()
+	world.get_node("River").garden.restore(data.garden.tiles if data.version==VERSION else {})
 	world.beach.restore(data.get("seaside",{}))
 	world.home=data.get("home",{}).duplicate(true)
 	if is_instance_valid(panda.seat):
@@ -193,7 +205,8 @@ func restore(world,name: String) -> bool:
 	for id in world.starters:
 		var new_beach_item:bool=not data.get("shell_cove",false) and world.starters[id][1].x>41.
 		if id=="SandFort" and not data.has("seaside"):new_beach_item=true
-		if not new_beach_item and id!="Cottage" and data.has("starter_layout") and not data.starter_layout.has(id) and (data.get("editable_clearing")==true or not world.get_node("River").forms.has(id)):continue
+		var new_garden_item:bool=data.version==1 and world.starters[id][1].z< -10.
+		if not new_garden_item and not new_beach_item and id!="Cottage" and data.has("starter_layout") and not data.starter_layout.has(id) and (data.get("editable_clearing")==true or not world.get_node("River").forms.has(id)):continue
 		var default_prop: Array=world.starters[id]
 		var saved: Dictionary=data.get("starter_layout",{}).get(id,{})
 		var pos: Vector3=position_of(saved.origin) if saved.has("origin") else default_prop[1]
@@ -251,8 +264,3 @@ func restore(world,name: String) -> bool:
 			idx+=1
 	world.get_node("Builder").recent.assign(data.recent)
 	return true
-
-
-
-
-
