@@ -8,10 +8,13 @@ const Motion = preload("res://characters/motion.gd")
 const Rig = preload("res://characters/chibi_rig.gd")
 const ShellPickup = preload("res://characters/shell_pickup.gd")
 var rig := Rig.new()
+var umbrella: Node3D
 
 func _ready() -> void:
 	rig.install(rabbit,"rabbit")
 	rig.friend=get_node_or_null("../../Panda")
+	umbrella=preload("res://characters/umbrella.gd").new()
+	umbrella.setup(get_parent(),rig,"rabbit")
 
 var run_mix := 0.0
 var air_mix := 0.0

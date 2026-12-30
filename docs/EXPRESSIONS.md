@@ -81,7 +81,7 @@ Each expression has a short, wordless sound, pitched for the species and quieter
 
 ## Umbrellas
 
-When it rains every villager puts up an umbrella, each in their own colour, a moment apart, and folds it when the rain stops. The right paw holds it, so expressions use the other arm. Rowan leaves the guitar alone in the wet. The look follows the parasol in [bag-and-shade](../references/concepts/world/bag-and-shade.png). The same umbrella is in the spawn menu, open on the ground. Rabbit has none. [Captures](../references/reviews/expressions.html#umbrellas).
+When it rains every villager puts up an umbrella, each in their own colour, a moment apart, and folds it when the rain stops. The right paw holds it, so expressions use the other arm. Rowan leaves the guitar alone in the wet. The look follows the parasol in [bag-and-shade](../references/concepts/world/bag-and-shade.png). The same umbrella is in the spawn menu, open on the ground. Rabbit has a sky-blue one, and tucks it away to swim, climb, fish, pick things up, play guitar or go through a door. [Captures](../references/reviews/expressions.html#umbrellas).
 
 ## Changing it
 

@@ -114,8 +114,11 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 		arm.set_meta("stretch",1.)
 		var shoulder:=arm.position
 		rig.gesture(arm,sign_x==1)
-		if sign_x==1 and not bunny:rig.hold_up(arm,shoulder)
-		arm.scale = Vector3(1.,1.+.24*sprint+.29*kick,1.)*float(arm.get_meta("stretch"))
+		var free:=1.
+		if sign_x==1:
+			rig.hold_up(arm,shoulder)
+			free-=rig.carry
+		arm.scale = Vector3(1.,1.+(.24*sprint+.29*kick)*free,1.)*float(arm.get_meta("stretch"))
 		var hold:float=state.get("grip_l" if sign_x==-1 else "grip_r",grip)
 		var palm_target:Vector3=state.get("target",Vector3.ZERO)+Vector3(state.get("spread",.21)*sign_x,.016+.035*deep,.06)
 		if bunny and rig.action=="guitar" and rig.action_time>0.:
@@ -130,7 +133,7 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 			arm.scale=Vector3.ONE*lerpf(1.,clampf(goal.length()/palm.length(),.95,state.get("stretch",1.2)),hold)
 		if bunny:
 			var ear := rig.drivers["Ear"+side] as Node3D
-			ear.rotation.x += duck*1.03+.24*bend+.08*walking+.98*sprint+.148*sin(2.*stride-1.26+.16*sign_x)*walking+.18*sin(stride-.58)*weight*sprint+.043*sin(elapsed*2.6+sign_x)+vertical*.044*air_mix+.24*hop+.19*paddle_mix+state.get("ears",0.)
+			ear.rotation.x += duck*1.03+.24*bend+.08*walking+.98*sprint+.148*sin(2.*stride-1.26+.16*sign_x)*walking+.18*sin(stride-.58)*weight*sprint+.043*sin(elapsed*2.6+sign_x)+vertical*.044*air_mix+.24*hop+.19*paddle_mix+.30*rig.carry+state.get("ears",0.)
 			ear.rotation.z = .071*sin(elapsed*2.1+sign_x)+.052*swing+.069*cos(stride-.62)*skip+.046*sign_x*skip
 	if bunny:
 		rig.drivers.Satchel.rotation.z = (.09+.086*sprint)*swing+.046*sin(stride-.42)*skip+.17*state.get("tuck",0.)

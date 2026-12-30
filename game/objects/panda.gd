@@ -107,7 +107,7 @@ func _ready() -> void:
 
 func raise_umbrella() -> void:
 	umbrella=preload("res://characters/umbrella.gd").new()
-	umbrella.setup(self)
+	umbrella.setup(self,rig,pattern if pattern!="" else String(actor_id))
 
 func configure_navigation() -> void:
 	nav.region = Rect2i(0,0,82,25)

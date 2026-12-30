@@ -350,13 +350,13 @@ var carry := 0.
 
 # Where that paw holds it, in the figure's rest pose: forward and well out from the cheek.
 func grip() -> Vector3:
-	return Vector3(origins.PawR)+Vector3(.74,-.04,-.67).normalized()*Vector3(PALM.get(species,Vector3(.168,-.30,-.12))).length()*1.05
+	return Vector3(joints.ArmR)+Vector3(.74,-.04,-.67).normalized()*Vector3(PALM.get(species,Vector3(.168,-.30,-.12))).length()*1.05
 
 func hold_up(arm: Node3D, shoulder: Vector3) -> void:
 	if carry<=0.:return
-	var chest: Basis=delta_from("Body").basis
+	var chest: Basis=delta_from("Coat" if species=="rabbit" else "Body").basis
 	var rest: Vector3=PALM.get(species,Vector3(.168,-.30,-.12))
-	var line: Vector3=chest*(grip()-Vector3(origins.PawR))
+	var line: Vector3=chest*(grip()-Vector3(joints.ArmR))
 	arm.position=arm.position.lerp(shoulder,carry)
 	arm.basis=arm.basis.orthonormalized().slerp(Basis(Quaternion(rest.normalized(),line.normalized())),carry)
 	arm.set_meta("stretch",lerpf(float(arm.get_meta("stretch",1.)),1.05,carry))
@@ -365,7 +365,8 @@ func gesture(arm: Node3D, right: bool) -> void:
 	if action_time<=0.:return
 	var amount := sin(PI*clampf(action_time/duration,0.,1.))
 	if acting>0.:
-		var side:="r" if right else "l"
+		# With the right paw on an umbrella, the left one waves and points.
+		var side:="r" if right or carry>.5 else "l"
 		var sign_x:=1. if right else -1.
 		var turn:Vector3=act["arm_"+side]
 		var free:=Basis.from_euler(Vector3(turn.x,turn.y*sign_x,turn.z*sign_x))
@@ -399,12 +400,13 @@ func gesture(arm: Node3D, right: bool) -> void:
 		arm.set_meta("stretch",lerpf(1.,stretch,acting))
 	elif action=="angle" and right:
 		arm.rotation.x=1.43+.72*(1.-smoothstep(0.,.55,duration-action_time))+.05*sin(time*5.)
-	elif action=="wave" and right:
+	elif action=="wave" and right!=(carry>.5):
+		var sign_x:=1. if right else -1.
 		if species!="rabbit":
 			var lift := smoothstep(0.,.2,minf(action_time,duration-action_time))
-			arm.rotation.z=lift*(1.41+.24*sin(time*15.))
+			arm.rotation.z=sign_x*lift*(1.41+.24*sin(time*15.))
 		else:
-			arm.rotation.z=(2.01+.24*sin(time*19.))*amount
+			arm.rotation.z=sign_x*(2.01+.24*sin(time*19.))*amount
 	elif action=="guitar":
 		# Villagers play whole songs, so their paws settle at once.
 		if species in FOLK:amount=smoothstep(0.,.35,minf(action_time,duration-action_time))

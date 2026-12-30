@@ -174,7 +174,7 @@ func perform(rig) -> void:
 		var lift := reach*.12 if act in ["groom","drops","catch"] and sign_x!=side else reach
 		var inward := .0
 		if act in ["warm","savour","groom","huddle"]:inward=.77
-		if act=="applause":
+		if act=="applause" and not (sign_x==1 and rig.carry>.5):
 			# Bring both short paws forward of the vest before closing the gap.
 			var contact := smoothstep(-.8,.7,-cos(age*13.))
 			var palm := Vector3(.162*sign_x,-.265,-.102)
@@ -185,7 +185,8 @@ func perform(rig) -> void:
 			arm.basis=arm.basis.orthonormalized().slerp(Basis(aim),amount)
 			continue
 		if act=="chuckle":inward=.85
-		if act=="wave_back" and sign_x==1:spread=2.05+.4*sin(age*14.)
+		if sign_x==1 and rig.carry>.5:continue
+		if act=="wave_back" and (sign_x==1 or rig.carry>.5):spread=2.05+.4*sin(age*14.)
 		arm.rotation+=Vector3(lift,sign_x*inward,sign_x*spread)*amount
 		if bunny:
 			var ear: Node3D=rig.drivers["Ear"+suffix]

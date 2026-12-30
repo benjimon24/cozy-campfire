@@ -99,6 +99,38 @@ func run():
 	player.position=Vector3(101.2,.05,4.2)
 	await frames(40)
 	await photo("Play")
+	# Rabbit has one too, and puts it away to use both paws.
+	var mine=player.get_node("Model").umbrella
+	var figure=player.get_node("Model").rig
+	check(mine.open>=1. and mine.visible,"Rabbit puts it up")
+	check((figure.drivers.ArmR.global_transform*figure.PALM.rabbit).distance_to(mine.global_position)<.12,"Rabbit holds the pole")
+	var spin:float=player.get_node("Model").rotation.y
+	for i in [["Rabbit",Vector3(1.5,2.,4.8),PI],["RabbitBack",Vector3(1.2,3.,4.8),0.]]:
+		player.get_node("Model").rotation.y=i[2]
+		view(player.position+i[1],player.position+Vector3(.1,1.35,0),36.)
+		await frames(4)
+		await photo(i[0])
+	view(player.position+Vector3(1.5,2.,4.8),player.position+Vector3(.1,1.35,0),36.)
+	player.react("Wave")
+	await frames(40)
+	view(player.position+Vector3(1.5,2.,4.8),player.position+Vector3(.1,1.35,0),36.)
+	await photo("RabbitWave")
+	await frames(120)
+	Input.action_press("east")
+	Input.action_press("run")
+	await frames(26)
+	view(player.position+Vector3(1.,1.8,5.2),player.position+Vector3(0,1.35,0),36.)
+	await photo("RabbitRun")
+	Input.action_release("run")
+	Input.action_release("east")
+	await frames(20)
+	player.get_node("Model").gesture("guitar")
+	await frames(24)
+	check(mine.open==0.,"Rabbit folds it to play")
+	await frames(140)
+	check(mine.open>=1.,"Rabbit puts it up again")
+	player.get_node("Model").rotation.y=spin
+	camera.set_process(true)
 	# No guitar in the wet.
 	var rowan=world.get_node("Rowan")
 	for i in rowan.profile.stops.size():
@@ -112,6 +144,7 @@ func run():
 		break
 	settings.choose("weather",0)
 	await frames(190)
+	check(mine.open==0. and figure.carry==0.,"Rabbit folds it away")
 	for npc in cast:check(npc.umbrella.open==0. and not npc.umbrella.visible and npc.rig.carry==0.,npc.name+" folds it away")
 	# The older villagers on the main island have a simpler body.
 	world.queue_free()
