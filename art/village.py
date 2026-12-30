@@ -1,4 +1,4 @@
-"""Build Riverbend's town hall, peach stall and fountain. Run from the project root:
+"""Build Riverbend's town hall, peach stall, fountain, flower cart and notice board. Run from the project root:
 
 blender -b --factory-startup --python-exit-code 1 -P art/village.py
 
@@ -29,11 +29,14 @@ PINK = ["f0a5b4", "f6bcc4"]
 
 # Plaster shares the plain finish. Kept named so its look can change in one place.
 WALL = LIME
+FLOOR = .72
+# Straight part of the door, below its arch.
+SPRING = 1.0
 
 
 def town_hall():
     k = Kit("TownHall", 21)
-    FLOOR, EAVE, RIDGE = .6, 3.2, 5.62
+    EAVE, RIDGE = 3.2, 5.62
     # Main walls and stone footing.
     k.box((0, 1.75, 0), (10.9, 3.3, 5.4), PLASTER, WALL, .12, None, 0, .0)
     k.box((0, 1.95, 2.6), (4.55, 3.0, 1.15), PLASTER, WALL, .06)
@@ -94,7 +97,7 @@ def town_hall():
         vine(k, V((s * 2.62, .7, 2.94)), 2.2, .3)
         vine(k, V((s * 5.26, .7, 2.96)), 1.5, .26)
         lamp(k, V((s * 2.02, 2.5, 3.24)))
-        urn(k, V((s * 2.5, 0, 3.9)))
+        urn(k, V((s * 2.78, 0, 3.86)))
         for i in range(4):
             x = s * (3.25 + i * .72)
             kind = i % 3
@@ -302,19 +305,19 @@ def front_gable(k):
     k.box((0, 3.25, face + .1), (4.2, .26, .24), OAK[0], WOOD, .04, None, 0, .014)
     clock(k, V((0, 4.42, face + .2)))
     # Door.
-    door = V((0, .6, face))
-    k.arch_solid(door + V((0, 0, .02)), 1.24, 1.12, .3, "4b2516", PLAIN)
+    door = V((0, FLOOR, face))
+    k.arch_solid(door + V((0, 0, .02)), 1.24, SPRING, .3, "4b2516", PLAIN)
     for i in range(8):
         x0, x1 = -1.2 + i * .3 + .009, -1.2 + (i + 1) * .3 - .009
-        edge = [V((x0, .01, 0))] + [V((x0 + (x1 - x0) * j / 6, 1.12 + math.sqrt(max(0, 1.215 ** 2 - (x0 + (x1 - x0) * j / 6) ** 2)), 0)) for j in range(7)] + [V((x1, .01, 0))]
+        edge = [V((x0, .01, 0))] + [V((x0 + (x1 - x0) * j / 6, SPRING + math.sqrt(max(0, 1.215 ** 2 - (x0 + (x1 - x0) * j / 6) ** 2)), 0)) for j in range(7)] + [V((x1, .01, 0))]
         mid = sum(edge, V()) / len(edge)
         rows = [[door + mid + (p - mid) * s + V((0, 0, z)) for p in edge] for s, z in ((1, -.02), (1, .085), (.985, .1))]
         k.grid(rows, CORAL[i % 3], UPRIGHT, True, True)
-    k.arch_frame(door + V((0, 0, .1)), 1.24, 1.12, .42, .36, HONEY, 8, 2, "d79a5e")
+    k.arch_frame(door + V((0, 0, .1)), 1.24, SPRING, .42, .36, HONEY, 8, 2, "d79a5e")
     for s in (-1, 1):
-        k.sprig(door + V((s * .52, 1.22, .13)), .47, "d9a953", PLAIN, spin(V((0, 0, 1)), s * .5))
-        k.ball(door + V((s * .2, .78, .11)), .15, GOLD, METAL, (.68, 1, .3), 12)
-        k.ball(door + V((s * .2, .78, .19)), .075, GOLD, METAL, (1, 1, 1), 10)
+        k.sprig(door + V((s * .52, 1.14, .13)), .47, "d9a953", PLAIN, spin(V((0, 0, 1)), s * .5))
+        k.ball(door + V((s * .2, .72, .11)), .15, GOLD, METAL, (.68, 1, .3), 12)
+        k.ball(door + V((s * .2, .72, .19)), .075, GOLD, METAL, (1, 1, 1), 10)
 
 
 def clock(k, at):
@@ -429,7 +432,7 @@ def belfry(k):
 
 
 def steps(k, floor):
-    count = 4
+    count = 5
     for i in range(count):
         top = floor - i * floor / count
         front = 3.75 + i * .3
@@ -439,21 +442,28 @@ def steps(k, floor):
             e = min(1.62, x + w)
             if 1.62 - e < .35:
                 e = 1.62
-            k.box(((x + e) / 2, top - .085, front - .3), (e - x - .012, .17, .66), k.pick(ROCK), CARVED, .04, None, 0, .008)
+            k.box(((x + e) / 2, top - .08, front - .3), (e - x - .012, .16, .66), k.pick(ROCK), CARVED, .04, None, 0, .008)
             x = e
-        k.box((0, (top - .15) / 2, front - .35), (3.2, max(.02, top - .15), .5), "8f8480", STONE, .01)
+        k.box((0, (top - .14) / 2, front - .35), (3.2, max(.02, top - .14), .5), "8f8480", STONE, .01)
+    # Side walls slope with the stair and flare toward the square.
     for s in (-1, 1):
-        for i in range(3):
-            y = floor + .2 - i * .2
-            k.box((s * 1.88, y / 2, 3.52 + i * .5), (.5, y, .52), k.pick(ROCK), CARVED, .07, None, 0, .014)
+        n = 3
+        for i in range(n):
+            a, b = i / n, (i + .99) / n
+            place = lambda t, y: V((s * (1.84 + .32 * t * t), y, 3.3 + 1.82 * t))
+            high = lambda t: floor + .2 - (floor - .08) * max(0, t - .16) / .84
+            low, up = (place(a, 0) + place(b, 0)) * .5, (high(a) + high(b)) * .5
+            yaw = facing(math.atan2(place(b, 0).x - place(a, 0).x, place(b, 0).z - place(a, 0).z))
+            k.box(low + UP * (up - .1) * .5, (.36, max(.08, up - .1), (place(b, 0) - place(a, 0)).length), k.pick(ROCK), CARVED, .05, yaw, 0, .01)
+            k.beam(place(a, high(a) - .05), place(b, high(b) - .05), .17, .46, k.pick(ROCK), CARVED, .06, .01, V((1, 0, 0)))
 
 
-for part in ("village_stall.py", "village_fountain.py"):
+for part in ("village_stall.py", "village_fountain.py", "village_square.py"):
     exec(compile((HERE / part).read_text(), part, "exec"))
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain)):
+    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain), ("flower_cart", flower_cart), ("notice_board", notice_board)):
         group = bpy.data.collections.new(name)
         bpy.context.scene.collection.children.link(group)
         print("FACES", name, build().finish(group))

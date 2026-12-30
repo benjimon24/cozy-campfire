@@ -120,6 +120,14 @@ func run():
 		else:check(false,"No route to %s, path ends %s"%[row[0],pip.path[-1] if pip.path.size() else null])
 	check(route(gate,Layout.SIDE_DOOR+Vector3(.8,0,0)),"No route to the bakery side door")
 	for row in Layout.STALLS:check(route(gate,row[1]+Vector3(0,0,1.3)),"No route to "+row[0])
+	check(route(gate,Layout.BOARD+Vector3(0,0,1.4)),"No route to the notice board")
+	# The hall steps must carry Rabbit to the door and back to the square.
+	var foot:Vector3=Layout.BUILDINGS[0][1]+Vector3(0,.05,6.)
+	player.position=foot
+	await frames(4)
+	check(await walk(foot+Vector3(0,.67,-2.4)),"Rabbit cannot climb the hall steps, stuck at %s"%player.position)
+	check(await walk(foot),"Rabbit cannot leave the hall steps, stuck at %s"%player.position)
+	for key in ["north","south","east","west"]:Input.action_release(key)
 	print("DOORS ",doors," of ",Layout.BUILDINGS.size())
 
 	var space=world.get_world_3d().direct_space_state

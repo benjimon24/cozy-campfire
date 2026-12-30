@@ -1,46 +1,60 @@
 # Loaded by village.py. Peach stall from the market study, customer side at +Z.
-OAKS = ["885634", "94603b", "7a4b2b"]
-SOFT = ["b17a49", "bd8854", "a56e40"]
+OAKS = ["875f46", "926a4e", "7a5440"]
+SOFT = ["b2855f", "bd916b", "a67a57"]
 ROPE = "e3c087"
 WICK = ["c48b48", "b67c3c", "d29c58"]
 
 
-def lash(k, at, radius, turns=4):
+def lash(k, at, half, turns=4):
+    """Rope wound round a square post."""
     for i in range(turns):
-        k.hoop(V(at) + V((k.jig(.004), (i - (turns - 1) / 2) * .05, k.jig(.004))), radius, .03, ROPE, FELT, spin(V((1, 0, 0)), k.jig(.06)), 7, 16)
+        y, lean = (i - (turns - 1) / 2) * .05, k.jig(.02)
+        ring = []
+        for j in range(24):
+            d = V((math.cos(math.tau * j / 24), 0, math.sin(math.tau * j / 24)))
+            r = (half + .012) / max(abs(d.x), abs(d.z)) ** .72
+            ring.append(V(at) + d * r + UP * (y + lean * d.x))
+        k.tube(ring + ring[:2], .03, ROPE, FELT, 7, False)
 
 
-def post(k, a, b, r, color):
+def timber(k, a, b, wide, color):
+    """Square upright post, slightly worn."""
     a, b = V(a), V(b)
-    k.tube([a.lerp(b, i / 6) + V((k.jig(.006), 0, k.jig(.006))) for i in range(7)], lambda t: r * (1.06 - .12 * t), color, UPRIGHT, 12)
+    k.box((a + b) * .5, (wide, (b - a).length, wide), color, UPRIGHT, .04, None, 0, .007)
 
 
-def rail(k, a, b, r, color, sag=0):
+def grain(k, at, way, r):
+    """Pale end grain with one growth ring."""
+    q = UP.rotation_difference(way).to_matrix()
+    k.lathe(at, [(0, 0), (r, 0), (r * .94, .012), (r * .62, .014), (r * .58, .008), (r * .5, .014), (0, .016)], "dcab70", WOOD, 14, q)
+
+
+def strut(k, a, b, wide, color):
+    """Square rail with end grain showing."""
     a, b = V(a), V(b)
-    k.tube([a.lerp(b, i / 10) - UP * sag * math.sin(math.pi * i / 10) for i in range(11)], r, color, WOOD, 12)
     d = (b - a).normalized()
+    k.beam(a, b, wide, wide, color, WOOD, .026, .005, V((0, 0, 1)) if abs(d.z) < .5 else V((1, 0, 0)))
     for p, s in ((a, -1), (b, 1)):
-        q = UP.rotation_difference(d * s).to_matrix()
-        k.lathe(p + d * s * .002, [(0, 0), (r * .92, 0), (r * .86, .014), (0, .016)], "dcab70", WOOD, 12, q)
+        grain(k, p, d * s, wide * .34)
 
 
 def peach_stall():
     k = Kit("PeachStall", 7)
-    # Frame.
+    # Frame of square timbers.
     for x in (-1.3, 1.3):
-        post(k, (x, 0, .62), (x, 2.7, .62), .115, OAKS[1])
-        post(k, (x, 0, -.62), (x, 2.95, -.62), .105, OAKS[0])
-        for p in ((x, 1.0, .62), (x, 2.48, .62), (x, 2.6, -.62)):
-            lash(k, p, .12)
-        rail(k, (x, 2.56, 1.0), (x, 3.06, -.3), .07, OAKS[2])
-        rail(k, (x, 3.06, -.28), (x, 2.7, -.98), .07, OAKS[2])
+        timber(k, (x, 0, .62), (x, 2.7, .62), .22, OAKS[1])
+        timber(k, (x, 0, -.62), (x, 2.95, -.62), .2, OAKS[0])
+        for p in ((x, 1.02, .62), (x, 2.42, .62), (x, 2.55, -.62)):
+            lash(k, p, .112)
+        strut(k, (x, 2.56, 1.0), (x, 3.06, -.3), .14, OAKS[2])
+        strut(k, (x, 3.06, -.28), (x, 2.7, -.98), .14, OAKS[2])
         k.beam((x, 1.78, .64), (x * .56, 2.56, .68), .15, .13, OAKS[1])
         k.beam((x, 1.95, -.55), (x, 2.78, .1), .13, .12, OAKS[1], out=V((1, 0, 0)))
-        rail(k, (x * 1.09, 1.62, .95), (x * 1.09, 1.7, -.85), .065, SOFT[0])
-        lash(k, (x * 1.01, 1.64, .62), .125, 3)
+        strut(k, (x * 1.13, 2.14, 1.0), (x * 1.13, 2.2, -.9), .15, SOFT[0])
+        lash(k, (x * 1.01, 1.94, .62), .112, 3)
     for y, z in ((2.6, .7), (3.06, -.3), (2.7, -.7)):
-        rail(k, (-1.52, y, z), (1.52, y, z), .078, OAKS[0], .03)
-    awning(k)
+        strut(k, (-1.52, y, z), (1.52, y, z), .15, OAKS[0])
+    awning(k, DRAPE, 5, 1.58, ("ffe4c2", "ea6d58"), .33)
     cart(k)
     goods(k)
     ground(k)
@@ -50,20 +64,19 @@ def peach_stall():
 DRAPE = [(-1.06, 2.70), (-.72, 2.92), (-.34, 3.18), (-.08, 3.13), (.28, 2.96), (.66, 2.80), (.98, 2.68), (1.08, 2.60)]
 
 
-def awning(k):
-    count, half_all = 5, 1.58
+def awning(k, drape, count, half_all, colors, hem=.4):
     wide = half_all * 2 / count
     for stripe in range(count):
-        color = "ffe4c2" if stripe % 2 == 0 else "ea6d58"
+        color = colors[stripe % 2]
         mid = -half_all + wide * (stripe + .5)
         rows = []
-        steps = [i + f for i in range(len(DRAPE) - 1) for f in (0, .5)] + [len(DRAPE) - 1 + math.sin(math.pi / 2 * i / 11) * .985 for i in range(12)]
+        steps = [i + f for i in range(len(drape) - 1) for f in (0, .5)] + [len(drape) - 1 + math.sin(math.pi / 2 * i / 11) * .985 for i in range(12)]
         for s in steps:
-            i = min(int(s), len(DRAPE) - 2)
-            hang = max(0, s - (len(DRAPE) - 1))
-            z = DRAPE[i][0] + (DRAPE[i + 1][0] - DRAPE[i][0]) * min(1, s - i)
-            y = DRAPE[i][1] + (DRAPE[i + 1][1] - DRAPE[i][1]) * min(1, s - i)
-            y -= .4 * hang
+            i = min(int(s), len(drape) - 2)
+            hang = max(0, s - (len(drape) - 1))
+            z = drape[i][0] + (drape[i + 1][0] - drape[i][0]) * min(1, s - i)
+            y = drape[i][1] + (drape[i + 1][1] - drape[i][1]) * min(1, s - i)
+            y -= hem * hang
             z += .03 * math.sin(hang * 2.6)
             round_t = min(1, max(0, (hang - .3) / .7))
             half = wide * .5 * max(.16, math.sqrt(max(0, 1 - round_t ** 2))) * .995
@@ -84,11 +97,11 @@ def awning(k):
                 n = V((1, 0, 0)).cross(d).normalized()
                 normals[-1].append(-n if n.y + n.z < 0 else n)
         k.slab(rows, normals, .085, color, WOOL)
-        k.fuzz(rows, normals, 240, color, WOOL, .04, .0028)
+        k.fuzz(rows, normals, 120, color, WOOL, .026, .0024)
         # Rolled hem.
         rim = [rows[i][0] - normals[i][0] * .035 for i in range(len(rows))] + [rows[-1][j] - normals[-1][j] * .035 for j in range(1, 8)] + [rows[i][8] - normals[i][8] * .035 for i in range(len(rows) - 1, -1, -1)]
         k.tube(rim, .044, color, WOOL, 7)
-        for p in rim[len(DRAPE):-len(DRAPE)]:
+        for p in rim[len(drape):-len(drape)]:
             for _ in range(2):
                 way = V((k.jig(1), k.jig(1), k.jig(1))).normalized()
                 q = p + way * .036
@@ -106,29 +119,41 @@ def cart(k):
     for x in (-1.2, 1.2):
         for z in (-.56, .56):
             k.box((x, .46, z), (.16, .8, .16), OAKS[2], UPRIGHT, .035, None, 0, .01)
-    for i in range(4):
-        k.box((0, .84 + k.jig(.006), -.49 + i * .327), (2.72 + k.jig(.05), .16, .318), SOFT[i % 3], WOOD, .04, None, 0, .008)
-    for x in (-.8, .92):
-        for z in (-.74, .74):
-            wheel(k, V((x, .44, z)), math.copysign(1, z))
-        k.tube([(x, .44, -.74), (x, .44, .74)], .05, OAKS[2], WOOD, 8)
+    counter(k, 2.72, 1.3, .92)
+    axle(k, .72, .5, .76)
 
 
-def wheel(k, at, face):
+def counter(k, wide, deep, top):
+    """Plank top with a bread-board end on each side."""
+    for i in range(3):
+        k.box((0, top - .08 + k.jig(.004), deep * (i - 1) / 3), (wide - .5, .16, deep / 3 - .01), SOFT[i % 3], WOOD, .035, None, 0, .007)
+    for s in (-1, 1):
+        k.beam((s * (wide / 2 - .13), top - .08, -deep / 2 - .015), (s * (wide / 2 - .13), top - .08, deep / 2 + .015), .17, .27, SOFT[1], WOOD, .03, .005, V((1, 0, 0)))
+
+
+def axle(k, x, r, z):
+    """One pair of large wheels. The posts carry the other end."""
+    for s in (-1, 1):
+        wheel(k, V((x, r, s * z)), s, r)
+    k.tube([(x, r, -z), (x, r, z)], .05, OAKS[2], WOOD, 8)
+
+
+def wheel(k, at, face, big=.44):
     flat = spin(V((1, 0, 0)), math.pi / 2)
     n = 8
+    a, b = big - .115, big
     for i in range(n):
         rows = []
         for j in range(5):
             t = math.tau * (i + .004 + .992 * j / 4) / n
             d = V((math.cos(t), math.sin(t), 0))
-            rows.append([at + d * r + V((0, 0, z)) for r, z in ((.31, -.05), (.33, -.07), (.42, -.07), (.44, -.05), (.44, .05), (.42, .07), (.33, .07), (.31, .05))])
+            rows.append([at + d * r + V((0, 0, z)) for r, z in ((a, -.045), (a + .02, -.065), (b - .02, -.065), (b, -.045), (b, .045), (b - .02, .065), (a + .02, .065), (a, .045))])
         k.grid(rows, OAKS[i % 2], WOOD, True, True)
-        t = math.tau * i / n
+        t = math.tau * (i + .5) / n
         d = V((math.cos(t), math.sin(t), 0))
-        k.tube([at + d * .06, at + d * .33], lambda u: .042 - .008 * u, SOFT[1], WOOD, 8)
-    k.lathe(at - V((0, 0, .1)), [(0, 0), (.1, 0), (.125, .05), (.125, .15), (.1, .2), (0, .2)], OAKS[1], WOOD, 14, flat)
-    k.lathe(at + V((0, 0, face * .1)), [(0, -.03), (.055, -.03), (.05, .035), (0, .04)], "5d3a22", WOOD, 10, flat)
+        k.tube([at + d * .06, at + d * (a + .02)], lambda u: .036 - .006 * u, SOFT[1], WOOD, 8)
+    k.lathe(at - V((0, 0, .1)), [(0, 0), (.09, 0), (.115, .05), (.115, .15), (.09, .2), (0, .2)], OAKS[1], WOOD, 14, flat)
+    k.lathe(at + V((0, 0, face * .1)), [(0, -.03), (.055, -.03), (.05, .035), (0, .04)], SOFT[0], WOOD, 10, flat)
 
 
 def peach(k, at, r, leafy=False):
@@ -145,11 +170,11 @@ def peach(k, at, r, leafy=False):
             dimple = 1 - .2 * max(0, math.sin(t)) ** 14
             row.append(V(at) + turn @ (V((math.cos(t) * math.sin(a), math.sin(t) * .95, math.cos(t) * math.cos(a))) * r * crease * dimple))
         rows.append(row)
-    low, high = V((1.0, .55, .16)), V((.95, .15, .09))
+    low, high = V((1.0, .57, .19)), V((.94, .15, .13))
 
     def tint(co, at=V(at)):
         d = (co - at).normalized().dot(lean)
-        f = min(1, max(0, (d - .1) / .95))
+        f = min(1, max(0, (d + .12) / 1.05))
         f = f * f * (3 - 2 * f)
         # Colour layers hold sRGB values.
         return [max(0, c) ** (1 / 2.2) for c in low.lerp(high, f)] + [1]
@@ -199,11 +224,32 @@ def basket(k, at, r, high, rows, square=False):
         k.tube(ring, .03, WICK[2], WOOD, 7, False)
 
 
+def punnet(k, at, wide, deep, high):
+    """Slatted basket that widens toward a thick rim."""
+    grow = lambda t: .8 + .2 * t
+    k.box(at + UP * high * .46, (wide * .74, high * .88, deep * .74), "56351f", WOOD, .02, None, 0, 0, -.22)
+    for row in range(3):
+        t = (row + .5) / 3
+        w, d, thick = wide * grow(t) / 2, deep * grow(t) / 2, (.034, .034, .05)[row]
+        y = high * t
+        for s in (-1, 1):
+            tone = SOFT[(row + (s > 0)) % 3]
+            k.beam(at + V((-w, y, s * d)), at + V((w, y, s * d)), high / 3 - .012, thick, tone, WOOD, .015, .003)
+            k.beam(at + V((s * w, y, -d)), at + V((s * w, y, d)), high / 3 - .012, thick, tone, WOOD, .015, .003, V((1, 0, 0)))
+    for a, b in ((-1, -1), (-1, 1), (1, -1), (1, 1), (0, 1), (0, -1), (1, 0), (-1, 0)):
+        foot, head = (at + V((a * wide * grow(t) / 2, high * t, b * deep * grow(t) / 2)) for t in (0, 1))
+        push = V((a, 0, b)).normalized() * .018
+        k.beam(foot + push, head + push, .075, .05, SOFT[1], UPRIGHT, .016, .003, V((0, 0, 1)) if b else V((1, 0, 0)))
+    for s in (-1, 1):
+        k.box(at + V((0, high, s * deep / 2)), (wide + .09, .06, .075), SOFT[0], WOOD, .022, None, 0, .003)
+        k.beam(at + V((s * wide / 2, high, -deep / 2)), at + V((s * wide / 2, high, deep / 2)), .06, .075, SOFT[0], WOOD, .022, .003, V((1, 0, 0)))
+
+
 def berries(k, at, wide, deep, r, kind):
     at = V(at)
-    for layer in range(3):
-        nx = max(1, int(wide / (r * 2)) - layer)
-        nz = max(1, int(deep / (r * 2)) - layer)
+    for layer in range(2):
+        nx = max(1, int(wide / (r * 2) + .01) - layer)
+        nz = max(1, int(deep / (r * 2) + .01) - layer)
         for i in range(nx):
             for j in range(nz):
                 p = at + V(((i - (nx - 1) / 2) * r * 2.02, layer * r * 1.35, (j - (nz - 1) / 2) * r * 2.02)) + V((k.jig(.016), k.jig(.012), k.jig(.016)))
@@ -246,10 +292,10 @@ def goods(k):
         for i, x in enumerate(xs):
             for j, z in enumerate(zs):
                 peach(k, (x + k.jig(.025), top + y + k.jig(.02), z + k.jig(.02)), r * k.rng.uniform(.95, 1.06), (i + j) % 2 == 0 or y > .6)
-    k.box((.66, top + .2, -.3), (1.18, .4, .56), OAKS[0], WOOD, .03)
-    for x, kind in ((.36, "blue"), (.98, "red")):
-        crate(k, (x, top + .4, -.26), (.57, .25, .54))
-        berries(k, (x, top + .64, -.28), .54, .5, .086 if kind == "blue" else .098, kind)
+    k.box((.7, top + .12, -.3), (1.24, .24, .56), OAKS[0], WOOD, .03)
+    for x, kind in ((.38, "blue"), (1.02, "red")):
+        punnet(k, V((x, top + .24, -.26)), .62, .58, .34)
+        berries(k, (x, top + .6, -.26), .6, .54, .09, kind)
     sack(k, (.42, top, .34), .14)
     sack(k, (.88, top, .36), -.12)
 

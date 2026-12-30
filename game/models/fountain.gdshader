@@ -42,8 +42,8 @@ void fragment(){
 		vec2 turned=mat2(vec2(cos(.4363),-sin(.4363)),vec2(sin(.4363),cos(.4363)))*q.xz;
 		vec2 d=abs(turned)-vec2(.842);
 		float reach=length(d)+.018*(noise(q.xz*9.+TIME*.8)-.5);
-		c=mix(vec3(.004,.105,.21),vec3(.02,.25,.37),noise(q.xz*3.2+vec2(TIME*.16,-TIME*.11)));
-		c=mix(c,vec3(.03,.34,.45),smoothstep(1.05,1.46,r)*.6);
+		c=mix(vec3(.003,.085,.21),vec3(.012,.20,.36),noise(q.xz*3.2+vec2(TIME*.16,-TIME*.11)));
+		c=mix(c,vec3(.02,.27,.42),smoothstep(1.05,1.46,r)*.6);
 		float phase=fract(reach*4.6-TIME*.62);
 		float wave=smoothstep(.0,.10,phase)*(1.-smoothstep(.17,.30,phase));
 		float foam=wave*(1.-smoothstep(.26,.48,reach))*.95;

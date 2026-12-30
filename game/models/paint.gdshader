@@ -28,6 +28,12 @@ void vertex(){
 	}
  VERTEX=roll_ground(VERTEX,MODEL_MATRIX);
 }
+// Village timber: fine dark splits along the grain and a few knots.
+float weathered(float value,vec2 cut){
+	float split=dab(vec2(cut.x*2.6+dab(cut*3.)*1.5,cut.y*46.));
+	float knot=dab(cut*vec2(3.1,7.)+21.);
+	return value*(1.-.42*smoothstep(.70,.86,split))*(1.-.34*smoothstep(.86,.95,knot))*1.08;
+}
 void fragment(){
 	vec2 uv=p.xz+vec2(.67,.91)*p.y;
 	float grain=dab(uv*85.)-.5;
@@ -39,11 +45,12 @@ void fragment(){
 		vec2 sand_uv=p.xz+vec2(.41,1.)*p.y;
 		value+=.39*(dab(sand_uv*94.)-.5)+.21*(dab(sand_uv*28.)-.5);
 		value-=.18*smoothstep(.71,.94,dab(sand_uv*36.));
-	}else if(finish==1){
+	}else if(finish==1 || finish==19){
 		vec2 cut=abs(n.y)>.55?p.xz:vec2(p.x+p.z,p.y);
 		float ring=cut.y*65.+4.*dab(cut*vec2(1.9,4.3))+sin(cut.x*4.);
 		value+=.11*sin(ring)+.085*sin(ring*2.3)+.24*(dab(cut*vec2(3.,44.))-.5);
 		c*=vec3(1.,.94,.86);
+		if(finish==19)value=weathered(value,cut);
 	}else if(finish==2){
 		float moss=dab(uv*.88)+.36*wash+.19*strokes;
 		c=mix(vec3(.16,.346,.06),vec3(.45,.611,.105),smoothstep(.04,.99,moss));
@@ -72,6 +79,14 @@ void fragment(){
 		float det=dot(sx,r1);
 		float high=.005*(1.-smoothstep(.006,.02,length(sx)+length(sy)));
 		NORMAL=normalize(abs(det)*NORMAL-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2)*high);
+	}else if(finish==18){
+		// Pressed cork: pale and dark crumbs packed at two sizes.
+		vec2 face=vec2(p.x+p.z,p.y);
+		float crumb=dab(face*vec2(96.,108.)+dab(face*34.)*2.);
+		float fleck=dab(face*vec2(170.,150.)+7.);
+		value=.93+.5*(crumb-.5)+.12*wash;
+		c=mix(c,c*vec3(.42,.33,.26),smoothstep(.62,.8,fleck)*.85);
+		c=mix(c,vec3(.80,.52,.26),smoothstep(.66,.84,crumb)*.4);
 	}else if(finish==16){
 		// Cast bronze: brushed strokes, darker underneath and rubbed bright on top.
 		float brush=dab(uv*vec2(61.,88.))-.5;
@@ -95,12 +110,13 @@ void fragment(){
 		// Fruit. The blush is painted on the vertices.
 		c=COLOR.rgb;
 		value=1.+.08*wash+.07*grain;
-	}else if(finish==9){
+	}else if(finish==9 || finish==20){
 		// Upright timber.
 		float across=p.x*.8+p.z;
 		float ring=across*75.+3.*dab(vec2(across*4.,p.y*2.3));
 		value=1.+.2*wash+.12*sin(ring)+.09*sin(ring*2.3)+.3*(dab(vec2(across*44.,p.y*3.))-.5);
 		c*=vec3(1.,.94,.86);
+		if(finish==20)value=weathered(value,vec2(p.y,across));
 	}else if(finish==10){
 		value=1.+.1*wash+.05*grain;
 	}else if(finish==12){
@@ -130,10 +146,10 @@ void fragment(){
 	// Village windows glow amber without washing out their bars.
 	if(finish==11){ALBEDO=vec3(.42,.17,.03);float lamp=dab(vec2(p.x+p.z,p.y)*vec2(3.4,2.9));EMISSION=mix(vec3(.48,.10,.0),vec3(1.15,.31,.012),lamp*lamp*1.2);}
 	// Light bounced off the lawn and paving warms shaded plaster, cloth and goods.
-	if(finish==12 || finish==7 || finish==8 || finish==15 || finish==17){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
+	if(finish==12 || finish==7 || finish==8 || finish==15 || finish==17 || finish==18 || finish==19 || finish==20){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
 	if(finish==10){EMISSION=painted*vec3(.3,.17,.05)*(1.-snow);}
 	ROUGHNESS=mix(.87,.37,weather_mix.x*(1.-snow));
 	SPECULAR=.23;
 	if(finish==10){ROUGHNESS=.5;SPECULAR=.42;}
-	if(finish==16){ROUGHNESS=.36;SPECULAR=.6;METALLIC=.12;EMISSION=painted*vec3(.34,.17,.03)*(1.-snow);}
+	if(finish==16){ROUGHNESS=.44;SPECULAR=.6;METALLIC=.12;EMISSION=painted*vec3(.34,.17,.03)*(1.-snow);}
 }

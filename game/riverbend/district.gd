@@ -184,7 +184,7 @@ func solid(title:String,at:Vector3,size:Vector3)->StaticBody3D:
 	body.add_child(shape)
 	return body
 
-const AWNING:=["ffe4c2","ea6d58"]
+const AWNING:=["ffe4c2","ea6d58","8fa06e"]
 
 # Finished art from art/Village.blend. Material names read HEX_FINISH.
 func model(parent:Node3D,title:String)->Array:
@@ -216,10 +216,11 @@ func town_hall(row:Array,camera):
 	var body:=solid(row[0],row[1],Vector3(row[2].x,row[3],row[2].y))
 	barrier(body,Vector3(0,1.6,2.75),Vector3(4.6,3.2,.9))
 	# A ramp under the front steps, with a cheek wall and urn on each side.
-	barrier(body,Vector3(0,.2,4.02),Vector3(3.3,.12,1.72),atan2(.6,1.55))
+	barrier(body,Vector3(0,.66,3.42),Vector3(3.3,.12,.56))
+	barrier(body,Vector3(0,.29,4.38),Vector3(3.3,.12,1.54),atan2(.72,1.36))
 	for s in [-1,1]:
-		barrier(body,Vector3(s*1.88,.36,4.),Vector3(.5,.72,1.5))
-		barrier(body,Vector3(s*2.5,.6,3.9),Vector3(.8,1.2,.8))
+		barrier(body,Vector3(s*2.,.42,4.2),Vector3(.52,.84,1.86))
+		barrier(body,Vector3(s*2.78,.6,3.86),Vector3(.8,1.2,.8))
 		var glow:=OmniLight3D.new()
 		glow.position=Vector3(s*2.02,2.42,3.54)
 		glow.light_color=Color("ffb45c")
@@ -255,6 +256,7 @@ func fade_early(camera):
 	item.bounds=AABB(item.bounds.position-Vector3(4,0,0),item.bounds.size+Vector3(8,0,0))
 
 const CLOCK:=Vector3(97,4.42,-9.2)
+const BOARD:=Vector3(92,0,-6.2)
 const FOUNTAIN:=Vector3(94,0,3.4)
 
 func fountain(camera):
@@ -272,6 +274,16 @@ func fountain(camera):
 	camera.register_obstacle(body,model(body,"fountain"),false)
 
 
+# The village studies show crisp midday air. Keep this grade off the main island.
+func clear_air(world):
+	world.get_node("WorldSettings").haze=.25
+	var air:Environment=world.get_node("Day").environment
+	air.glow_bloom=0.
+	air.adjustment_enabled=true
+	air.adjustment_contrast=1.08
+	air.adjustment_saturation=1.03
+	air.adjustment_brightness=1.03
+
 func furnish(world):
 	var camera=world.get_node("Camera")
 	for row in BUILDINGS:house(row,camera)
@@ -279,16 +291,14 @@ func furnish(world):
 	barrier(peach,Vector3(-1.4,.3,1.),Vector3(1.4,.6,.7))
 	barrier(peach,Vector3(1.72,.3,.82),Vector3(.6,.6,.6))
 	camera.register_obstacle(peach,model(peach,"peach_stall"),false)
-	for row in STALLS.slice(1):
-		var cart:=solid(row[0],row[1],Vector3(2.8,1.,1.5))
-		piece(cart,block(Vector3(2.8,.9,1.5)),Vector3.UP*.45,"b58455",1)
-		for x in [-1.25,1.25]:
-			for z in [-.6,.6]:piece(cart,block(Vector3(.12,2.3,.12)),Vector3(x,1.15,z),"9a6a40",1)
-		piece(cart,block(Vector3(3.2,.16,1.9)),Vector3.UP*2.35,row[2])
-		camera.register_obstacle(cart,cart.find_children("*","MeshInstance3D",true,false),false)
+	var blooms:=solid(STALLS[1][0],STALLS[1][1],Vector3(2.8,1.,1.5))
+	barrier(blooms,Vector3(-.82,.3,.98),Vector3(.72,.6,.48))
+	camera.register_obstacle(blooms,model(blooms,"flower_cart"),false)
 	fountain(camera)
-	var board:=solid("Notice board",Vector3(92,0,-6.2),Vector3(2.,1.9,.5))
-	piece(board,block(Vector3(2.,1.7,.2)),Vector3.UP*1.05,"b58455",1)
+	var board:=solid("Notice board",BOARD,Vector3(2.6,2.,.4))
+	barrier(board,Vector3(-.38,.22,.55),Vector3(1.64,.44,.44))
+	camera.register_obstacle(board,model(board,"notice_board"),false)
+	clear_air(world)
 	var deck:=Node3D.new()
 	add_child(deck)
 	for i in 27:
@@ -296,5 +306,5 @@ func furnish(world):
 	for side in [-1,1]:
 		for i in 6:piece(deck,block(Vector3(.24,1.1,.24)),Vector3(BRIDGE.x+.6+i*1.92,.5,side*1.62),"98522e",1)
 		piece(deck,block(Vector3(BRIDGE.y-BRIDGE.x-.9,.12,.12)),Vector3((BRIDGE.x+BRIDGE.y)*.5,.88,side*1.62),"b77e56",1)
-	for row in [["lantern",90.8,-3.2],["lantern",90.4,6.],["lantern",107.4,3.6],["bench",100.8,-8.],["lantern",91.,-16.4],["lantern",115.8,-16.6],["flowers",94.4,-8.8],["flowers",99.,-8.8],["flowers",87.6,3.4],["cherry",106.4,-13.6],["orchard",131.4,-3.]]:
+	for row in [["lantern",90.8,-3.2],["lantern",90.4,6.],["lantern",107.4,3.6],["bench",100.8,-8.],["lantern",91.,-16.4],["lantern",115.8,-16.6],["flowers",93.2,-9.],["flowers",102.2,-9.4],["flowers",87.6,3.4],["cherry",106.4,-13.6],["orchard",131.4,-3.]]:
 		world.starter([row[0],row[1],row[2],0.])

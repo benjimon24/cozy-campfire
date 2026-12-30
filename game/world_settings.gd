@@ -18,6 +18,8 @@ var season_value := Vector4(0,1,0,0)
 var weather_value := Vector4.ZERO
 var dawn := 0.
 var daylight := 0.
+# Share of the usual clear-day mist. Fog weather keeps its full strength.
+var haze := 1.
 var opened := false
 var panel := PanelContainer.new()
 var content := VBoxContainer.new()
@@ -276,14 +278,14 @@ func update_light(delta: float):
 	sun.light_color = Color(1,.78,.506).lerp(Color(.84,.91,1.),gloom*.79+season_value.w*.12)
 	rim.light_energy = .38*(1.-gloom*.64)
 	environment.ambient_light_energy *= 1.-.22*gloom
-	environment.fog_density = .0021+.018*gloom+(.029 if weather==5 else 0.)
+	environment.fog_density = .0021*haze+.018*gloom+(.029 if weather==5 else 0.)
 	environment.fog_light_color = environment.fog_light_color.lerp(Color(.62,.73,.81),gloom*.82)
 	environment.background_color = environment.background_color.lerp(Color(.51,.59,.69),gloom*.82)
 	environment.ambient_light_sky_contribution=1.-dawn
 	environment.ambient_light_color=environment.ambient_light_color.lerp(Color("b1b6fb"),dawn)
 	environment.ambient_light_energy+=.19*dawn
 	environment.fog_light_color=environment.fog_light_color.lerp(Color("ffe0be"),dawn)
-	environment.fog_density-=.00185*dawn*(1.-gloom)
+	environment.fog_density-=.00185*haze*dawn*(1.-gloom)
 	environment.glow_intensity-=.19*dawn
 	environment.background_color=environment.background_color.lerp(Color("56cedd"),dawn)
 	sun.light_color=sun.light_color.lerp(Color("ffcc83"),dawn)

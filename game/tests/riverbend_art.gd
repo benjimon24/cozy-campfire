@@ -61,6 +61,14 @@ func run():
 	look(stall+Vector3(-4.6,3.5,6.4),stall+Vector3(-.1,1.5,0),29.)
 	await frames(8)
 	photo("Stall")
+	var blooms:Vector3=Layout.STALLS[1][1]
+	look(blooms+Vector3(-3.,3.,6.2),blooms+Vector3(0,1.45,0),29.)
+	await frames(8)
+	photo("Flowers")
+	var board:Vector3=Layout.BOARD
+	look(board+Vector3(1.9,1.9,5.4),board+Vector3(0,1.08,0),27.)
+	await frames(8)
+	photo("Board")
 	var basin:Vector3=Layout.FOUNTAIN
 	look(basin+Vector3(.6,3.5,9.2),basin+Vector3(.1,1.02,0),25.)
 	await frames(8)

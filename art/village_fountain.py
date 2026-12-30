@@ -1,10 +1,10 @@
 # Loaded by village.py. Squirrel fountain from the town hall square study, front at +Z.
 from mathutils import noise
 RIMSTONE = ["c2aa9e", "b79f97", "cbb2a1", "b8a5a6"]
-GREYSTONE = ["7d7684", "8d8590", "736c7c", "958a8c"]
-MOSS = ["6d7f1f", "5f711a", "7d8f2a"]
+GREYSTONE = ["968d99", "a89da5", "8a8291", "aa9c9b"]
+MOSS = ["8a9c26", "788c20", "9dad34", "6b7d1c"]
 TURF = ["7fa03a", "8fae45", "6c8f30"]
-BRONZE = "b06e22"
+BRONZE = "a8722c"
 SHADE = "5a3516"
 WATER, JET = 13, 14
 # Turned so no jet hides behind another from the front.
@@ -52,14 +52,27 @@ def stone_ring(k, r0, r1, y0, y1, count, colors, edge=.05, flare=0., start=0.):
 
 
 def moss(k, at, wide, high, out):
-    """Clump of short velvet tufts draped over an edge."""
+    """Velvet cushion draped over an edge, covered in short tapered tufts."""
     side = UP.cross(out).normalized()
-    for i in range(330):
+    at, seed = V(at), k.rng.random() * 9
+
+    def lie(u, v):
+        # Over the lip, then down the face. The hem hangs in uneven lobes.
+        drop = high * (1 - .55 * u * u + .16 * math.sin(u * 6 + seed))
+        reach = wide * (math.sqrt(1 - ((v - .38) / .78) ** 2) + .06 * math.sin(v * 9 + seed))
+        turn = min(1, v / .42)
+        fall = max(0, (v - .3) / .7)
+        n = (UP * (1 - turn) + out * turn).normalized()
+        swell = .05 * math.sqrt(max(0, 1 - u * u)) * math.sqrt(max(0, math.sin(math.pi * min(1, .12 + .85 * v))))
+        return at + side * u * reach + out * (-.17 * (1 - turn) + .005) + UP * (.03 - drop * fall - .02 * turn) + n * swell, n
+    rows = [[lie(-1 + i / 7, j / 9)[0] for i in range(15)] for j in range(10)]
+    k.grid(rows, "66741a", FELT)
+    for i in range(int(8200 * wide * (high + .2))):
         u, v = k.rng.uniform(-1, 1), k.rng.random()
-        u *= 1 - .45 * v
-        # Over the lip, then down the face.
-        p = V(at) + side * u * wide + UP * (.035 * (1 - v)) + (out * (-.13 + .16 * min(1, v * 3))) - UP * high * max(0, v - .25)
-        k.ball(p, k.rng.uniform(.012, .023), k.pick(MOSS), FELT, (1, 1, 1), 6)
+        p, n = lie(u, v)
+        way = (n + UP * (.25 - .9 * v) + side * (u * .5 + k.jig(.6)) + out * k.jig(.4)).normalized()
+        long = k.rng.uniform(.018, .034)
+        k.tube([p - n * .008, p + way * long * .55, p + way * long - UP * long * .2], lambda t: .0078 * (1 - .8 * t), k.pick(MOSS), FELT, 3, False)
 
 
 def grass(k, at, spread, count, tall=.13):
@@ -103,7 +116,7 @@ def fountain():
     out = V((math.sin(.35), 0, math.cos(.35)))
     moss(k, out * .62 + UP * 1.24, .17, .16, out)
     # Daisies gather in clusters with open turf between.
-    for i, a in enumerate((-1.5, -1.0, -.42, .58, 1.2, 1.85, 2.6, 3.4, 4.1)):
+    for i, a in enumerate((-1.65, -1.12, -.6, .02, .62, 1.15, 1.7, 2.4, 3.1, 3.9)):
         c = V((math.sin(a), 0, math.cos(a))) * 1.92 + UP * .1
         k.bush(c, .24, 0, FERN, None, .1)
         for j in range(12):
@@ -111,8 +124,8 @@ def fountain():
             foot = V((math.sin(t), 0, math.cos(t)))
             k.leaf(foot * 1.93 + UP * .09, foot * .5 + V((k.jig(.6), k.rng.uniform(.5, 1.3), k.jig(.3))), k.rng.uniform(.22, .33), k.pick(FERN), foot + UP * .6, .3)
         for j in range(3):
-            t = a + (j - 1) * .125 + k.jig(.02)
-            p = V((math.sin(t), 0, math.cos(t))) * k.rng.uniform(1.86, 2.03) + UP * k.rng.uniform(.3, .46)
+            t = a + (j - 1) * .13 + k.jig(.02)
+            p = V((math.sin(t), 0, math.cos(t))) * k.rng.uniform(1.86, 2.03) + UP * k.rng.uniform(.34, .52)
             k.tube([V((p.x, .1, p.z)), p], .011, FERN[1], PLAIN, 5)
             k.daisy(p, .145, V((math.sin(t) * .8, .5, math.cos(t) * .8 + .35)))
     for i in range(64):
@@ -146,7 +159,7 @@ def melt(k, at, pieces, color, voxel=.017, carve=None):
         reach = max(abs(d) for d in depth) or 1
         # Dark metal settles in the grooves.
         for loop in cast.loops:
-            t = .87 + .13 * depth[loop.vertex_index] / reach
+            t = .8 + .2 * depth[loop.vertex_index] / reach
             tone.data[loop.index].color_srgb = (t, t, t, 1)
         for v, n, d in zip(cast.vertices, normals, depth):
             v.co += n * d
@@ -166,7 +179,7 @@ def squirrel(k, at):
     def limb(path, r):
         return lambda t: t.tube(path, r, "x", PLAIN, 12)
 
-    curl = [V(p) for p in ((-.08, .24, 0), (-.2, .33, 0), (-.27, .5, 0), (-.33, .69, 0), (-.46, .8, 0), (-.61, .77, 0), (-.70, .63, 0), (-.68, .47, 0), (-.57, .39, 0), (-.48, .45, 0))]
+    curl = [V(p) for p in ((-.06, .2, 0), (-.15, .29, 0), (-.215, .43, 0), (-.215, .59, 0), (-.275, .745, 0), (-.40, .815, 0), (-.545, .77, 0), (-.625, .63, 0), (-.585, .485, 0), (-.475, .455, 0), (-.415, .535, 0), (-.455, .61, 0))]
     path = []
     for i in range(len(curl) - 1):
         a, b, c, d = curl[max(i - 1, 0)], curl[i], curl[i + 1], curl[min(i + 2, len(curl) - 1)]
@@ -174,52 +187,84 @@ def squirrel(k, at):
             t = j / 5
             path.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     path.append(curl[-1])
-    girth = lambda t: .09 + .16 * math.sin(math.pi * min(1, t * 1.12 + .02)) ** .7 if t < .87 else max(.05, .13 - .5 * (t - .87))
+    # Fullest over the top, then tucked into its own curl.
+    size = (.08, .135, .165, .172, .185, .192, .18, .158, .13, .1, .072, .045)
+
+    def girth(t):
+        f = t * (len(size) - 1)
+        i = min(int(f), len(size) - 2)
+        return size[i] + (size[i + 1] - size[i]) * (f - i)
 
     def hair(p):
         i = min(range(len(path)), key=lambda n: (path[n] - p).length_squared)
         along = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
         d = p - path[i]
         turn = math.atan2(d.z, d.dot(V((-along.y, along.x, 0))))
-        return .0062 * math.sin(turn * 17 + i * .3 + 2.2 * noise.noise(p * 7)) * max(0, min(1, (len(path) - 8 - i) / 8))
+        # Long uneven locks: noise stretched along the tail, never a regular rib.
+        turn += .35 * noise.noise(p * 4)
+        coil = V((math.cos(turn), math.sin(turn), 0))
+        lock = noise.noise(coil * 3.1 + V((0, 0, i * .085))) + .6 * noise.noise(coil * 7.5 + V((4, 0, i * .15)))
+        return .017 * max(-1, min(1, lock * 1.5)) * max(.15, min(1, (len(path) - 4 - i) / 14))
 
     melt(k, at, [limb(path, girth)], BRONZE, .016, hair)
 
     def fur(p):
         # Short engraved strokes that follow the spine.
         along, across = p.x * .55 + p.y * .83, p.x * .83 - p.y * .55
-        return .003 * noise.noise(V((along * 9, across * 48, p.z * 48)))
+        return .0045 * noise.noise(V((along * 9, across * 48, p.z * 48)))
 
     body = [
-        egg((.05, .34, 0), (.225, .245, .2), .5), egg((.19, .48, 0), (.19, .235, .17), -.75), egg((.3, .62, 0), (.14, .17, .14), -.4),
-        egg((.36, .85, 0), (.225, .18, .19), .06), egg((.51, .835, 0), (.1, .078, .088)),
-        egg((.44, .775, .06), (.09, .07, .07)), egg((.44, .775, -.06), (.09, .07, .07)),
+        egg((.09, .35, 0), (.2, .215, .205), .4), egg((.24, .46, 0), (.285, .235, .215), .7), egg((.38, .61, 0), (.185, .19, .185), .5),
+        egg((.42, .76, 0), (.12, .1, .12)),
+        egg((.44, .94, 0), (.275, .195, .23), .1), egg((.62, .965, 0), (.13, .095, .115), .2),
+        egg((.52, .885, .07), (.13, .09, .1)), egg((.52, .885, -.07), (.13, .09, .1)),
     ]
-    for s in (-1, 1):
+    for s, plant in ((1, True), (-1, False)):
+        body.append(egg((.09, .33, s * .125), (.135, .175, .1), .25))
+        if plant:
+            body += [limb([(.06, .25, s * .15), (-.03, .15, s * .145), (-.01, .06, s * .14)], lambda t: .075 - .022 * t), egg((.05, .034, s * .14), (.105, .038, .058), -.04)]
+        else:
+            body += [limb([(.1, .24, s * .15), (.14, .16, s * .145), (.2, .13, s * .14)], lambda t: .07 - .02 * t), egg((.25, .125, s * .14), (.095, .038, .052), .3)]
         body += [
-            egg((.06, .27, s * .12), (.14, .17, .085), .35),
-            limb([(.1, .2, s * .13), (.05, .11, s * .13), (.0, .05, s * .13)], lambda t: .062 - .014 * t),
-            egg((.045, .032, s * .13), (.105, .036, .055)),
-            limb([(.33, .6, s * .1), (.43, .53, s * .14), (.53, .55, s * .12), (.62, .59, s * .07)], lambda t: .055 - .018 * t),
-            egg((.64, .6, s * .06), (.045, .034, .034)),
+            limb([(.42, .59, s * .12), (.53, .55, s * .16), (.64, .575, s * .14), (.72, .61, s * .1)], lambda t: .062 - .018 * t),
+            egg((.745, .605, s * .095), (.052, .036, .04), -.3),
         ]
     melt(k, at, body, BRONZE, .015, fur)
-    for s, tip, wide in ((1, V((-.07, 1.27, .17)), .12), (-1, V((.40, 1.25, -.16)), .1)):
-        root = V((.25 + .12 * (s < 0), .95, s * .09))
+    for s, root, tip, wide in ((1, V((.27, .98, .13)), V((-.09, 1.26, .2)), .115), (-1, V((.40, 1.05, -.12)), V((.27, 1.33, -.19)), .085)):
         way = tip - root
         side = way.normalized().cross(V((0, 0, 1))).normalized()
         rows, inner = [], []
-        for i in range(10):
-            t = i / 9
-            w = wide * math.sin(math.pi * (.12 + .87 * t) ** .85) + .004
-            c = at + root + way * t + V((0, .04 * math.sin(math.pi * t), 0))
-            rows.append([c + side * w * math.cos(a) + V((0, 0, 1)) * (.034 * math.sin(a) * (1 if math.sin(a) * s < 0 else .15)) for a in [math.tau * j / 14 for j in range(14)]])
-            if 1 <= i <= 8:
-                inner.append([c + side * w * .62 * u + V((0, 0, s * .012)) for u in (-1, 0, 1)])
-        k.grid(rows, BRONZE, BRASS, True, True, lambda co: (.9, .9, .9, 1))
-        k.slab(inner, [[V((0, 0, s))] * 3 for _ in inner], .008, "7a4817", BRASS)
-        # Happy closed eye.
-        eye = at + V((.395, .865, s * .183))
-        k.tube([eye + V((.07 * math.cos(a), .046 * math.sin(a), -s * .012 * abs(math.cos(a)))) for a in [math.pi * (.08 + .84 * i / 8) for i in range(9)]], .0135, SHADE, BRASS, 6)
-    k.ball(at + V((.6, .862, 0)), .03, SHADE, BRASS, (1, .8, 1.1), 10)
-    k.tube([at + V((.585 - .06 * abs(u), .8 + .022 * u * u, .052 * u)) for u in (-1.2, -.6, 0, .6, 1.2)], .006, SHADE, BRASS, 5)
+        for i in range(12):
+            t = i / 11
+            w = wide * math.sin(math.pi * (.1 + .88 * t) ** .9) ** .85 + .005
+            c = at + root + way * t + V((-.05 * max(0, t - .8) * 5, .07 * math.sin(math.pi * t) - .06 * max(0, t - .85) * 6, 0))
+            rows.append([c + side * w * math.cos(a) + V((0, 0, 1)) * (.05 * math.sin(a) * (1 if math.sin(a) * s < 0 else .5)) for a in [math.tau * j / 16 for j in range(16)]])
+            if 1 <= i <= 9:
+                inner.append([c + side * w * .62 * u + V((0, 0, s * (.03 - .012 * (1 - u * u)))) for u in (-1, -.5, 0, .5, 1)])
+        k.grid(rows, BRONZE, BRASS, True, True, lambda co: (.95, .95, .95, 1))
+        k.slab(inner, [[V((0, 0, s))] * 5 for _ in inner], .01, "8f5a24", BRASS)
+        # Happy closed eye, brow high and wide.
+        lid = []
+        for i in range(11):
+            a = math.pi * (.06 + .88 * i / 10)
+            x, y = .53 + .072 * math.cos(a), .955 + .058 * math.sin(a)
+            lid.append(at + V((x, y, s * skin(x, y))))
+        k.tube(lid, .0135, SHADE, BRASS, 6)
+        grin = []
+        for i in range(8):
+            x = .60 + .125 * i / 7
+            y = .915 - .022 * math.sin(math.pi * min(1, i / 6)) + .012 * (i / 7)
+            grin.append(at + V((x, y, s * skin(x, y))))
+        k.tube(grin, .0075, SHADE, BRASS, 5)
+    k.ball(at + V((.745, 1.0, 0)), .036, SHADE, BRASS, (1, .85, 1.1), 10)
+
+
+def skin(x, y):
+    """Half width of the head at this side-view point."""
+    best = 0
+    for cx, cy, cz, a, b, c, tilt in ((.44, .94, 0, .275, .195, .23, .1), (.62, .965, 0, .13, .095, .115, .2), (.52, .885, .07, .13, .09, .1, 0)):
+        dx, dy = x - cx, y - cy
+        u, v = (dx * math.cos(tilt) + dy * math.sin(tilt)) / a, (dy * math.cos(tilt) - dx * math.sin(tilt)) / b
+        if u * u + v * v < 1:
+            best = max(best, cz + c * math.sqrt(1 - u * u - v * v))
+    return max(.02, best - .002)
