@@ -188,5 +188,15 @@ void fragment(){
 	SPECULAR=.23;
 	if(finish==10){ROUGHNESS=.5;SPECULAR=.42;}
 	if(finish==21){ROUGHNESS=.42;SPECULAR=.4;}
+	if(finish==26){
+		// Polished copper: a bright band of sky above, warm lawn below.
+		vec3 bounce=(INV_VIEW_MATRIX*vec4(reflect(-VIEW,normalize(NORMAL)),0.)).xyz;
+		float sky=smoothstep(-.15,.55,bounce.y)*(1.-.55*smoothstep(.6,1.,bounce.y));
+		float worn=(1.+.10*wash)*mix(.5,1.,COLOR.r);
+		ALBEDO=mix(c,vec3(.78,.30,.17),.28)*(.50+.55*sky)*worn;
+		EMISSION=vec3(.27,.052,.013)*(.12+1.1*sky)*worn*(1.-snow);
+		// Metal tints what it reflects, so blue sky does not turn it pink.
+		ROUGHNESS=.32;METALLIC=.85;
+	}
 	if(finish==16){ROUGHNESS=.44;SPECULAR=.6;METALLIC=.12;EMISSION=painted*vec3(.34,.17,.03)*(1.-snow);}
 }

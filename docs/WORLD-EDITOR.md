@@ -18,7 +18,7 @@ Stairs cover existing paint with a timber base. Remove the stairs to reveal that
 
 ## Objects
 
-Use the Objects tab to place or edit props. It has four shelves: Props, Buildings, Village and Garden. You can also type a name, such as bakery or red maple, with the usual size and colour words. Check paths after moving large objects.
+Use the Objects tab to place or edit props. It has five shelves: Props, Buildings, Village, Garden and Food. Food holds the stove, supper table, tomato bed, ingredients and dishes. You can also type a name, such as bakery or red maple, with the usual size and colour words. Check paths after moving large objects.
 
 Village buildings need level ground for their whole yard. Lights, chimney smoke and steps move with them. Buildings have no interiors yet. Riverbend saves made before buildings became editable load with the village in its original place.
 

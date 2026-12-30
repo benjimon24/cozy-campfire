@@ -160,3 +160,7 @@ The editable Blender scenes keep their studio materials, hair, pattern pieces an
 - Find the rig through Player/Model.rig or Panda.rig. Use set_expression("surprised", 1.2), play_action("wave"), dress("rabbit") or equip("neck", "pip"). The default smile is happy. The two full looks are rabbit and pip. The overalls replace trousers and vest. Choosing a vest removes overalls. An empty optional slot removes the item. Full looks and individual changes are instance-local.
 - World settings > Wardrobe opens the rotating preview. Outfit changes apply immediately. Island saves include validated wardrobe choices. Face and gesture previews are temporary.
 - Run Godot with --headless --fixed-fps 60 --script res://tests/rig.gd from game. Run the same test without --headless for comparison images in Rig beside game. Also run tests/bunny.gd and tests/pip.gd before shipping. Check the collar and waistband with outer layers removed, seats, both sides of each full outfit, hand placement and head materials under gameplay lighting.
+
+## Village art
+
+art/village.py builds every Riverbend model and Village.blend. It runs the other village_*.py files in one shared namespace, so give new constants a name no other file uses. village_food.py holds the stove, table, tomato bed, ingredients and dishes. After a rebuild, check that models you did not mean to change are byte-identical to the committed ones.

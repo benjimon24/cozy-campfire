@@ -3,6 +3,7 @@ extends "res://objects/villager.gd"
 ## neighbours on the way and sleeps on their feet by a favourite spot at night.
 ## They share Pip's walking grid, so the village is scanned once.
 const Moods:=preload("res://riverbend/moods.gd")
+const Brain:=preload("res://riverbend/brain.gd")
 const HOMEWARD:=22.
 const PEOPLE:=[
 	{"id":"squirrel","name":"Tilly","start":Vector3(102.9,0,-6.6),
@@ -83,7 +84,8 @@ const PEOPLE:=[
 			{"at":Vector3(107.2,0,1.4),"look":Vector3(107.2,0,6.),"act":"Happy","line":"River's nice and cold today."},
 			{"at":Vector3(110.4,0,-5.6),"look":Vector3(108.3,0,-8.2),"act":"sniff","line":"Do these like shade?"},
 			{"at":Vector3(103.2,0,-6.),"look":Vector3(104.8,0,-8.2),"act":"reach","line":"I grew those!"},
-			{"at":Vector3(90.6,0,1.),"look":Vector3(94,0,3.4),"act":"Cozy","line":"A cool spot. Lovely."}],
+			{"at":Vector3(90.6,0,1.),"look":Vector3(94,0,3.4),"act":"Cozy","line":"A cool spot. Lovely."},
+			{"at":Vector3(123.2,0,8.5),"look":Vector3(123.2,0,7.2),"act":"reach","line":"Nearly red. Tomorrow, I think."}],
 		"greetings":["Oh, um, hello. I'm Pebble. I look after the garden beds.","Hello again. Mind the seedlings."],
 		"talk":["[Blush]The hat keeps the sun off. The daisy is just because I like it.","[Proud]Everything on the peach stall started as a pip in my pocket."],
 		"chat":"Try this radish!","reply":"Oh! Thank you.","lines":{}},
@@ -98,6 +100,7 @@ const PEOPLE:=[
 		"chat":"Which way is the bakery?","reply":"I'll mark it down.","lines":{}},
 ]
 var stop := -1
+var visited := false
 var look := Vector3.ZERO
 var guide: Node3D
 var guitar: MeshInstance3D
@@ -105,6 +108,8 @@ var slung: Transform3D
 var strum := 0.
 var encore := 0.
 var mood
+var brain
+var food
 ## A place to face while acting. INF when there is none.
 var regard := Vector3.INF
 
@@ -122,11 +127,17 @@ static func populate(world) -> void:
 	var memories:=preload("res://riverbend/memories.gd").new()
 	memories.name="Memories"
 	world.add_child(memories)
+	if OS.is_debug_build():
+		var card:=preload("res://riverbend/inspect_card.gd").new()
+		card.name="InspectCard"
+		world.add_child(card)
 
 func _ready() -> void:
 	pattern=profile.id
 	territory="bend"
 	mood=Moods.new(self)
+	food=get_node_or_null("../Food")
+	brain=Brain.new(self)
 	guide=get_node_or_null("../Panda")
 	# Use the grid Pip already keeps up to date.
 	if guide and guide.fields.has("bend"):fields.bend=guide.fields.bend
@@ -162,11 +173,28 @@ func choose() -> void:
 	interest=null
 	patience=0.
 	activity="Resting" if hour()>=HOMEWARD or hour()<5.5 else "Rounds"
-	if activity=="Resting":stop=0
-	elif position.distance_to(destination)<.85 or stop<0:stop=(stop+1)%profile.stops.size()
+	if activity=="Resting":
+		brain.let_go()
+		stop=0
+		destination=profile.stops[0].at
+		look=profile.stops[0].look
+	elif food and food.invite(self):
+		brain.settle("supper")
+		activity="Supper"
+	elif food and food.cooks(self):
+		brain.settle("cook supper")
+		activity="Cooking"
+		destination=food.cook_spot()
+		look=food.range_stove()[0].to_global(Vector3(-.75,0,0))
+	else:brain.decide()
+	refresh_route()
+
+# The daily round picks up wherever it was left.
+func next_stop() -> void:
+	if stop<0 or visited:stop=(stop+1)%profile.stops.size()
+	visited=false
 	destination=profile.stops[stop].at
 	look=profile.stops[stop].look
-	refresh_route()
 
 func refresh_route() -> void:
 	# Let the shared scan finish in its own time slice.
@@ -183,6 +211,19 @@ func arrived() -> void:
 		pause=12.
 		rig.react("Doze")
 		return
+	if activity=="Supper":
+		if not food.arrive(self):pause=.6
+		return
+	if activity=="Cooking":
+		cook()
+		return
+	if activity=="Choice":
+		if not brain.begin():
+			brain.let_go()
+			pause=.6
+		return
+	visited=true
+	if food and profile.stops[stop].act=="reach":food.chore(profile.id)
 	var here: Dictionary=profile.stops[stop]
 	pause=rng.randf_range(5.,8.)
 	message.text=here.line
@@ -203,8 +244,46 @@ func arrived() -> void:
 	# Often a feeling follows the errand.
 	if act!="guitar" and mood.rng.randf()<.62:mood.plan(mood.idle(),2.6)
 
+# Stir, taste, stir, and supper is ready.
+func cook() -> void:
+	pause=11.
+	message.text="Supper won't cook itself!"
+	food.steam(food.range_stove()[0],13.)
+	for step in [[0.,"reach"],[2.4,"reach"],[5.,"sip"],[7.4,"reach"]]:
+		get_tree().create_timer(step[0],false,true).timeout.connect(func():if activity=="Cooking" and pause>0. and hello<=0.:rig.play_action(step[1],1.7))
+	get_tree().create_timer(9.6,false,true).timeout.connect(func():
+		if food.menu!="":return
+		food.serve()
+		message.text="%s tonight!"%food.DISHES[food.menu].name
+		rig.react("Proud"))
+
+func approach_friend(other: Node3D) -> void:
+	chat(other)
+	rig.react(mood.temper.chat)
+	mood.feel(.08)
+	if other.get("mood"):
+		other.mood.plan(other.mood.temper.reply,.7,position)
+		other.mood.feel(.08)
+	elif other.rig:other.rig.react("Giggle")
+
+# A passing word is worth less than a proper visit. The brain adds those.
+func chat(other: Node3D) -> void:
+	super.chat(other)
+	needs.social-=minf(needs.social,15.)
+
+func receive_chat(other: Node3D) -> void:
+	super.receive_chat(other)
+	needs.social-=minf(needs.social,9.)
+
+# Needs run on the village clock instead. See brain.gd.
+func wear(_key: String) -> float:
+	return 0.
+
 func greet() -> void:
+	# Someone sitting down stays seated to talk.
+	var resting:=seat_timer
 	super.greet()
+	seat_timer=maxf(resting,3.) if is_instance_valid(seat) else 0.
 	strum=0.
 	mood.pending=""
 	regard=Vector3.INF
@@ -217,18 +296,12 @@ func listen(item: Node3D) -> void:
 		message.text="Lovely music!"
 
 func meet() -> void:
-	if social_cooldown>0. or activity=="Resting" or get_parent().talking:return
+	if social_cooldown>0. or activity in ["Resting","Supper"] or get_parent().talking:return
 	for other in get_tree().get_nodes_in_group("villagers"):
 		if other==self or other==last_partner or other.hello>0. or other.position.distance_to(position)>1.75:continue
 		if other.has_method("receive_chat") and other.strum>0.:continue
 		if is_instance_valid(other.seat):continue
-		chat(other)
-		rig.react(mood.temper.chat)
-		mood.feel(.08)
-		if other.get("mood"):
-			other.mood.plan(other.mood.temper.reply,.7,position)
-			other.mood.feel(.08)
-		elif other.rig:other.rig.react("Giggle")
+		approach_friend(other)
 		return
 
 func _physics_process(delta: float) -> void:
@@ -238,19 +311,50 @@ func _physics_process(delta: float) -> void:
 		return
 	strum=maxf(0.,strum-delta)
 	mood.tick(delta)
+	brain.tick(delta)
 	# A tune gathers dancers for as long as it lasts.
 	encore=maxf(0.,encore-delta)
 	if strum>2. and encore<=0.:
 		encore=3.4
 		Moods.share(get_parent(),"music",self)
 	if pause<=0.:meet()
+	var from:=position
 	super._physics_process(delta)
+	unblock(from,delta)
 	if pause>0. and hello<=0. and regard!=Vector3.INF:face(regard-position,delta)
 	elif pause>0. and hello<=0. and not is_instance_valid(interest) and player.position.distance_to(position)>=2.:
 		face(look-position,delta*.6)
 	if guitar:
 		var held:=smoothstep(0.,.4,minf(strum,rig.duration-rig.action_time) if rig.action=="guitar" and rig.action_time>0. else 0.)
 		guitar.transform=slung.interpolate_with(playing_pose(),held)
+
+# Two villagers can meet head-on in a narrow gap. Look for a way round, then
+# slip past each other, and in the end do something else.
+var blocked := 0.
+var slipping := []
+var slip := 0.
+func unblock(from: Vector3, delta: float) -> void:
+	slip=maxf(0.,slip-delta)
+	if slip<=0. and not slipping.is_empty():
+		for other in slipping:
+			if is_instance_valid(other):remove_collision_exception_with(other)
+		slipping.clear()
+	if pause>0. or is_instance_valid(seat) or social_stop>0. or path.is_empty() or (position-from).slide(Vector3.UP).length()>delta*.5:
+		blocked=maxf(0.,blocked-delta*2.)
+		return
+	var before:=blocked
+	blocked+=delta
+	if before<.3 and blocked>=.3:refresh_route()
+	elif before<.9 and blocked>=.9:
+		slip=1.8
+		for other in get_tree().get_nodes_in_group("villagers"):
+			if other!=self and other.position.distance_to(position)<1.3:
+				slipping.append(other)
+				add_collision_exception_with(other)
+	elif blocked>=3.:
+		blocked=0.
+		visited=true
+		choose()
 
 # Bring the guitar round from the back so the paws meet the strings.
 func playing_pose() -> Transform3D:

@@ -149,6 +149,10 @@ func receive_chat(other: Node3D) -> void:
 	affinity[other.actor_id]=mini(100,affinity.get(other.actor_id,0)+4)
 	needs.social=minf(100.,needs.social+16.)
 
+# Points a need loses each second.
+func wear(key: String) -> float:
+	return .8 if key=="social" else .53
+
 func _physics_process(delta: float) -> void:
 	social_cooldown=maxf(0.,social_cooldown-delta)
 	playing=maxf(0.,playing-delta)
@@ -156,8 +160,7 @@ func _physics_process(delta: float) -> void:
 	if activity_clock>=1.:
 		activity_clock-=1.
 		for key in needs:
-			var decay: float = .8 if key=="social" else .53
-			needs[key]=maxf(0.,needs[key]-decay)
+			needs[key]=maxf(0.,needs[key]-wear(key))
 	super._physics_process(delta)
 	# The shared rig takes its gestures from play_action instead.
 	if rig:return

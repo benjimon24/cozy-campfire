@@ -23,8 +23,12 @@ func capture()->Dictionary:
 	for npc in folk():
 		var known:={}
 		for id in npc.affinity:known[String(id)]=int(npc.affinity[id])
-		people[npc.profile.id]={"spirits":snappedf(npc.mood.spirits,.01),"met":npc.conversations,"known":known}
-	return {"version":VERSION,"people":people}
+		people[npc.profile.id]={"spirits":snappedf(npc.mood.spirits,.01),"met":npc.conversations,"known":known,"needs":npc.needs.duplicate() if npc.get("brain") else {}}
+		for need in people[npc.profile.id].needs:people[npc.profile.id].needs[need]=roundi(npc.needs[need])
+	var out:={"version":VERSION,"people":people}
+	var food=get_parent().get_node_or_null("Food")
+	if food:out.larder=food.larder.duplicate()
+	return out
 
 static func number(value:Variant,low:float,high:float)->bool:
 	return (value is float or value is int) and is_finite(value) and value>=low and value<=high
@@ -36,6 +40,13 @@ static func valid(data:Variant)->bool:
 		if not row is Dictionary or not number(row.get("spirits"),0.,1.) or not number(row.get("met"),0.,1e9) or not row.get("known") is Dictionary:return false
 		for other in row.known:
 			if not number(row.known[other],0.,100.):return false
+		# Files from before villagers had needs carry none.
+		if not row.get("needs",{}) is Dictionary:return false
+		for need in row.get("needs",{}):
+			if not number(row.needs[need],0.,100.):return false
+	if not data.get("larder",{}) is Dictionary:return false
+	for id in data.get("larder",{}):
+		if not number(data.larder[id],0.,99.):return false
 	return true
 
 func recall()->bool:
@@ -55,6 +66,12 @@ func recall()->bool:
 		npc.conversations=int(row.met)
 		npc.affinity.clear()
 		for other in row.known:npc.affinity["player" if other=="player" else StringName(other)]=int(row.known[other])
+		for need in row.get("needs",{}):
+			if npc.needs.has(need):npc.needs[need]=float(row.needs[need])
+	var food=get_parent().get_node_or_null("Food")
+	if food:
+		for id in parser.data.get("larder",{}):
+			if food.larder.has(id):food.larder[id]=int(parser.data.larder[id])
 	written=JSON.stringify(capture())
 	return true
 

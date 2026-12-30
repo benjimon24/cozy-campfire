@@ -80,7 +80,7 @@ void fragment(){
  }else if(finish<.79){
   METALLIC=.68;
   ROUGHNESS=.325+.11*wash+.08*pores;
-  float reflection=pow(1.-abs(dot(VIEW,NORMAL)),2.);
+  float reflection=pow(1.-min(1.,abs(dot(VIEW,NORMAL))),2.);
   ALBEDO=c*(1.28+.22*wash)+reflection*vec3(.14,.075,.028);
   SPECULAR=.52;
  }else if(finish<.91){

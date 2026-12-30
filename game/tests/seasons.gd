@@ -23,7 +23,7 @@ func run() -> void:
 	for i in 16:
 		await process_frame
 	assert(settings.hour<1. and settings.weather!=0)
-	settings.day_length_seconds=960.
+	settings.day_length_seconds=1440.
 	for season in 4:
 		settings.choose("season",season)
 		settings.choose("weather",4 if season==3 else 0)

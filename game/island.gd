@@ -6,6 +6,7 @@ const FIRE := preload("res://objects/campfire.gd")
 const SLOTS := preload("res://objects/affordance.gd")
 # Display name and local footprint (x, height, z), in metres.
 const VILLAGE := preload("res://riverbend/kit.gd")
+const FOOD := preload("res://riverbend/food.gd")
 static var KIT := with_village({
 	"orchard":["Orchard",Vector3(1.35,3.8,1.35)],
 	"cherry":["Cherry",Vector3(1.35,3.8,1.35)],
@@ -23,7 +24,7 @@ static var KIT := with_village({
 	"goal":["Goal",Vector3(3.06,1.97,1.1)],
 	"guitar":["Guitar",Vector3(.72,1.76,.35)],
 	"apple":["Apple",Vector3(.45,.54,.45)]})
-const SEATS := ["bench","stool","log"]
+const SEATS := ["bench","stool","log","supper_table"]
 const TREES := ["orchard","cherry","maple","little_pine"]
 
 static func with_village(base: Dictionary) -> Dictionary:
@@ -149,6 +150,9 @@ func _ready() -> void:
 		starter(fixture)
 	if riverbend:
 		$River.district.furnish(self)
+		var food:=FOOD.new()
+		food.name="Food"
+		add_child(food)
 		preload("res://riverbend/townsfolk.gd").populate(self)
 		# A preview layout cannot load on the ordinary island. Keep saves apart.
 		$Builder.snapshots.directory="user://riverbend_snapshots"
@@ -156,6 +160,7 @@ func _ready() -> void:
 	var bag=preload("res://bag.gd").new()
 	bag.name="Bag"
 	bag.beach=beach
+	bag.food=get_node_or_null("Food")
 	$Player.add_child(bag)
 
 func register_fixture(obj: PhysicsBody3D,id: String) -> void:
@@ -332,6 +337,12 @@ func spawn(key: String,p: Vector3,yaw: float,spec := {}) -> PhysicsBody3D:
 		prop.set_meta("seat_axis",Vector3.ZERO if key=="stool" else Vector3.RIGHT.rotated(Vector3.UP,yaw)*.49*factor)
 		prop.add_child(slots)
 		prop.set_meta("height",(.64 if key=="log" else .54)*factor-.24)
+		if VILLAGE.ITEMS.has(key) and VILLAGE.ITEMS[key].has("places"):
+			var table: Dictionary=VILLAGE.ITEMS[key]
+			slots.capacity=table.places
+			for i in table.places:slots.places.append(Vector3(cos(TAU*(i+.5)/table.places),0,sin(TAU*(i+.5)/table.places))*table.ring*factor)
+			prop.set_meta("height",table.height*factor-.24)
+			prop.set_meta("table",true)
 		prop.set_meta("focus",p+prop.basis.z)
 	if key in ["campfire","lantern"]:
 		var bulb: OmniLight3D
@@ -359,6 +370,12 @@ func spawn(key: String,p: Vector3,yaw: float,spec := {}) -> PhysicsBody3D:
 			prop.set_meta("effect",bulb)
 	if key in SEATS or key in ["campfire","lantern","ball","guitar","apple"]:
 		prop.set_meta("range",maxf(1.84,.8+maxf(size.x,size.z)*.5))
+		prop.add_to_group("smart_objects")
+	if riverbend and (FOOD.uses(key) or prop.has_meta("table")):
+		var reach:=.9+maxf(size.x,size.z)*.5
+		prop.set_meta("range",maxf(1.84,reach))
+		# Measured from its edge, so a wide stall is as easy to reach as a stool.
+		prop.set_meta("edge",maxf(0.,reach-1.84))
 		prop.add_to_group("smart_objects")
 	prop.add_to_group("props")
 	BOOK.effects(prop,spec)
@@ -415,6 +432,7 @@ func changed(prop: PhysicsBody3D) -> void:
 	rescan(prop)
 	for villager in get_tree().get_nodes_in_group("villagers"):
 		if villager.interest==prop: villager.interest=null
+		if villager.get("brain"):villager.brain.forget(prop)
 	if nearby==prop:nearby=null
 
 func move_prop(prop: PhysicsBody3D, p: Vector3, angle: float, record := true) -> bool:
@@ -526,7 +544,7 @@ func _physics_process(_delta: float) -> void:
 				continue
 			var distance: float = $Player.global_position.distance_to(obj.global_position)
 			var direction: Vector3 = $Player.position.direction_to(obj.global_position)
-			var rank: float = distance-.39*direction.dot($Player.facing)
+			var rank: float = distance-.39*direction.dot($Player.facing)-float(obj.get_meta("edge",0.))
 			if rank<best and distance<float(obj.get_meta("range",1.84)):
 				nearby = obj
 				best = rank
@@ -567,6 +585,8 @@ func _physics_process(_delta: float) -> void:
 		$Player.sit(nearby,nearby.get_meta("focus"))
 	elif key in ["panda","villager"]:
 		conversation.begin(nearby)
+	elif riverbend and FOOD.uses(key):
+		$Food.use(nearby)
 	elif key=="campfire":
 		$Player.get_node("Model").gesture("reach")
 		nearby.get_meta("effect").toggle()

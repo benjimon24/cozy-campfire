@@ -91,8 +91,12 @@ func run():
 	var visits:={}
 	var chats:={}
 	Engine.time_scale=1.
+	# Content villagers keep to their rounds. tests/village_day.gd covers free choice.
 	for i in 7200:
 		await physics_frame
+		if i%60==0:
+			for npc in cast:
+				for need in npc.needs:npc.needs[need]=100.
 		for npc in cast:
 			if npc.stop>=0 and npc.pause>1. and npc.message.text==npc.profile.stops[npc.stop].line:
 				if not visits.has(npc.name):visits[npc.name]={}

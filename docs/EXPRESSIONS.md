@@ -64,6 +64,8 @@ Press **R** for the menu. **Tab** turns the page, **1** to **8** or a click pick
 
 ## Moods in Riverbend
 
+What villagers choose to do, and when they eat, is in [Village life](VILLAGE-LIFE.md).
+
 Each villager has spirits from 0 to 1. Company, music, dancing and greetings raise them. Seeing someone upset, or weather they dislike, lowers them. They drift back to an ordinary day.
 
 - **Idle.** After most errands a villager shows how they feel, picked from their bright, calm or low list. Late evening and weather have their own.

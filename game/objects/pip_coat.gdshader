@@ -41,7 +41,8 @@ void fragment() {
 	vec3 fur=COLOR.rgb;
 	float scale=length(fwidth(local));
 	float detail=1.-smoothstep(.003,.016,scale);
-	float grazing=pow(1.-max(0.,dot(NORMAL,VIEW)),3.);
+	// Rounding can push the dot past one. A negative base would give a broken, blooming pixel.
+	float grazing=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
 	if (mantle) {
 		fur=texture(coat_map,UV).rgb;
 	} else {

@@ -97,6 +97,27 @@ const ITEMS:={
 		"solids":[[Vector3(0,.45,.04),Vector3(1.24,.9,.86)]]},
 	"little_pine":{"since":2,"name":"Little pine","size":Vector3(1.4,2.8,1.4),"at":Vector3.ZERO,"group":3,"words":["plant","little pine","pine tree","spruce"],
 		"solids":[[Vector3(0,1.,0),Vector3(.6,2.,.6)]]},
+	# Outdoor kitchen. Places are where stools stand, so a table seats six.
+	"stove":{"since":3,"name":"Stove","size":Vector3(3.3,2.75,1.7),"at":Vector3(.06,0,.02),"group":4,"words":["cooking","cooking stove","stove","outdoor kitchen"],
+		"solids":[[Vector3(.02,.5,0),Vector3(2.75,1.,.86)],[Vector3(1.46,.2,.3),Vector3(.5,.4,.5)],[Vector3(-1.42,1.2,-.5),Vector3(.2,2.4,.2)],[Vector3(1.42,1.2,-.5),Vector3(.2,2.4,.2)]]},
+	"supper_table":{"since":3,"name":"Supper table","size":Vector3(3.6,1.35,3.6),"at":Vector3.ZERO,"group":4,"words":["seating","supper table","dining table","picnic table"],
+		"solids":[[Vector3(0,.4,0),Vector3(0,.8,0)]],"round":1.76,"places":6,"ring":1.44,"height":.5},
+	"supper_bowls":{"since":3,"name":"Six bowls","size":Vector3(1.7,1.,1.7),"at":Vector3.ZERO,"group":4,"words":["decor","supper bowls","table setting"],
+		"solids":[[Vector3(0,.45,0),Vector3(1.6,.9,1.6)]]},
+	"tomato_bed":{"since":3,"name":"Tomato bed","size":Vector3(2.4,1.3,1.1),"at":Vector3.ZERO,"group":4,"words":["plant","tomato bed","tomatoes","tomato patch"],
+		"solids":[[Vector3(0,.55,0),Vector3(2.3,1.1,1.02)]]},
+	"food_peach":{"since":3,"name":"Peach","size":Vector3(0.4,0.4,0.4),"at":Vector3.ZERO,"group":4,"words":["food","ripe peach","peach"],"solids":[[Vector3(0,0.200,0),Vector3(0.32,0.4,0.32)]]},
+	"food_berries":{"since":3,"name":"Berries","size":Vector3(0.42,0.3,0.42),"at":Vector3.ZERO,"group":4,"words":["food","berry punnet","berries","punnet"],"solids":[[Vector3(0,0.150,0),Vector3(0.33999999999999997,0.3,0.33999999999999997)]]},
+	"food_carrot":{"since":3,"name":"Carrot","size":Vector3(0.35,0.55,0.35),"at":Vector3.ZERO,"group":4,"words":["food","single carrot","carrot"],"solids":[[Vector3(0,0.275,0),Vector3(0.26999999999999996,0.55,0.26999999999999996)]]},
+	"food_tomato":{"since":3,"name":"Tomato","size":Vector3(0.4,0.35,0.4),"at":Vector3.ZERO,"group":4,"words":["food","ripe tomato","tomato"],"solids":[[Vector3(0,0.175,0),Vector3(0.32,0.35,0.32)]]},
+	"food_flour":{"since":3,"name":"Flour","size":Vector3(0.36,0.4,0.36),"at":Vector3.ZERO,"group":4,"words":["food","sack of flour","flour","flour sack"],"solids":[[Vector3(0,0.200,0),Vector3(0.27999999999999997,0.4,0.27999999999999997)]]},
+	"food_mushroom":{"since":3,"name":"Mushroom","size":Vector3(0.45,0.32,0.45),"at":Vector3.ZERO,"group":4,"words":["food","brown mushroom","meadow mushroom"],"solids":[[Vector3(0,0.160,0),Vector3(0.37,0.32,0.37)]]},
+	"dish_peach_pie":{"since":3,"name":"Peach pie","size":Vector3(.5,.3,.5),"at":Vector3.ZERO,"group":4,"words":["food","peach pie","pie"],"solids":[[Vector3(0,.12,0),Vector3(.42,.24,.42)]]},
+	"dish_berry_tart":{"since":3,"name":"Berry tart","size":Vector3(.5,.3,.5),"at":Vector3.ZERO,"group":4,"words":["food","berry tart","tart"],"solids":[[Vector3(0,.12,0),Vector3(.42,.24,.42)]]},
+	"dish_carrot_soup":{"since":3,"name":"Carrot soup","size":Vector3(.5,.3,.5),"at":Vector3.ZERO,"group":4,"words":["food","carrot soup","soup"],"solids":[[Vector3(0,.12,0),Vector3(.42,.24,.42)]]},
+	"dish_tomato_stew":{"since":3,"name":"Tomato stew","size":Vector3(.5,.3,.5),"at":Vector3.ZERO,"group":4,"words":["food","tomato stew","stew"],"solids":[[Vector3(0,.12,0),Vector3(.42,.24,.42)]]},
+	"dish_mushroom_toast":{"since":3,"name":"Toast","size":Vector3(.5,.3,.5),"at":Vector3.ZERO,"group":4,"words":["food","mushroom toast","toast"],"solids":[[Vector3(0,.12,0),Vector3(.42,.24,.42)]]},
+	"dish_fruit_bowl":{"since":3,"name":"Fruit bowl","size":Vector3(.5,.3,.5),"at":Vector3.ZERO,"group":4,"words":["food","fruit bowl","bowl of fruit"],"solids":[[Vector3(0,.12,0),Vector3(.42,.24,.42)]]},
 }
 static var library:={}
 

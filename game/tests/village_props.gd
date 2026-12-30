@@ -42,7 +42,7 @@ func run():
 			var spot:Vector3=o.position
 			check(world.allowed(spot,o.get_meta("kind"),o.rotation.y,{},o),"%s does not fit where it starts at %s"%[o.get_meta("kind"),spot])
 			before[o.get_meta("starter")]=o.transform
-	check(before.size()==17+Layout.ROCKS.size()+Layout.STREET.size(),"Riverbend starts with %d village objects"%before.size())
+	check(before.size()==17+Layout.ROCKS.size()+Layout.STREET.size()+Layout.KITCHEN.size(),"Riverbend starts with %d village objects"%before.size())
 	for kind in ["bakery","tailor","fountain","townhall","pip_home","mailbox"]:
 		var item=starters(kind)[0]
 		var from:Transform3D=item.transform

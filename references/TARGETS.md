@@ -20,6 +20,7 @@ When two images disagree, follow the higher rank. **1** is original art and gove
 | Stone stairs, rope rails, walls, paved plaza, waterline rocks | [terrace](concepts/world/terrace-study.png) | [river island](concepts/world/river-island-village.png) | 2, 1 |
 | Trees, blossom, flowers | [river island](concepts/world/river-island-village.png) | [clearing](concepts/world/campfire-clearing.png) for a tree close up | 1 |
 | Room shell and furniture | [living room](concepts/interiors/living-room.png), [bedroom](concepts/interiors/bedroom.png), [kitchen](concepts/interiors/kitchen.png), [bathroom](concepts/interiors/bathroom.png) | [furniture drafts](drafts/furniture) for other styles | 2, 3 |
+| Stove, supper table, stools, bread, jam | [kitchen](concepts/interiors/kitchen.png) | [market study](drafts/village/README.md) for the awning and fruit. Dishes, tomato bed and cooking card have no reference | 2, 3 |
 | Bag, badges, menus | [bag and shade](concepts/world/bag-and-shade.png) | [world editor](concepts/world/world-editor.png) | 2 |
 | Dusk with lit windows | [Lantern Lane](drafts/village/04-lantern-lane.png) | [clearing](concepts/world/campfire-clearing.png) for golden evening | 3, 1 |
 

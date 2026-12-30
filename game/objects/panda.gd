@@ -192,6 +192,7 @@ func scan(field: Dictionary, budget := INF) -> void:
 	query.exclude=moving
 	var space := get_world_3d().direct_space_state
 	var coast: bool=grid==fields.get("coast",{}).get("nav") or grid==fields.get("bend",{}).get("nav")
+	var bend: bool=grid==fields.get("bend",{}).get("nav")
 	while not field.stale.is_empty():
 		var area: Rect2i=field.stale.pop_back()
 		for y in range(area.position.y,area.end.y):
@@ -205,11 +206,19 @@ func scan(field: Dictionary, budget := INF) -> void:
 					continue
 				var at: Vector3=river.ground(Vector3(pos.x,0,pos.y))+Vector3.UP*(.53 if coast or pos.y< -7. else .42)
 				query.transform.origin = at
-				grid.set_point_solid(id,not space.intersect_shape(query,1).is_empty() or not river.works.support(at,Vector2(.39,.39),0.,true))
+				grid.set_point_solid(id,not space.intersect_shape(query,1).is_empty() or not river.works.support(at,Vector2(.39,.39),0.,true) or (bend and lip(river,pos,at.y-.53)))
 		if Time.get_ticks_usec()>stop:return
 
+# The side of a ramp is a small step that nobody can walk onto.
+func lip(river, pos: Vector2, high: float) -> bool:
+	if high<.12:return false
+	for way in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+		if absf(river.ground(Vector3(pos.x,0,pos.y)+way*.3).y-high)>.2:return true
+	return false
+
 func greet() -> void:
-	if is_instance_valid(seat):
+	# Nobody leaves supper to say hello.
+	if is_instance_valid(seat) and seat_timer<900.:
 		seat_timer = 0.
 	hello = 2.6
 	if rig:rig.play_action("wave",hello)
@@ -259,6 +268,7 @@ func choose() -> void:
 		routine="Village stroll"
 		if player.position.x<=82.:destination=Vector3(73.8,0,0)
 		elif position.x<72.:destination=Vector3(74.4,0,0)
+		elif get_node_or_null("../Food") and $"../Food".invite(self):routine="Supper"
 		else:
 			destination=STROLL[stroll]
 			stroll=(stroll+1)%STROLL.size()
@@ -360,10 +370,33 @@ func refresh_route() -> void:
 	nav.set_point_solid(start,false)
 	for p in nav.get_point_path(start,end,true):
 		path.append(river.ground(Vector3(p.x,0,p.y)))
+	if bend and path.size()<2 and start!=end:step_out(river,start,end)
 	nav.set_point_solid(start,blocked)
 	for id in occupied:nav.set_point_solid(id,false)
 
+# A nudge can leave someone where every neighbouring cell is closed. Begin from
+# the nearest open cell that leads somewhere, or they would stand there for good.
+func step_out(river, start: Vector2i, end: Vector2i) -> void:
+	var ways:=[]
+	for y in range(-6,7):
+		for x in range(-6,7):
+			var id:=start+Vector2i(x,y)
+			if id==start or not nav.is_in_boundsv(id) or nav.is_point_solid(id):continue
+			var at:=nav.get_point_position(id)
+			var far:=at.distance_to(Vector2(position.x,position.z))
+			if far<1.3 and absf(river.ground(Vector3(at.x,0,at.y)).y-position.y)<.2:ways.append([far,id])
+	ways.sort_custom(func(a,b):return a[0]<b[0])
+	for way in ways.slice(0,10):
+		var route:=nav.get_point_path(way[1],end,true)
+		if route.size()<2:continue
+		path.clear()
+		for p in route:path.append(river.ground(Vector3(p.x,0,p.y)))
+		return
+
 func arrived() -> void:
+	if routine=="Supper":
+		$"../Food".arrive(self)
+		return
 	if not beach_trip:return
 	if position.distance_to(destination)<.75:
 		pause=5.
@@ -401,6 +434,39 @@ func arrived() -> void:
 func handles_pip_props() -> bool:
 	return true
 
+# Where an actor's place on a seat is, from the seat's own origin.
+static func seat_place(on: Node3D, slot: int) -> Vector3:
+	var slots = on.get_node("AffordanceComponent")
+	if not slots.places.is_empty():return on.basis*slots.places[slot]
+	return on.get_meta("seat_axis",Vector3.ZERO)*(1. if slot==1 else -1.)
+
+## Sit down for a while. A nap takes the whole seat.
+func take_seat(on: Node3D, seconds: float, whole := false, wanted := -1) -> bool:
+	var slots = on.get_node_or_null("AffordanceComponent")
+	if slots and wanted<0:wanted=slots.closest(on.to_local(position))
+	if slots==null or is_instance_valid(seat) or (whole and not slots.users.is_empty()) or not slots.claim(actor_id,wanted):return false
+	if whole:
+		while slots.users.size()<slots.capacity:slots.claim(StringName("%s+%d"%[actor_id,slots.users.size()]))
+	seat=on
+	seat_timer=seconds
+	var offset:=seat_place(on,slots.slot(actor_id))
+	seat_target=to_local(on.global_position+offset+Vector3.UP*float(on.get_meta("height",.4)))
+	face(-offset if not slots.places.is_empty() else on.basis.z,1.)
+	return true
+
+func leave_seat() -> void:
+	if is_instance_valid(seat):
+		var slots=seat.get_node("AffordanceComponent")
+		for user in slots.users.duplicate():
+			if user==actor_id or String(user).begins_with(String(actor_id)+"+"):slots.release(user)
+	seat=null
+
+## Off the seat at once, for loading an island.
+func rise() -> void:
+	leave_seat()
+	seat_amount=0.
+	model.position=Vector3.ZERO
+
 func face(v: Vector3,delta: float) -> void:
 	if v.length_squared()>.001:
 		model.rotation.y = lerp_angle(model.rotation.y,atan2(-v.x,-v.z),minf(delta*8.,1.))
@@ -417,8 +483,7 @@ func _physics_process(delta: float) -> void:
 		seat_timer -= delta
 		seat_amount = move_toward(seat_amount,1. if seat_timer>0. else 0.,delta*2.22)
 		if seat_timer<=0. and seat_amount==0.:
-			seat.get_node("AffordanceComponent").release(actor_id)
-			seat = null
+			leave_seat()
 			model.position = Vector3.ZERO
 			choose()
 		else:
@@ -484,7 +549,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	# Village streets are narrow. Walk around Rabbit instead of waiting.
 	sidestep=maxf(0.,sidestep-delta)
-	if (routine=="Village stroll" or territory!="") and sidestep==0. and step!=Vector3.ZERO:
+	if (routine in ["Village stroll","Supper"] or territory!="") and sidestep==0. and step!=Vector3.ZERO:
 		for i in get_slide_collision_count():
 			var met=get_slide_collision(i).get_collider()
 			if met==player or (territory!="" and met.is_in_group("villagers")):

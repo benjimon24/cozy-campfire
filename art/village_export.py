@@ -3,14 +3,19 @@ import bpy, bmesh
 # Awning cloth lets sunlight through to the goods, as in the study. 13 and 14 are fountain water, 24 is foam.
 CLEAR = {"ffe4c2", "ea6d58", "8fa06e", "fff0da", "f2a33e"}
 WATER = {"13", "14", "24"}
+# Colours that let light through on the food models only: the stove's awning, and ripe tomatoes, which would speckle each other.
+FOOD_CLEAR = {"stove": {"fbeed6", "93ab7c"}, "tomato_bed": {"dc3f2e", "e24c35", "d13527"}}
+# Small round food needs a closer shadow shape, or its own shadow speckles it.
+CLOSE = ("food_", "dish_", "supper_", "tomato_")
 
 
 def shadow_caster(group):
     """One merged, thinned copy of a model. The game draws it into shadow maps only."""
+    clear = CLEAR | FOOD_CLEAR.get(group.name, set())
     bm = bmesh.new()
     for obj in group.all_objects:
         color, finish = obj.data.materials[0].name.split("_")
-        if color not in CLEAR and finish not in WATER:
+        if color not in clear and finish not in WATER:
             bm.from_mesh(obj.data)
     # Specks such as salt and stitches are smaller than a shadow texel.
     seen, specks = set(), []
@@ -40,10 +45,11 @@ def shadow_caster(group):
     obj = bpy.data.objects.new(mesh.name, mesh)
     group.objects.link(obj)
     thin = obj.modifiers.new("Thin", 'DECIMATE')
-    thin.ratio = .22
+    close = group.name.startswith(CLOSE)
+    thin.ratio = .55 if close else .22
     # Thinning moves the surface. Pull it in so it cannot speckle the detail it stands for.
     inset = obj.modifiers.new("Inset", 'DISPLACE')
-    inset.strength, inset.mid_level = -.014, 0
+    inset.strength, inset.mid_level = -.022 if close else -.014, 0
     return obj
 
 

@@ -29,7 +29,7 @@ var splash := 0.
 @onready var surface: ShaderMaterial = river.get_node("Water").mesh.material
 
 func sit(seat: StaticBody3D, fire: Vector3) -> void:
-	if $Model.busy() or seated or swimming or climbing or not seat.get_node("AffordanceComponent").claim(&"player"):
+	if $Model.busy() or seated or swimming or climbing or not seat.get_node("AffordanceComponent").claim(&"player",seat.get_node("AffordanceComponent").closest(seat.to_local(global_position))):
 		return
 	log_seat = seat
 	seated = true
@@ -38,7 +38,8 @@ func sit(seat: StaticBody3D, fire: Vector3) -> void:
 	start_angle = $Model.rotation.y
 	facing = (fire-seat.global_position).slide(Vector3.UP).normalized()
 	var slots = seat.get_node("AffordanceComponent")
-	var offset: Vector3 = seat.get_meta("seat_axis",Vector3.ZERO)*(1. if slots.slot(&"player")==1 else -1.)
+	var offset: Vector3 = preload("res://objects/panda.gd").seat_place(seat,slots.slot(&"player"))
+	if not slots.places.is_empty():facing = -offset.normalized()
 	seat_offset = to_local(seat.global_position+offset+Vector3.UP*float(seat.get_meta("height",.105))+facing*.126)
 
 func stand() -> void:

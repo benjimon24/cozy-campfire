@@ -76,7 +76,7 @@ func capture(world) -> Dictionary:
 		"rabbit_outfit":player.get_node("Model").rig.worn.duplicate(),"pip_outfit":panda.rig.worn.duplicate(),
 		"player":coords(safe),"swimming":player.swimming,"yaw":player.get_node("Model").rotation.y,
 		"score":world.games.score,"dusk":camp.dusk,"fire":camp.lit,"lamp":camp.get_node("Lantern").visible,
-		"home":world.home.duplicate(true),"seaside":world.beach.snapshot(),"shell_cove":true,"village":2,"editable_clearing":true,"starter_layout":layout,"fixtures":fixtures,"pip":coords(panda.position),"route":panda.route,
+		"home":world.home.duplicate(true),"seaside":world.beach.snapshot(),"food":world.get_node("Food").snapshot() if world.has_node("Food") else {},"shell_cove":true,"village":3,"editable_clearing":true,"starter_layout":layout,"fixtures":fixtures,"pip":coords(panda.position),"route":panda.route,
 		"recent":world.get_node("Builder").recent.duplicate()}
 
 func save(world,backup := false) -> String:
@@ -123,6 +123,7 @@ func valid_anchor(world,value:Variant,terrain:Dictionary)->bool:
 func valid(world,data: Dictionary) -> bool:
 	east=137. if world.riverbend else 81.
 	if not world.beach.valid(data.get("seaside",{})):return false
+	if not world.FOOD.valid(data.get("food",{})):return false
 	if (data.get("version")!=1 and data.get("version")!=2 and data.get("version")!=VERSION) or data.get("terrain_seed")!=84920481:
 		return false
 	var terrain:Dictionary={}
@@ -234,12 +235,10 @@ func restore(world,name: String) -> bool:
 	var works=world.get_node("River").works
 	works.restore(works.decode(data.earthworks) if data.version==VERSION else {"levels":{},"links":{},"finishes":{}})
 	world.beach.restore(data.get("seaside",{}))
+	if world.has_node("Food"):world.get_node("Food").restore(data.get("food",{}))
 	world.home=data.get("home",{}).duplicate(true)
-	if is_instance_valid(panda.seat):
-		panda.seat.get_node("AffordanceComponent").release(panda.actor_id)
-		panda.seat=null
-		panda.seat_amount=0.
-		panda.get_node("Pip").position=Vector3.ZERO
+	# A seat in use cannot be replaced, so everyone stands first.
+	for villager in world.get_tree().get_nodes_in_group("villagers"):villager.rise()
 	for obj in world.get_node("Objects").get_children():
 		if obj.has_meta("starter"):world.remove_prop(obj,false)
 	var arrivals:=[]

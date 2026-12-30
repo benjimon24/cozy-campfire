@@ -203,6 +203,8 @@ const STREET:=[
 	["rope_rail",122.4,-19.32,0.],["rope_rail",124.8,-19.32,0.],["little_pine",120.6,-24.6,0.],
 ]
 
+const KITCHEN:=[["stove",118.6,6.1,0.],["supper_table",110.6,7.3,0.],["supper_table",115.2,8.4,.4],["tomato_bed",123.2,7.2,0.]]
+
 const CLOCK:=Vector3(97,4.35,-9.2)
 const BOARD:=Vector3(92,0,-6.2)
 const FOUNTAIN:=Vector3(94,0,3.4)
@@ -223,6 +225,7 @@ func plant():
 	for row in BUILDINGS+STALLS:clear.append([row[1]+KIT.ITEMS[row[2]].at,Vector2(KIT.ITEMS[row[2]].size.x,KIT.ITEMS[row[2]].size.z)*.5+Vector2.ONE*.1])
 	clear.append([FOUNTAIN,Vector2(3.,3.)])
 	for row in STREET:clear.append([Vector3(row[1],0,row[2]),Vector2(.7,.5)])
+	for row in KITCHEN:clear.append([Vector3(row[1],0,row[2]),Vector2(KIT.ITEMS[row[0]].size.x,KIT.ITEMS[row[0]].size.z)*.5+Vector2.ONE*.1])
 	wildlife.lawn(river,clear)
 
 # Reshaped or repaved ground gets fresh tufts once the player pauses.
@@ -254,6 +257,8 @@ func furnish(world):
 	for row in BUILDINGS+STALLS:world.starter([row[2],row[1].x,row[1].z,0.],"village_"+row[2])
 	for row in [["fountain",FOUNTAIN.x,FOUNTAIN.z],["notice_board",BOARD.x,BOARD.z],["maple",110.4,-23.2],["carrot_bed",91.44,-20.72],["mailbox",94.82,-20.72],["lavender_planter",99.44,-20.98],["washing_line",102.95,-21.2],["flower_barrel",128.2,-21.3]]:
 		world.starter([row[0],row[1],row[2],0.],"village_"+row[0])
+	# Riverside kitchen: a stove, two tables and a tomato bed on the lawn below Market Street.
+	for row in KITCHEN:world.starter(row,"village_kitchen_%s_%d"%[row[0],int(row[1])])
 	# Loose rocks and pads along the banks the player sees most.
 	for i in ROCKS.size():world.starter(ROCKS[i],"village_shore_%d"%i)
 	# Street pieces keep a numbered name per kind, so spots can move between versions.
@@ -279,5 +284,5 @@ func furnish(world):
 	plant()
 	# Named for its first spot, which saves already use.
 	world.starter(["bench",101.2,-8.,0.],"bench@100.800,-8.000")
-	for row in [["lantern",90.8,-3.2],["lantern",90.4,6.],["lantern",107.4,3.6],["lantern",91.,-16.4],["lantern",115.8,-16.6],["flowers",93.2,-9.],["flowers",102.2,-9.4],["flowers",87.6,3.4],["cherry",106.4,-13.6],["orchard",131.4,-3.]]:
+	for row in [["lantern",90.8,-3.2],["lantern",90.4,6.],["lantern",107.4,3.6],["lantern",91.,-16.4],["lantern",115.8,-16.6],["flowers",93.2,-9.],["flowers",102.2,-9.4],["flowers",87.6,3.4],["cherry",106.4,-13.6],["orchard",131.4,-3.],["mushrooms",126.4,8.6],["mushrooms",105.4,-13.],["mushrooms",129.9,-8.7]]:
 		world.starter([row[0],row[1],row[2],0.])

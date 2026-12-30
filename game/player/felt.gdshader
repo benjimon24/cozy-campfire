@@ -25,7 +25,7 @@ void fragment(){
 	vec2 hair=comb*vec2(176.,61.);
 	float strand=(fiber(floor(hair))-.5)*(1.-smoothstep(.4,2.8,length(fwidth(hair))));
 	float fine=sin(hair.x*6.283+fiber(floor(hair.yx))*4.)*.045*attenuation;
-	float fuzz=pow(1.-max(0.,dot(NORMAL,VIEW)),3.);
+	float fuzz=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
 	vec3 pigment=painted_coat ? COLOR.rgb : dye.rgb;
 	ALBEDO=pigment*(1.+.225*fleck+.06*thread+(fur?.32*strand+fine:0.));
 	EMISSION=pigment*fuzz*(fur?.30:(wool?.24:.11));
