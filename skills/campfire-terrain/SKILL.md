@@ -7,6 +7,18 @@ description: "Use for Cozy Campfire outdoor elevation, paving, island expansion,
 
 Start with docs/ROADMAP.md, docs/WORLD-EDITOR.md, docs/TERRAIN-PLAN.md, docs/TERRACE.md, game/terrain/garden.gd and game/river.gd. Inspect references/reviews/terrace.html. Distinguish planned capabilities from shipped ones. The authored garden is a fixed 20 × 16 m patch with two levels, a half-metre finish map and authored connectors. Inspect the actual map before extending it.
 
+## Match the reference art
+
+**Required:** follow [the matching loop](../campfire-review/MATCHING.md) for anything the player will see. Open the images for your subject from references/TARGETS.md at full size, write measurable targets before building, compare captures side by side with compare.py, and keep fixing until no fixable miss remains. Passing tests do not finish visual work.
+
+For ground, water and planting, check these first:
+
+- **Outline.** Banks and terraces curve and vary. Straight runs, square corners and stepped edges on a round plaza are misses.
+- **Edges.** Turf hangs over cliff tops in a thick lip. Paving ends in a border course. Water meets boulders of mixed size with white ripple rings. A bare edge between two materials is a miss.
+- **Stones.** Irregular, rounded, nearly touching, alternating warm tan and cool violet grey. Pavers are pinkish cream, not orange brick.
+- **Planting.** Daisies, violet clusters and broad leaves gather at wall bases, posts and corners, with open turf between.
+- **Views.** Compare from the reference angle, then at rabbit height and the high view, where repeats and grid lines show.
+
 ## One surface, several consumers
 
 - Establish the world origin, axes and ownership of every boundary. Blender XY maps to Godot X and negative Z. Check the old scenery, invisible swim barriers, baked polygons, bridges and fixtures before adding collision. Reserve exactly one walkable floor per surface. Keep visual horizon curvature forward only, fixed exterior heading, and interior orbit independent. Build picking uses physical world coordinates. Verify projected cursor alignment at low and high pitch.

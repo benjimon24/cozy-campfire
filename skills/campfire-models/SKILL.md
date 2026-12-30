@@ -1,6 +1,6 @@
 ---
 name: campfire-models
-description: "Use when sculpting, texturing, outfitting, exporting or repairing Blender assets for Cozy Campfire, including figurines, props, plants and furniture. Covers miniature art direction and GLB compatibility."
+description: "Use when matching the reference art in Blender, or when sculpting, texturing, outfitting, exporting or repairing Blender assets for Cozy Campfire, including figurines, props, plants and furniture. Covers miniature art direction and GLB compatibility."
 ---
 
 # Miniature Modeling
@@ -11,7 +11,13 @@ Locate the project containing game/project.godot, art/ and references/. Read AGE
 
 Inspect Git and preserve hand edits. Distinguish editing a master from changing its generator. For a hand edit use Blender 4.5 LTS and export the saved source from the project root, for example `blender -b art/Rabbit.blend --python-exit-code 1 -P art/export.py`. Confirm output paths in export.py. Rabbit goes to game/models/rabbit.glb, Panda to game/models/kit/panda.glb. Regenerating with rabbit.py, pip.py or build.py can overwrite hand work. Test regeneration on a copy. Verify that the ordinary island rebuild preserves specialized models and that any intentional generator change reproduces the result.
 
-Inspect an approved reference first. For new content draft both a scene and a detail view before modeling. For villagers isolate the relevant figure in references/concepts/characters/character-sprite-drafts.png. Compare head-to-body ratio, widest cheek, ear tilt, eye line, silhouette of negative spaces, clothing layers and held items. Block the largest masses and inspect a render before committing to details.
+## Match the reference art
+
+**Required:** follow [the matching loop](../campfire-review/MATCHING.md) for anything the player will see. Open the images for your subject from references/TARGETS.md at full size, write measurable targets before building, compare captures side by side with compare.py, and keep fixing until no fixable miss remains. Passing tests do not finish visual work.
+
+For villagers crop the figure out of references/concepts/characters/character-sprite-drafts.png. It governs over every other picture of that character. Measure head to body height, head width to height, ear length, eye size and spacing, and hand and boot size. Then compare ear tilt, widest cheek, negative spaces, clothing layers and held items. If no image covers a new design, draft a scene and a detail view first.
+
+Work in this order and compare a render after each: large masses, proportions, garment layers, colour, surface. Do not start surface detail while the outline is still a miss. The art shows loose curved wool fibres breaking the outline on fur, scarves and cuffs. Smooth clay-like cloth is a miss.
 
 ## Sculpt and finish
 

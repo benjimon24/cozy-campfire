@@ -1,11 +1,27 @@
 ---
 name: campfire-objects
-description: "Use when adding or repairing Cozy Campfire props, furniture, buildings, pickups, editable fixtures, seating, doors, spawn previews, inventory interactions or saved object behavior in Godot."
+description: "Use when adding, restyling or repairing Cozy Campfire props, furniture, buildings, pickups, editable fixtures, seating, doors, spawn previews, inventory interactions or saved object behavior in Godot."
 ---
 
 # Interactive Objects
 
-Find the project root through game/project.godot. Read the project art rules and reference index, then trace one comparable object from its source mesh to placement, interaction, undo and save restoration. Generate proposed references first for new visual content.
+Find the project root through game/project.godot. Read the project art rules and reference index, then trace one comparable object from its source mesh to placement, interaction, undo and save restoration.
+
+## Match the reference art
+
+**Required:** follow [the matching loop](../campfire-review/MATCHING.md) for anything the player will see. Open the images for your subject from references/TARGETS.md at full size, write measurable targets before building, compare captures side by side with compare.py, and keep fixing until no fixable miss remains. Passing tests do not finish visual work.
+
+For props and buildings, check these first. They are where engine work usually falls short of the art:
+
+- **No bare primitives.** A box, cylinder or flat plane straight from the engine is a placeholder. Soften edges, bow long pieces, taper posts and vary repeated parts in size, tilt and colour.
+- **Thickness.** Awnings, tiles, cloth and planks show an edge as thick as the art. Posts and frames are heavier than real ones.
+- **Separate pieces.** Berries, tiles, planks and wicker strips read as individual pieces with dark gaps between them, not as one textured lump.
+- **Joints.** Show how it holds together: rope wraps, pegs, brackets, overlapping boards.
+- **Generous contents.** Produce, flowers and goods are oversized and pile above their container.
+- **Grounding.** Hide the join with the ground using planting, a pot or stones, clear of the path and interaction point. Check that a contact shadow is visible.
+
+Prefer Blender sources for new geometry. If Blender is missing, build in GDScript, say so, and hold it to the same targets. Give materials game/models/paint.gdshader or terrain/garden.gdshader so they follow the horizon bend and weather.
+
 
 ## Make the whole object editable
 

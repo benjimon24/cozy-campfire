@@ -3,6 +3,7 @@
 [Current roadmap](ROADMAP.md)
 
 ## Before modelling
+- Open the images listed for your subject in [the visual targets](../references/TARGETS.md) and follow [the matching loop](../skills/campfire-review/MATCHING.md).
 - Check the index and approved art. Generate a scene reference and a complementary detail or interaction view for new content. A two-view sheet is fine. Label new art proposed until the owner approves it.
 - Specify the hero silhouette, material response, scale relative to the rabbit, camera, lighting, intended interaction and failure cases. Record the reference alongside the review.
 - Keep sources and exports reproducible. Add new geometry to the Blender authoring pipeline. Keep pivots, shared expressions and equip points intact.

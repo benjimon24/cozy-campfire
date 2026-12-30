@@ -1,6 +1,6 @@
 ---
 name: campfire-review
-description: "Use for Cozy Campfire concept sheets, visual benchmarks, art direction, material and lighting passes, animation review, or comparing Godot gameplay against approved references. Includes a Windows Godot test and capture helper."
+description: "Use when making Cozy Campfire look like its reference art, and for concept sheets, visual benchmarks, art direction, material and lighting passes, animation review, or comparing Godot gameplay against approved references. Includes a Windows Godot test and capture helper."
 ---
 
 # Visual Review
@@ -9,7 +9,9 @@ Find the project containing game/project.godot, art/ and references/. Read AGENT
 
 ## Establish the comparison
 
-Inspect the relevant approved view and the current game. For new content create a proposed scene plus a detail or interaction view before modeling. Use image generation for concepts when available. Keep proposals clearly labeled. Store studies in references/concepts or references/drafts, unmodified Godot frames in references/gameplay by feature, and side-by-side HTML boards or comparisons in references/reviews. Never present a concept as an engine result.
+**Required:** follow [the matching loop](MATCHING.md). It sets how to choose the image, write targets, compare with [compare.py](scripts/compare.py) and decide when to stop. When reviewing work someone else made, do not accept a list of fixable differences as finished.
+
+Inspect the relevant approved view and the current game. For content no image covers, create a proposed scene plus a detail or interaction view before modeling. Use image generation for concepts when available. Keep proposals clearly labeled. Store studies in references/concepts or references/drafts, unmodified Godot frames in references/gameplay by feature, and side-by-side HTML boards or comparisons in references/reviews. Never present a concept as an engine result.
 
 Set a concrete target. Identify the most important silhouette, scale in rabbit heights, route or interaction, lighting direction and likely failure. Match camera, zoom, pose, time, season and weather across revisions. Save a baseline. Compare the largest difference first, correct it at the source, recapture after each significant pass and inspect again. Continue while a visible, fixable discrepancy remains. Keep a short record of what changed, tests and remaining gaps.
 

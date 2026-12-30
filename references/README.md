@@ -1,5 +1,7 @@
 # Cozy Campfire visual library
 
+[Visual targets](TARGETS.md) maps each subject to its reference images, with details and measured colours.
+
 ## Original art
 - [River island](concepts/world/river-island-village.png) · [Campfire clearing](concepts/world/campfire-clearing.png) · [Meadow kickoff](concepts/world/meadow-kickoff.png)
 - [Character sprite sheet](concepts/characters/character-sprite-drafts.png) governs silhouettes, markings and clothing.
