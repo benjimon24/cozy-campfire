@@ -8,6 +8,6 @@ def export_rabbit(path):
         pivots['Arm'+side]=(s*.317,0,.858)
         pivots['Boot'+side]=(s*.183,0,.42)
     helper=Path(__file__).resolve().parent/'character_export.py'
-    api={}
+    api={'FOLDER':helper.parent}
     exec(compile(helper.read_text(),str(helper),'exec'),api)
     api['export_character'](path,pivots,True)

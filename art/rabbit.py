@@ -29,13 +29,13 @@ fibres=collection('Pile | studio microfibres')
 def rgb(code):
     return tuple(((int(code[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4))
 palette={
- 'ivory':('ffecd1','fur'),'ear':('f59681','fur'),'paw':('ffe7ca','fur'),
- 'vest':('828042','weave'),'edge':('aea060','weave'),'shadow':('605730','weave'),'thread':('ffda86','thread'),
- 'scarf':('f88327','weave'),'fold':('cf5513','weave'),'wool':('ffe6c9','knit'),'rib':('e4b98a','knit'),
- 'twill':('79773f','weave'),'hem':('ffe1b9','knit'),'welt':('603420','leather'),'hide':('985831','leather'),
- 'oak':('b87341','leather'),'gold':('ffb857','metal'),'seed':('ffe79c','thread'),'stalk':('bc8049','thread'),
+ 'ivory':('f4d1ad','fur'),'ear':('f58f83','fur'),'paw':('f4d0ac','fur'),
+ 'vest':('7d8050','weave'),'edge':('aea060','weave'),'shadow':('605730','weave'),'thread':('ffda86','thread'),
+ 'scarf':('f88327','weave'),'fold':('cf5513','weave'),'wool':('f3d4b0','knit'),'rib':('d9ac7c','knit'),
+ 'twill':('74764a','weave'),'hem':('f5d8b2','knit'),'welt':('452b20','leather'),'hide':('694835','leather'),
+ 'oak':('765542','leather'),'gold':('ffb857','metal'),'seed':('ffe79c','thread'),'stalk':('bc8049','thread'),
  'nose':('e57557','satin'),'licorice':('291811','eye'),'iris':('58301d','eye'),'light':('fffdf4','glint'),
- 'mouth':('46180e','velvet'),'lip':('39170f','velvet'),'tongue':('ff8267','satin'),'blush':('ffb399','fur'),
+ 'mouth':('46180e','velvet'),'lip':('39170f','velvet'),'tongue':('ff8267','satin'),'blush':('f6a48f','fur'),'whisker':('1c120d','velvet'),
  'roll':('eeb577','weave'),'ground':('fff6ef','floor')}
 mats={}
 def mat(k):
@@ -156,7 +156,7 @@ def section(z):
     h=(z-1.485)/.402
     u=max(.00001,1.-abs(h)**(2.46 if h<0 else 2.06))
     k=u**(.43 if h<0 else .505)
-    return .518*k*(1-.13*h+.048*bell((h+.39)/.33)),.456*k*(1-.07*h),.012-.025*h
+    return .502*k*(1-.13*h+.048*bell((h+.39)/.33)),.456*k*(1-.07*h),.012-.025*h
 def skull(a,z):
     w,d,y=section(z)
     x=w*sin(a)
@@ -189,9 +189,9 @@ face=head()
 for s,side in [(-1,'L'),(1,'R')]:
     part='Ear'+side
     def cup(r,d,a):
-        u=r*.201*cos(a)*(1+.16*sin(a))
+        u=r*.180*cos(a)*(1+.16*sin(a))
         h=r*.374*sin(a)
-        return (s*(.237+u+.284*h),d-.059-.18*h-.18*u,1.961+h-.14*u)
+        return (s*(.258+u+.262*h),d-.059-.18*h-.18*u,1.961+h-.14*u)
     rings=[(.12,-.122),(.65,-.097),(.96,-.047),(1.02,.023),(.94,.101),(.78,.14),(.65,.138),(.61,.106),(.52,.064),(.29,.039),(.07,.025)]
     surface('Ear | rolled shell',[[cup(r,d,j*TAU/44) for j in range(44)] for r,d in rings],lambda i,j:'ivory' if i<6 else ('blush' if i==6 else 'ear'),rev=s==1,level=2)
 # Leg and paw forms respect original walking and seated rotation centres.
@@ -262,7 +262,7 @@ if not block:
         nt.links.new(v.outputs[0],nt.nodes.get('Principled BSDF').inputs['Base Color'])
         mesh.materials[0]=m
     def sat(x):return min(1,max(0,x))
-    painted(face,lambda p:rgb('ffe6c9'))
+    painted(face,lambda p:rgb('f4d1ad'))
     coat_script=root/'art/rabbit_coat.py'
     exec(compile(coat_script.read_text(),str(coat_script),'exec'))
     
@@ -279,7 +279,7 @@ if not block:
         for i in (-1,0,1):
             p=front(s*(.378+.011*i),1.393+i*.047,.01)
             path=bez([p,p+V((s*.092,.064,.024*i)),p+V((s*.176,.062,.044*i-.012))])
-            tube('Whisker | tapered',path,lambda t:.011-.005*t**3,'licorice',12,7)
+            tube('Whisker | tapered',path,lambda t:.0135-.005*t**3,'whisker',12,7)
     # Mouth is a genuine opening in a padded muzzle. Rings roll in to form the lip
     # before curving back to a dark inset, keeping even the profile dimensional.
     def mouth(a):

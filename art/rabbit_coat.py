@@ -68,7 +68,7 @@ def make_coat(ob):
         pile=pile*np.sqrt(1.-blend)+back*np.sqrt(blend)
         fade=smooth((1.57-np.abs(lat))*5)
         # Warm short pile, airbrushed cheek rosettes and recessed sockets.
-        base=mix(np.array([225,183,151],np.float32),np.array([255,234,208],np.float32),smooth((z-1.07)/.367))
+        base=mix(np.array([214,162,124],np.float32),np.array([244,209,174],np.float32),smooth((z-1.07)/.367))
         shade=gauss((angle-.435)/.15)*gauss((z-1.515)/.094)
         dye=base-shade[...,None]*np.array([33,54,57],np.float32)
         dist=((angle-.686)/.194)**2+((z-1.38)/.078)**2

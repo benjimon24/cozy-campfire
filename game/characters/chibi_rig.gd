@@ -143,7 +143,9 @@ func finish(mesh: MeshInstance3D) -> void:
 		var src: StandardMaterial3D=mesh.mesh.surface_get_material(i)
 		var kind := src.resource_name.get_slice(".",1)
 		var cloth := ShaderMaterial.new()
-		if kind in ["mantle","trim"]:
+		if kind=="pile":
+			cloth.shader=preload("res://objects/pile.gdshader")
+		elif kind in ["mantle","trim"]:
 			cloth.shader=preload("res://objects/pip_coat.gdshader")
 			if kind=="mantle":
 				cloth.set_shader_parameter("mantle",true)

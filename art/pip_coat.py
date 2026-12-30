@@ -69,9 +69,9 @@ def make_coat(ob):
         fade=smooth((1.57-np.abs(lat))*5)
         # Undercoat, shaded sockets and rust tear tracks beneath the eyes.
         rose=smooth((z-1.107)/.568)
-        dye=mix(np.array([171,64,40],np.float32),np.array([232,95,43],np.float32),rose)
+        dye=mix(np.array([194,80,47],np.float32),np.array([228,105,64],np.float32),rose)
         track=gauss((angle-.468-.10*(1.34-z))/.219)*gauss((z-1.263)/.16)
-        dye=mix(dye,np.array([174,53,35],np.float32),track*.93)
+        dye=mix(dye,np.array([180,72,44],np.float32),track*.93)
         shade=gauss((angle-.382)/.16)*gauss((z-1.428)/.096)
         dye*=1.-(.18*shade)[...,None]
         # Crescent edges break into fine curved tips in the same flow as the nap.
@@ -80,7 +80,7 @@ def make_coat(ob):
         dist=((angle-center)/.195)**2+np.abs(h)**2.45
         fray=.079*curl+.07*strand+.064*lock+.025*stipple
         mask=smooth((1.088-dist+fray)/.30)
-        cream=mix(np.array([231,193,160],np.float32),np.array([255,238,213],np.float32),smooth((z-1.066)/.292))
+        cream=mix(np.array([231,193,160],np.float32),np.array([252,230,205],np.float32),smooth((z-1.066)/.292))
         dye=mix(dye,cream,mask)
         value=np.clip(pile,-.38,.41)*fade
         dye+=value[...,None]*np.array([111,105,87],np.float32)

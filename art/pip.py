@@ -28,11 +28,11 @@ fibres=collection('Pile | studio microfibres')
 def rgb(code):
     return tuple(((int(code[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4))
 palette={
- 'ginger':('d45526','fur'),'cinnamon':('bc4424','fur'),'ivory':('fff0da','fur'),'ear':('71361e','fur'),
- 'paw':('603c2c','fur'),'chestnut':('a74324','fur'),'honey':('ffae60','fur'),'russet':('b54e29','fur'),
- 'vest':('e79c0a','weave'),'edge':('fda815','weave'),'shadow':('b56a0e','weave'),'thread':('ffe09a','thread'),
- 'scarf':('326964','weave'),'fold':('234e50','weave'),'wool':('ffe6c9','knit'),'rib':('e4b98a','knit'),
- 'twill':('634a40','weave'),'hem':('6c4d40','weave'),'welt':('4f3025','leather'),'hide':('704128','leather'),
+ 'ginger':('d45526','fur'),'cinnamon':('bc4424','fur'),'ivory':('fbe5cb','fur'),'ear':('71361e','fur'),
+ 'paw':('5a4034','fur'),'chestnut':('9c4430','fur'),'honey':('f5ad6a','fur'),'russet':('a34a32','fur'),
+ 'vest':('de9f22','weave'),'edge':('ecae34','weave'),'shadow':('b56a0e','weave'),'thread':('ffe09a','thread'),
+ 'scarf':('527f7a','weave'),'fold':('3c6663','weave'),'wool':('ffe6c9','knit'),'rib':('e4b98a','knit'),
+ 'twill':('6a5d54','weave'),'hem':('75675c','weave'),'welt':('4f3025','leather'),'hide':('644434','leather'),
  'oak':('85502c','leather'),'gold':('e9a74e','metal'),'seed':('73864d','weave'),'stalk':('8e701f','thread'),
  'nose':('45261e','satin'),'licorice':('241512','eye'),'iris':('543020','eye'),'light':('fffdf4','glint'),
  'mouth':('46180e','velvet'),'lip':('39170f','velvet'),'tongue':('ff8267','satin'),'blush':('ffe1cb','fur'),
@@ -194,7 +194,7 @@ for s in (-1,1):
             a=j*TAU/36
             x=cos(a)*(1-.30*sin(a))
             z=sin(a)-.085*cos(2*a)
-            row.append((s*(.372+size*(.205*x+.049*z)+depth*.29),-.009+depth-.114*x,1.708+size*(.224*z-.019*x)))
+            row.append((s*(.386+size*(.226*x+.054*z)+depth*.29),-.009+depth-.114*x,1.720+size*(.247*z-.021*x)))
         rows.append(row)
     surface('02 | Rolled ear '+str(s),rows,lambda i,j:'ivory' if i<7 else 'ear',rev=s==1,level=2)
 # Leg and paw forms respect original walking and seated rotation centres.
@@ -239,11 +239,11 @@ def sat(x):return min(1,max(0,x))
 painted(face,lambda p:rgb('dc602c'))
 coat_script=root/'art/pip_coat.py'
 exec(compile(coat_script.read_text(),str(coat_script),'exec'))
-painted(tail,lambda p:rgb('b54e29'))
+painted(tail,lambda p:rgb('a34a32'))
 for v in tail.data.vertices:
     i,j=divmod(v.index,40)
     t=i+.19*sin(j*TAU/40*5)+.25*sin(j*TAU/40*3)
-    c=V(rgb('b54e29'))
+    c=V(rgb('a34a32'))
     for b,target in [(19,'honey'),(32,'chestnut'),(45,'honey'),(58,'chestnut')]:
         c=c.lerp(V(rgb(palette[target][0])),sat((t-b)*.72+.5))
     tail.data.color_attributes['Coat'].data[v.index].color=(*c,1.)
@@ -328,7 +328,7 @@ def thick(ob,d):
     mod.thickness=d;mod.offset=-1
     return ob
 part='Body'
-loft('Undershirt | espresso bib',[(.42,.258,.193),(.49,.338,.24),(.711,.31,.238),(.857,.274,.198),(.96,.201,.145)],'welt')
+loft('Undershirt | espresso bib',[(.42,.258,.193),(.49,.325,.212),(.711,.295,.196),(.857,.262,.172),(.96,.201,.145)],'welt')
 def panel(a,t,s,lift=0):
     # Round the corners, roll the fabric away from the lowest button.
     opening=.202*max(0,1-t*3.5)**2+.065*max(0,t*4-3)**2

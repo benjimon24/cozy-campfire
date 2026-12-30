@@ -26,6 +26,7 @@ func run() -> void:
 	var skeleton := model.get_node("ChibiBaseRig") as Skeleton3D
 	assert(skeleton.get_bone_count()>=20)
 	var painted := false
+	var fibres := 0
 	for key in transforms:
 		assert(model.get_node(key).position.is_equal_approx(transforms[key]))
 	for item in skeleton.get("parts"):
@@ -40,9 +41,12 @@ func run() -> void:
 					assert(item.mesh.surface_get_format(i)&Mesh.ARRAY_FORMAT_TEX_UV)
 					assert(mat.get_shader_parameter("coat_map").get_width()==2048)
 					painted=true
+			elif mat.shader==preload("res://objects/pile.gdshader"):
+				fibres+=1
 			else:
 				assert(mat.shader==preload("res://objects/pip.gdshader"))
 	assert(painted)
+	assert(fibres>=6)
 	settings.choose("time",0)
 	settings.choose("weather",0)
 	settings.toggle_button.hide()

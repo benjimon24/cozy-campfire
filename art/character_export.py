@@ -1,5 +1,6 @@
 """Shared non-destructive export for Pip and the rabbit, including mouth targets."""
 import bpy
+from pathlib import Path
 from math import atan2, tau
 from mathutils import Vector, Euler
 
@@ -50,7 +51,16 @@ def lip_fields(ob,bunny,pivot):
             weight=[1,1,1,1,.953,.84,.68,.47,.27,.11,0][row]
             field.data[v.index].vector=displacement(mesh.vertices[192+col].co,name,bunny,pivot)*weight
 
+def pile_kit():
+    api={}
+    helper=FOLDER/'pile.py'
+    exec(compile(helper.read_text(),str(helper),'exec'),api)
+    return api['add_pile']
+
+def linear(c):return c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4
+
 def export_character(path,pivots,bunny):
+    add_pile=pile_kit()
     prefix='Bunny.' if bunny else 'Pip.'
     selected=list(bpy.context.selected_objects)
     sockets={}
@@ -157,7 +167,7 @@ def export_character(path,pivots,bunny):
                     indices.append(kinds.index(kind))
                     faces.append([base+i for i in poly.vertices])
                     if bunny and role=='Feet':
-                        dyes.extend([(1.,.8,.59,1.)]*len(poly.vertices))
+                        dyes.extend([(.95,.72,.51,1.)]*len(poly.vertices))
                     elif kind=='mantle':
                         dyes.extend([(1.,1.,1.,1.)]*len(poly.vertices))
                     elif colors:
@@ -165,12 +175,41 @@ def export_character(path,pivots,bunny):
                     else:
                         dyes.extend([tuple(src.diffuse_color)]*len(poly.vertices))
             if not faces: raise RuntimeError('Missing animation group '+key)
+            coat=None
+            if 'mantle' in kinds:
+                image=next(m.node_tree.nodes['CoatMap'].image for ob in pieces for m in ob.data.materials if m.node_tree.nodes.get('CoatMap'))
+                coat=(image.size[0],image.size[1],list(image.pixels))
+            def sample(number,first,ids,weights):
+                if kinds[indices[number]]=='mantle' and coat:
+                    wide,high,pixels=coat
+                    u=sum(uvs[first+i][0]*w for i,w in zip(ids,weights))%1.
+                    v=min(.9999,max(0.,sum(uvs[first+i][1]*w for i,w in zip(ids,weights))))
+                    spot=4*(int(v*high)*wide+int(u*wide))
+                    return [linear(c) for c in pixels[spot:spot+3]]
+                return dyes[first+ids[0]]
+            # Keep the eyes, nose and mouth clear.
+            def clear(p):
+                z=p.z+pivot[2]
+                return p.y>.30 and (abs(p.x)<.27 and 1.10<z<1.60)
+            nap=add_pile(role,coords,faces,None,kinds,indices,sample,sum(map(ord,key+role)),clear if role=='Head' else None)
+            if nap:
+                base=len(coords)
+                coords.extend(nap[0])
+                faces.extend([base+i for i in f] for f in nap[1])
+                kinds.append('pile');slot('pile',pieces[0].data.materials[0])
+                indices.extend([kinds.index('pile')]*len(nap[1]))
+                for f in nap[1]:
+                    dyes.extend(nap[2][i] for i in f)
+                    if uvs:uvs.extend([(0.,0.)]*len(f))
             model=bpy.data.meshes.new('Runtime '+key)
             model.from_pydata(coords,[],faces)
             model.update()
             for k in kinds:model.materials.append(sockets[k])
             model.polygons.foreach_set('material_index',indices)
             model.polygons.foreach_set('use_smooth',[True]*len(faces))
+            if nap:
+                solid=[tuple(v.normal) for v in model.vertices[:base]]
+                model.normals_split_custom_set_from_vertices(solid+[tuple(n) for n in nap[3]])
             if uvs:
                 uv=model.uv_layers.new(name='CoatMap')
                 uv.data.foreach_set('uv',[v for point in uvs for v in point])

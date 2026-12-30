@@ -6,6 +6,6 @@ def export_pip(path):
             'PawL':(-.322,0,.793),'PawR':(.322,0,.793),
             'BootL':(-.173,0,.37),'BootR':(.173,0,.37)}
     helper=Path(__file__).resolve().parent/'character_export.py'
-    api={}
+    api={'FOLDER':helper.parent}
     exec(compile(helper.read_text(),str(helper),'exec'),api)
     api['export_character'](path,pivots,False)
