@@ -10,10 +10,10 @@ from mathutils import Vector
 # fibres per square metre, length, width, lift off the surface
 KINDS = {
     'mantle': (1500, .062, .0044, .30), 'trim': (1500, .045, .0040, .34), 'fur': (1300, .040, .0040, .32),
-    'knit': (900, .034, .0036, .36), 'weave': (640, .036, .0036, .34),
+    'fleece': (620, .036, .0038, .40), 'knit': (900, .034, .0036, .36), 'weave': (640, .036, .0036, .34),
 }
 # Parts that need their own nap: longer on the tail, shorter near the face.
-ROLES = {'Tail': (1.35, 1.7, 1.4, .75), 'EarL': (1., .8, .9, .9), 'EarR': (1., .8, .9, .9), 'Hand': (.8, .7, .9, .8), 'Scarf': (1.1, 1., 1., 1.)}
+ROLES = {'Tail': (1.35, 1.35, 1.15, .6), 'EarL': (1., .8, .9, .9), 'EarR': (1., .8, .9, .9), 'Hand': (.8, .7, .9, .8), 'Scarf': (1.1, 1., 1., 1.)}
 SKIP = {'Mouth', 'Eyes', 'BrowL', 'BrowR', 'Shirt', 'Pack', 'Shoes', 'Feet'}
 
 
@@ -22,7 +22,6 @@ def add_pile(role, coords, faces, corners, kinds, indices, sample, seed, clear=N
     if role in SKIP:
         return None
     rng = random.Random(seed)
-    boost = ROLES.get(role, (1., 1., 1., 1.))
     points, strips, dyes, normals = [], [], [], []
     # Smooth normals keep neighbouring fibres in the same light as the cloth below.
     smooth = [Vector() for _ in coords]
@@ -36,6 +35,7 @@ def add_pile(role, coords, faces, corners, kinds, indices, sample, seed, clear=N
         kind = kinds[indices[number]]
         if kind not in KINDS:
             continue
+        boost = ROLES.get(role, (1., 1., 1., 1.)) if kind != 'fleece' else (1., 1., 1., 1.)
         thick, long, wide, lift = (a * b for a, b in zip(KINDS[kind], boost))
         for q in range(1, len(face) - 1):
             ids = (0, q, q + 1)

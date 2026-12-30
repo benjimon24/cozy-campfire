@@ -13,6 +13,10 @@ const Motion = preload("res://characters/motion.gd")
 const Rig = preload("res://characters/chibi_rig.gd")
 var rig: Rig
 var villager_name := "Pip"
+# Figure built on the shared rig. Empty keeps the older rigid model.
+var pattern := ""
+# Limits an actor to one district grid. Empty picks one from the trip.
+var territory := ""
 var routine := "Morning exercise"
 var actor_id: StringName = &"pip"
 var route := 0
@@ -104,11 +108,12 @@ func _ready() -> void:
 		open_field("north")
 		open_field("coast")
 		if get_parent().get("riverbend"):open_field("bend")
-	open_field("home")
+	open_field("home" if territory=="" else territory)
 	model.rotation.y = PI
-	if actor_id==&"pip":
+	if actor_id==&"pip":pattern="pip"
+	if pattern!="":
 		rig=Rig.new()
-		rig.install(model,"pip")
+		rig.install(model,pattern)
 		rig.friend=player
 		return
 	for part in model.get_children():
@@ -207,9 +212,11 @@ func scan(field: Dictionary, budget := INF) -> void:
 	var shape := SphereShape3D.new()
 	shape.radius = .325 if field.fine else .38
 	query.shape = shape
-	query.exclude = [get_rid(),player.get_rid()]
+	# The property returns a copy, so fill the list before assigning it.
+	var moving: Array[RID]=[get_rid(),player.get_rid()]
 	for other in get_tree().get_nodes_in_group("villagers"):
-		query.exclude.append(other.get_rid())
+		moving.append(other.get_rid())
+	query.exclude=moving
 	var space := get_world_3d().direct_space_state
 	var coast: bool=grid==fields.get("coast",{}).get("nav") or grid==fields.get("bend",{}).get("nav")
 	while not field.stale.is_empty():
@@ -343,6 +350,7 @@ func refresh_route() -> void:
 	var north:=position.z< -5. or destination.z< -5.
 	var district:="home"
 	if handles_pip_props():district="bend" if bend else "coast" if coast else ("north" if north else "home")
+	if territory!="":district=territory
 	open_field(district)
 	if dirty:
 		for each in fields.values():each.stale=rows(each.nav.region)
@@ -359,14 +367,22 @@ func refresh_route() -> void:
 	# Route around Rabbit's stationary collider while sharing the landing.
 	var occupied:Array[Vector2i]=[]
 	if (north and player.seated) or bend:
-		var cell:=Vector2i(((Vector2(player.position.x,player.position.z)-nav.offset)/nav.cell_size).round())
-		for y in range(-5,6):
-			for x in range(-5,6):
-				var id:=cell+Vector2i(x,y)
-				if not nav.is_in_boundsv(id) or nav.is_point_solid(id):continue
-				if nav.get_point_position(id).distance_to(Vector2(player.position.x,player.position.z))<.87:
-					nav.set_point_solid(id,true)
-					occupied.append(id)
+		var bodies:=[player]
+		if bend:
+			for other in get_tree().get_nodes_in_group("villagers"):
+				if other!=self and other.position.distance_to(position)<3. and other.position.distance_to(destination)>1.2:bodies.append(other)
+		for body in bodies:
+			var at:=Vector2(body.position.x,body.position.z)
+			# Standing close already must still leave a way out.
+			var gap:=minf(.87,at.distance_to(Vector2(position.x,position.z))-.12)
+			var cell:=Vector2i(((at-nav.offset)/nav.cell_size).round())
+			for y in range(-5,6):
+				for x in range(-5,6):
+					var id:=cell+Vector2i(x,y)
+					if not nav.is_in_boundsv(id) or nav.is_point_solid(id):continue
+					if nav.get_point_position(id).distance_to(at)<gap:
+						nav.set_point_solid(id,true)
+						occupied.append(id)
 	var blocked := nav.is_point_solid(start)
 	nav.set_point_solid(start,false)
 	for p in nav.get_point_path(start,end,true):
@@ -423,6 +439,7 @@ func _physics_process(delta: float) -> void:
 	var step := Vector3.ZERO
 	bubble_label.text = message.text
 	bubble.visible = message.text != ""
+	speech.render_target_update_mode = SubViewport.UPDATE_ALWAYS if bubble.visible else SubViewport.UPDATE_DISABLED
 	bubble.position.y=2.15+seat_amount*(.7 if routine=="Terrace walk" else .0)
 	if is_instance_valid(seat):
 		seat_timer -= delta
@@ -495,9 +512,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	# Village streets are narrow. Walk around Rabbit instead of waiting.
 	sidestep=maxf(0.,sidestep-delta)
-	if routine=="Village stroll" and sidestep==0. and step!=Vector3.ZERO:
+	if (routine=="Village stroll" or territory!="") and sidestep==0. and step!=Vector3.ZERO:
 		for i in get_slide_collision_count():
-			if get_slide_collision(i).get_collider()==player:
+			var met=get_slide_collision(i).get_collider()
+			if met==player or (territory!="" and met.is_in_group("villagers")):
 				sidestep=.8
 				refresh_route()
 				break

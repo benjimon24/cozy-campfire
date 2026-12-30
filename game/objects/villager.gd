@@ -160,6 +160,8 @@ func _physics_process(delta: float) -> void:
 			var decay: float = .8 if key=="social" else .53
 			needs[key]=maxf(0.,needs[key]-decay)
 	super._physics_process(delta)
+	# The shared rig takes its gestures from play_action instead.
+	if rig:return
 	if playing>0.:
 		model.get_node("PawR").rotation.x=1.2+.3*sin(clock*13.)
 		model.get_node("PawL").rotation.x=1.3

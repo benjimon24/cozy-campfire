@@ -245,6 +245,11 @@ func barrier(pos: Vector3, size: Vector3, angle := 0.0) -> void:
 func fits(pos: Vector3, extent := Vector2(1,.45), yaw := 0.) -> bool:
 	return bank_fits(pos,extent,yaw) and works.support(pos,extent,yaw)
 
+# The engine test can miss an inside point whose ray grazes a corner. Ask again
+# two millimetres away before calling it water.
+static func ashore(p:Vector2,bank:PackedVector2Array)->bool:
+	return Geometry2D.is_point_in_polygon(p,bank) or Geometry2D.is_point_in_polygon(p+Vector2(.0013,.0017),bank)
+
 func bank_fits(pos:Vector3,extent:Vector2,yaw:=0.)->bool:
 	if garden.inside(pos):return garden.fits(pos,extent,yaw)
 	var reach:=extent.length()
@@ -253,7 +258,7 @@ func bank_fits(pos:Vector3,extent:Vector2,yaw:=0.)->bool:
 		if not bank_bounds(i).grow(reach).has_point(Vector2(pos.x,-pos.z)):continue
 		var valid := true
 		for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
-			if not Geometry2D.is_point_in_polygon(Vector2(pos.x,-pos.z)+(corner*extent).rotated(yaw),bank):
+			if not ashore(Vector2(pos.x,-pos.z)+(corner*extent).rotated(yaw),bank):
 				valid = false
 				break
 		if valid:

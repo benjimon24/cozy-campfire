@@ -2,7 +2,10 @@ extends Skeleton3D
 ## Rigid figurines. Legacy driver nodes carry gameplay input, never geometry.
 ## All rendered parts live on the same bone hierarchy for both characters.
 const SOURCE = {"rabbit":preload("res://models/rabbit.glb"),"pip":preload("res://models/kit/panda.glb")}
-const FINISH = {"fur":0,"weave":1,"thread":1,"knit":2,"leather":3,"eye":4,"satin":5,"glint":6,"metal":7,"velvet":8}
+# Riverbend villagers use Pip's pivots. Their clothes belong to the figure, so
+# they skip the wardrobe that Rabbit and Pip share.
+const FOLK = ["squirrel","sheep","dog","fox"]
+const FINISH = {"fur":0,"fleece":0,"weave":1,"thread":1,"knit":2,"leather":3,"eye":4,"satin":5,"glint":6,"metal":7,"velvet":8}
 const SLOTS = {"Shirt":"shirt","Sleeve":"shirt","Overalls":"suit","Trousers":"bottom","Vest":"vest","Shoes":"shoes","Pack":"back","Scarf":"neck"}
 const ITEMS = {"shirt":["rabbit","pip"],"bottom":["pip"],"vest":["pip",""],"suit":["rabbit",""],"shoes":["rabbit",""],"back":["rabbit",""],"neck":["rabbit","pip",""]}
 var species: String
@@ -128,6 +131,9 @@ func install(model: Node3D, kind: String) -> void:
 		joint("Brow"+side,"Head",Vector3(.216*s,1.7,-.38) if bunny else Vector3(.192*s+.02,1.623,-.37))
 	for mesh in original:
 		bind_piece(mesh,species)
+	if species in FOLK:
+		apply_pose(0.)
+		return
 	# Cache the other pattern once. Mesh resources stay shared across instances.
 	var donor := "pip" if bunny else "rabbit"
 	var patterns: Node3D=SOURCE[donor].instantiate()
@@ -138,14 +144,41 @@ func install(model: Node3D, kind: String) -> void:
 	dress(species)
 	apply_pose(0.)
 
+# Fibres are thinner than a pixel beyond this distance. As their own mesh they
+# cost nothing there, and nothing in the shadow pass.
+const NAP_RANGE := 10.5
+static var naps := {}
+
+func comb(mesh: MeshInstance3D) -> void:
+	var whole: ArrayMesh=mesh.mesh
+	if not naps.has(whole):
+		var found := -1
+		for i in whole.get_surface_count():
+			if whole.surface_get_material(i).resource_name.get_slice(".",1)=="pile":found=i
+		if found<0:return
+		var nap := ArrayMesh.new()
+		nap.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,whole.surface_get_arrays(found))
+		var cloth := ShaderMaterial.new()
+		cloth.shader=preload("res://objects/pile.gdshader")
+		nap.surface_set_material(0,cloth)
+		var bare: ArrayMesh=whole.duplicate()
+		bare.surface_remove(found)
+		naps[whole]=[bare,nap]
+	var fluff := MeshInstance3D.new()
+	fluff.name="Nap"
+	fluff.mesh=naps[whole][1]
+	fluff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fluff.visibility_range_end=NAP_RANGE
+	mesh.mesh=naps[whole][0]
+	mesh.add_child(fluff)
+
 func finish(mesh: MeshInstance3D) -> void:
+	comb(mesh)
 	for i in mesh.mesh.get_surface_count():
 		var src: StandardMaterial3D=mesh.mesh.surface_get_material(i)
 		var kind := src.resource_name.get_slice(".",1)
 		var cloth := ShaderMaterial.new()
-		if kind=="pile":
-			cloth.shader=preload("res://objects/pile.gdshader")
-		elif kind in ["mantle","trim"]:
+		if kind in ["mantle","trim"]:
 			cloth.shader=preload("res://objects/pip_coat.gdshader")
 			if kind=="mantle":
 				cloth.set_shader_parameter("mantle",true)
@@ -293,12 +326,14 @@ func gesture(arm: Node3D, right: bool) -> void:
 	elif action=="angle" and right:
 		arm.rotation.x=1.43+.72*(1.-smoothstep(0.,.55,duration-action_time))+.05*sin(time*5.)
 	elif action=="wave" and right:
-		if species=="pip":
+		if species!="rabbit":
 			var lift := smoothstep(0.,.2,minf(action_time,duration-action_time))
 			arm.rotation.z=lift*(1.41+.24*sin(time*15.))
 		else:
 			arm.rotation.z=(2.01+.24*sin(time*19.))*amount
 	elif action=="guitar":
+		# Villagers play whole songs, so their paws settle at once.
+		if species in FOLK:amount=smoothstep(0.,.35,minf(action_time,duration-action_time))
 		arm.rotation.x=lerpf(arm.rotation.x,1.23+(.34*sin((duration-action_time)*19.) if right else .31),amount)
 		arm.rotation.y=(.58 if right else -.42)*amount
 	elif action in ["sip","read","eat"] or (right and action=="reach"):

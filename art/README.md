@@ -96,6 +96,14 @@ Character-Sprite-Drafts.png is a 12-character visual-development sheet. Use it a
 
 The new Fox.blend, Bear.blend, Cat.blend and Owl.blend models are based on the character draft sheet. They reuse the animated Head, Tail, PawL/R and BootL/R pivot names. Export with export.py. The generator creates the third island, east bridge and these characters. Their personalities, schedule locations and initial population are configured in island.gd. villager.gd extends the shared movement, speech bubbles and pathfinding used by Pip.
 
+## Riverbend townsfolk
+
+Tilly, Marigold, Barley and Rowan live in art/folk. Rebuild one with `blender -b --factory-startup --python-exit-code 1 -P art/townsfolk.py -- squirrel` (or sheep, dog, fox). A rebuild overwrites hand edits. To keep hand edits, save the .blend and run art/export.py on it. figurine.py holds the shapes shared with Pip and felt_coat.py paints the heads.
+
+Each figure keeps Pip's pivots, part names and mouth targets, so chibi_rig.gd and motion.gd need no changes. To add one, give it a palette, head masses, a coat and clothes in townsfolk.py, list it in FOLK in chibi_rig.gd, and add a person with stops to game/riverbend/townsfolk.gd. game/tests/riverbend_folk.gd checks every stop.
+
+pile.py bakes the loose fibres on all six figures. The exporter also writes each coat as a PNG beside the GLB. Godot reads that PNG, so commit both. game/tests/coats.gd fails when they differ.
+
 ## Villager portraits and tree grouping
 
 The four commons villagers use sculpted cheek and snout profiles, a vertex-painted Coat attribute and curved mesh details for their eyes and smiles. The expressions are fixed. Keep the Coat layer connected to the head material named Glaze fffefd when editing the Blender files. The felt shader reads its vertex colors in Godot. The generator in portraits.py is called from catalog.py as part of build.py. Back up manual edits to River.blend and the four commons villager files before regenerating. Use export.py from an open Blender file to export only that model.
@@ -136,7 +144,7 @@ The editable Blender scenes keep their studio materials, hair, pattern pieces an
 
 - Preserve the pivot custom property. The exporter uses names for default roles. Give renamed pieces the rig_part custom property to override the role. The exported name is <pivot>Slot<role>. Keep the 11 by 64 muzzle control loops in their original order for the three lip targets. The shirt hems extend under the removable layers during export.
 - game/characters/chibi_rig.gd builds the hierarchy and maps head, eyes, brows, ears, tail, hands, limbs and clothes to BoneAttachment3D sockets. Bone names and parents match across both species. Rest offsets and the movement of ears and tails can vary. Hat, Face and HandR are attachment points for future accessories. Add fit data and equipped mesh roles when introducing a species. Do not duplicate character movement scripts for an outfit.
-- game/characters/motion.gd blends poses. Controllers supply gait, speed, seat transition, swim and jump state. The player owns movement and Pip owns navigation. Motion alone does not change either character's physics. The other four villagers still use the original rigid meshes.
+- game/characters/motion.gd blends poses. Controllers supply gait, speed, seat transition, swim and jump state. The player owns movement and Pip owns navigation. Motion alone does not change either character's physics. The four older commons villagers still use the original rigid meshes and are switched off.
 - Find the rig through Player/Model.rig or Panda.rig. Use set_expression("surprised", 1.2), play_action("wave"), dress("rabbit") or equip("neck", "pip"). The default smile is happy. The two full looks are rabbit and pip. The overalls replace trousers and vest. Choosing a vest removes overalls. An empty optional slot removes the item. Full looks and individual changes are instance-local.
 - World settings > Wardrobe opens the rotating preview. Outfit changes apply immediately. Island saves include validated wardrobe choices. Face and gesture previews are temporary.
 - Run Godot with --headless --fixed-fps 60 --script res://tests/rig.gd from game. Run the same test without --headless for comparison images in Rig beside game. Also run tests/bunny.gd and tests/pip.gd before shipping. Check the collar and waistband with outer layers removed, seats, both sides of each full outfit, hand placement and head materials under gameplay lighting.

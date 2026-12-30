@@ -7,7 +7,7 @@
 | Area | Playable today | Still open |
 | --- | --- | --- |
 | River island | Campfire clearing, cottage exterior, meadow, commons, garden terrace and Shell Cove. Fishing, shells, a bag and placeable props. | Check the route at the highest follow angle and in aerial view. Measure performance on slower hardware. Only an Apple M1 Pro has been profiled. |
-| Characters | Rabbit and Pip share animation and expression systems. Movement, seating, conversations, routines and spontaneous reactions work in the play area. | More villagers remain outside the active cast. Review group navigation before adding crowds. |
+| Characters | Rabbit and Pip share animation and expression systems. Movement, seating, conversations, routines and spontaneous reactions work in the play area. Tilly, Marigold, Barley and Rowan walk rounds in Riverbend on the same rig. | Six characters on the sheet still need models for the rig. Villagers do not enter buildings or have homes. |
 | Cottage | One furnished living room with time-sensitive window lighting, adjustable footprint and floor, wall and ceiling decoration. | Additional room types and floors remain outside this benchmark. |
 | World editor | Objects, Terrain and Tiles tabs. Raise, lower and flatten, place stairs and ramps, paint square or diagonal paths, undo and save. | Protected areas stay fixed. Players can still cut off routes. Automatic connectivity protection remains open. |
 | World simulation | Automatic clock and weather, manual overrides, four selectable seasons, seasonal foliage and snow. | Check material readability through lighting and weather transitions. |
@@ -28,6 +28,7 @@ The layout is playable in its own scene, game/riverbend/riverbend.tscn. Open it 
 - **Playable.** Town hall, peach stall, flower cart, notice board, bakery, tailor, four Lantern Lane homes, squirrel fountain and ring-laid square, modelled from the [village studies](../references/drafts/village/README.md). [Art review](../references/reviews/riverbend-art.html).
 - **Editable.** Every village building and prop is in the spawn menu and can be moved, turned, copied, deleted, undone and saved. See the [editor guide](WORLD-EDITOR.md#objects).
 - **Dressed.** The bank has rocks, foam and overhanging turf. Lamps, fences, flower beds, carts, signs, bunting and bushes line the streets. The user approved the signpost, lane sign and harvest wagon on 2026-12-30. An arched timber bridge crosses the channel, with room to swim beneath it, and shoals of fish circle near the banks. [Shore and street review](../references/reviews/riverbend-street.html).
+- **Lived in.** Four villagers from the sprite sheet work the stalls, sew, deliver and play music. They greet each other, talk to Rabbit and rest at night. [Townsfolk review](../references/reviews/townsfolk.html).
 - **Next.** Not chosen.
 - **Open.** The horizon bend warps deep buildings. Carts do not move, so only widths were checked. The ramps and lane are now 2.6 m clear at their narrowest. At 1080p the square and shops measured over 16.7 ms on a busy machine and need timing again on a quiet one.
 

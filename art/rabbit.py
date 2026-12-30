@@ -32,10 +32,10 @@ palette={
  'ivory':('f4d1ad','fur'),'ear':('f58f83','fur'),'paw':('f4d0ac','fur'),
  'vest':('7d8050','weave'),'edge':('aea060','weave'),'shadow':('605730','weave'),'thread':('ffda86','thread'),
  'scarf':('f88327','weave'),'fold':('cf5513','weave'),'wool':('f3d4b0','knit'),'rib':('d9ac7c','knit'),
- 'twill':('74764a','weave'),'hem':('f5d8b2','knit'),'welt':('452b20','leather'),'hide':('694835','leather'),
+ 'twill':('7f8450','weave'),'hem':('f5d8b2','knit'),'welt':('452b20','leather'),'hide':('694835','leather'),
  'oak':('765542','leather'),'gold':('ffb857','metal'),'seed':('ffe79c','thread'),'stalk':('bc8049','thread'),
  'nose':('e57557','satin'),'licorice':('291811','eye'),'iris':('58301d','eye'),'light':('fffdf4','glint'),
- 'mouth':('46180e','velvet'),'lip':('39170f','velvet'),'tongue':('ff8267','satin'),'blush':('f6a48f','fur'),'whisker':('1c120d','velvet'),
+ 'mouth':('46180e','velvet'),'lip':('39170f','velvet'),'tongue':('ff8267','satin'),'blush':('f6a48f','fur'),'whisker':('1c120d','leather'),
  'roll':('eeb577','weave'),'ground':('fff6ef','floor')}
 mats={}
 def mat(k):
@@ -278,8 +278,8 @@ if not block:
         tube('Brow | curved felt',lambda t:front(s*(.172+.107*t),1.704+.024*sin(pi*t)-.038*t,.009),lambda t:.004+.009*rr(t),'iris',16,8)
         for i in (-1,0,1):
             p=front(s*(.378+.011*i),1.393+i*.047,.01)
-            path=bez([p,p+V((s*.092,.064,.024*i)),p+V((s*.176,.062,.044*i-.012))])
-            tube('Whisker | tapered',path,lambda t:.0135-.005*t**3,'whisker',12,7)
+            path=bez([p,p+V((s*.115,.070,.030*i)),p+V((s*.235,.040,.058*i-.012))])
+            tube('Whisker | tapered',path,lambda t:.0115-.005*t**3,'whisker',12,7)
     # Mouth is a genuine opening in a padded muzzle. Rings roll in to form the lip
     # before curving back to a dark inset, keeping even the profile dimensional.
     def mouth(a):
@@ -380,7 +380,7 @@ if not block:
         stitches('Hip pocket | seam',lambda t:slash(t)+V((s*.004,.004,-.021)),10,.004)
     for sign in (-1,1):
         path=bez([(.015,.345,.998),(.026+sign*.069,.363,.95),(.03+sign*.116,.344,.833 if sign>0 else .879),(.04+sign*.112,.318,.79 if sign>0 else .842)])
-        tube('Kerchief | folded tail',path,lambda t:(.007+.021*rr(t),.002+.058*rr(t)),'scarf',18,12)
+        tube('Kerchief | folded tail',path,lambda t:(.007+.021*rr(t),.002+.076*rr(t)),'scarf',18,12)
         tube('Kerchief | crease',lambda t:path(t*.804)+V((sign*.009,.014+.013*rr(t),.003)),lambda t:.002+.007*rr(t),'fold',15,7)
     for i in (-1,1):
         tube('Kerchief | knot',lambda t:(.013+i*.022-.022*cos(pi*t),.338+.023*sin(pi*t), .949+.121*t),lambda t:(.03+.023*rr(t),.025+.02*rr(t)),'scarf',12,10)

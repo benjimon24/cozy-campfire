@@ -1,0 +1,184 @@
+extends "res://objects/villager.gd"
+## Riverbend villagers. Each walks a round of stops in the village, greets
+## neighbours on the way and sleeps on their feet by a favourite spot at night.
+## They share Pip's walking grid, so the village is scanned once.
+const HOMEWARD:=22.
+const PEOPLE:=[
+	{"id":"squirrel","name":"Tilly","start":Vector3(102.9,0,-6.6),
+		"stops":[
+			{"at":Vector3(102.9,0,-6.6),"look":Vector3(104.8,0,-8.2),"act":"reach","line":"Ripest ones at the front!"},
+			{"at":Vector3(106.6,0,-6.3),"look":Vector3(104.8,0,-8.2),"act":"sniff","line":"Mmm. Peaches."},
+			{"at":Vector3(109.2,0,-6.2),"look":Vector3(108.3,0,-8.2),"act":"sniff","line":"What a lovely bunch!"},
+			{"at":Vector3(96.6,0,4.4),"look":Vector3(94,0,3.4),"act":"","line":"A quick rest by the water."}],
+		"greetings":["Hello! I'm Tilly. The peaches came in this morning!","Back again? Take your pick!"],
+		"talk":["I pack the round ones at the bottom so they don't roll away. It never works.","Smell one before you choose. A good peach tells you it's ready."],
+		"chat":"Saved you a peach!","reply":"Ooh, thank you!","lines":{}},
+	{"id":"sheep","name":"Marigold","start":Vector3(124.2,0,-2.6),
+		"stops":[
+			{"at":Vector3(124.2,0,-2.6),"look":Vector3(125.7,0,-6.6),"act":"reach","line":"A little to the left…"},
+			{"at":Vector3(119.4,0,-2.7),"look":Vector3(118.2,0,-6.6),"act":"sniff","line":"Fresh bread!"},
+			{"at":Vector3(107.3,0,-6.1),"look":Vector3(108.3,0,-8.2),"act":"","line":"That yellow would suit a scarf."},
+			{"at":Vector3(121.6,0,1.2),"look":Vector3(121.6,0,6.),"act":"Stretch","line":"Such a good breeze."}],
+		"greetings":["Hello, dear! I'm Marigold. I sew at the tailor's.","Is that a loose thread? Hold still."],
+		"talk":["I dyed this dress with flowers from the garden beds. Three tries to get the yellow right!","Bring me anything with a hole in it. I like a patch with a story."],
+		"chat":"That colour suits you!","reply":"You're too kind!","lines":{}},
+	{"id":"dog","name":"Barley","start":Vector3(117.9,0,1.),
+		"stops":[
+			{"at":Vector3(117.9,0,1.),"look":Vector3(119.8,0,1.7),"act":"reach","line":"All loaded up!"},
+			{"at":Vector3(117.2,0,-3.),"look":Vector3(118.2,0,-6.6),"act":"Wave","line":"Flour delivery!"},
+			{"at":Vector3(103.6,0,-5.9),"look":Vector3(104.8,0,-8.2),"act":"reach","line":"One crate of peaches!"},
+			{"at":Vector3(98.4,0,-6.6),"look":Vector3(97,0,-12.6),"act":"Wave","line":"Letters for the town hall!"},
+			{"at":Vector3(94.,1.5,-19.),"look":Vector3(94.82,1.5,-20.72),"act":"reach","line":"You've got mail!"}],
+		"greetings":["Hi hi! I'm Barley! I deliver everything!","Can't stop! Well, maybe for a minute."],
+		"talk":["Bread first, then letters, then peaches. If I do peaches first I get sticky letters.","Lantern Lane is the best part of my round. Everyone's always home."],
+		"chat":"Delivery for you!","reply":"Right on time!","lines":{}},
+	{"id":"fox","name":"Rowan","start":Vector3(97.6,0,1.2),
+		"stops":[
+			{"at":Vector3(97.6,0,1.2),"look":Vector3(101.2,0,3.),"act":"guitar","line":"This one's for the river."},
+			{"at":Vector3(93.4,0,-3.9),"look":Vector3(92,0,-6.2),"act":"read","line":"Any songs wanted?"},
+			{"at":Vector3(100.6,0,-5.9),"look":Vector3(101.2,0,-2.),"act":"guitar","line":"Here's a new one!"},
+			{"at":Vector3(112.6,0,1.6),"look":Vector3(112.6,0,6.),"act":"guitar","line":"A tune for the road."}],
+		"greetings":["Hey there! I'm Rowan. I've been writing a song.","Got a favourite tune?"],
+		"talk":["The square has a good echo by the fountain. Try clapping once.","I'm short one verse. It needs a word that rhymes with campfire."],
+		"chat":"Heard my new tune?","reply":"Play it again later!","lines":{}},
+]
+var stop := -1
+var look := Vector3.ZERO
+var guide: Node3D
+var guitar: MeshInstance3D
+var slung: Transform3D
+var strum := 0.
+
+static func populate(world) -> void:
+	for person in PEOPLE:
+		var villager := CharacterBody3D.new()
+		villager.name=person.name
+		villager.position=person.start+Vector3.UP*.04
+		villager.set_script(load("res://riverbend/townsfolk.gd"))
+		villager.profile=person
+		var figure: Node3D=load("res://models/folk/%s.glb"%person.id).instantiate()
+		figure.name="Pip"
+		villager.add_child(figure)
+		world.add_child(villager)
+
+func _ready() -> void:
+	pattern=profile.id
+	territory="bend"
+	guide=get_node_or_null("../Panda")
+	# Use the grid Pip already keeps up to date.
+	if guide and guide.fields.has("bend"):fields.bend=guide.fields.bend
+	super._ready()
+	dirty=false
+	rng.seed=hash(profile.id)
+	rig.habits.rng.seed=rng.seed
+	rig.time=rng.randf()*12.
+	pause=rng.randf_range(.8,4.)
+	look=profile.stops[0].look
+	for piece in rig.parts:
+		if piece.get_meta("role")=="Guitar":
+			guitar=piece
+			slung=piece.transform
+
+func small_talk() -> Array:
+	return profile.talk
+
+func warm() -> void:
+	if guide==null or not guide.is_physics_processing():super.warm()
+
+func touch(area: Rect2) -> void:
+	if guide==null:super.touch(area)
+	replan=true
+
+func hour() -> float:
+	var settings=get_parent().get_node("WorldSettings")
+	return settings.hour if settings.time_auto else [13.,18.6,0.,6.][settings.time]
+
+func choose() -> void:
+	message.text=""
+	interest=null
+	patience=0.
+	activity="Resting" if hour()>=HOMEWARD or hour()<5.5 else "Rounds"
+	if activity=="Resting":stop=0
+	elif position.distance_to(destination)<.85 or stop<0:stop=(stop+1)%profile.stops.size()
+	destination=profile.stops[stop].at
+	look=profile.stops[stop].look
+	refresh_route()
+
+func refresh_route() -> void:
+	# Let the shared scan finish in its own time slice.
+	if not fields.bend.stale.is_empty() and guide and guide.is_physics_processing():
+		path.clear()
+		return
+	super.refresh_route()
+
+func arrived() -> void:
+	pause=1.
+	# A partial route or an unfinished scan is not an arrival.
+	if position.distance_to(destination)>.85:return
+	if activity=="Resting":
+		pause=12.
+		rig.react("Doze")
+		return
+	var here: Dictionary=profile.stops[stop]
+	pause=rng.randf_range(5.,8.)
+	message.text=here.line
+	var act: String=here.act
+	if act=="guitar":
+		strum=pause+3.
+		pause=strum
+		rig.play_action("guitar",strum)
+		rig.set_expression("happy",strum)
+		if player.position.distance_to(position)<11.:get_parent().games.tune([293.66,369.99,440.,493.88,440.,369.99])
+	elif rig.REACTIONS.has(act):rig.react(act)
+	elif act!="":rig.play_action(act,1.7)
+
+func greet() -> void:
+	super.greet()
+	strum=0.
+	rig.play_action("wave",hello)
+
+func listen(item: Node3D) -> void:
+	if position.distance_to(item.position)<8.:
+		interest=item
+		pause=3.
+		message.text="Lovely music!"
+
+func meet() -> void:
+	if social_cooldown>0. or activity=="Resting" or get_parent().talking:return
+	for other in get_tree().get_nodes_in_group("villagers"):
+		if other==self or other==last_partner or other.hello>0. or other.position.distance_to(position)>1.75:continue
+		if other.has_method("receive_chat") and other.strum>0.:continue
+		if is_instance_valid(other.seat):continue
+		chat(other)
+		rig.play_action("wave",1.6)
+		if other.rig:other.rig.react("Giggle")
+		return
+
+func _physics_process(delta: float) -> void:
+	# Nobody is watching from the other islands.
+	if player.position.x<58.:
+		bubble.hide()
+		return
+	strum=maxf(0.,strum-delta)
+	if pause<=0.:meet()
+	super._physics_process(delta)
+	if pause>0. and hello<=0. and not is_instance_valid(interest) and player.position.distance_to(position)>=2.:
+		face(look-position,delta*.6)
+	if guitar:
+		var held:=smoothstep(0.,.4,minf(strum,rig.duration-rig.action_time) if rig.action=="guitar" and rig.action_time>0. else 0.)
+		guitar.transform=slung.interpolate_with(playing_pose(),held)
+
+# Bring the guitar round from the back so the paws meet the strings.
+func playing_pose() -> Transform3D:
+	var socket:=Vector3(rig.joints.Chest)
+
+	# These match the sling in art/townsfolk.py, with Blender's axes turned to Godot's.
+	var sling:=Transform3D(turned(Vector3(.06,.40,-.55)),Vector3(.43,.66,.29))
+	var hold:=Transform3D(turned(Vector3(.05,-1.12,.12)),Vector3(.10,.60,-.45)).scaled_local(Vector3.ONE*.9)
+	var back:=hold*sling.affine_inverse()
+	return Transform3D(Basis.IDENTITY,-socket)*back*Transform3D(Basis.IDENTITY,socket)*slung
+
+static func turned(euler: Vector3) -> Basis:
+	var blender:=Basis(Vector3.BACK,euler.z)*Basis(Vector3.UP,euler.y)*Basis(Vector3.RIGHT,euler.x)
+	var axes:=Basis(Vector3.RIGHT,-PI*.5)
+	return axes*blender*axes.inverse()

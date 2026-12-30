@@ -29,9 +29,9 @@ def rgb(code):
     return tuple(((int(code[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4))
 palette={
  'ginger':('d45526','fur'),'cinnamon':('bc4424','fur'),'ivory':('fbe5cb','fur'),'ear':('71361e','fur'),
- 'paw':('5a4034','fur'),'chestnut':('9c4430','fur'),'honey':('f5ad6a','fur'),'russet':('a34a32','fur'),
- 'vest':('de9f22','weave'),'edge':('ecae34','weave'),'shadow':('b56a0e','weave'),'thread':('ffe09a','thread'),
- 'scarf':('527f7a','weave'),'fold':('3c6663','weave'),'wool':('ffe6c9','knit'),'rib':('e4b98a','knit'),
+ 'paw':('5a4034','fur'),'chestnut':('9c4430','fur'),'honey':('e3a270','fur'),'russet':('954a3a','fur'),
+ 'vest':('d08a26','weave'),'edge':('dc9a34','weave'),'shadow':('b56a0e','weave'),'thread':('ffe09a','thread'),
+ 'scarf':('4f7a80','weave'),'fold':('3d636b','weave'),'wool':('f0d2ac','knit'),'rib':('e4b98a','knit'),
  'twill':('6a5d54','weave'),'hem':('75675c','weave'),'welt':('4f3025','leather'),'hide':('644434','leather'),
  'oak':('85502c','leather'),'gold':('e9a74e','metal'),'seed':('73864d','weave'),'stalk':('8e701f','thread'),
  'nose':('45261e','satin'),'licorice':('241512','eye'),'iris':('543020','eye'),'light':('fffdf4','glint'),
@@ -394,7 +394,7 @@ for k in [-1,1]:
 tube('Neckerchief | draped ridge',lambda t:(.336*sin(t*TAU),.277*cos(t*TAU)+.016,.967-.027*cos(t*TAU)+.034*sin(t*TAU*3+.45)),.033,'scarf',60,9,(0,0,1),loop=True)
 for sign in (-1,1):
     path=bez([(.015,.313,.918),(.026+sign*.069,.363,.87),(.03+sign*.157,.344,.753 if sign>0 else .799),(.04+sign*.175,.318,.71 if sign>0 else .762)])
-    tube('Kerchief | folded tail',path,lambda t:(.007+.021*rr(t),.002+.058*rr(t)),'scarf',18,12)
+    tube('Kerchief | folded tail',path,lambda t:(.007+.021*rr(t),.002+.076*rr(t)),'scarf',18,12)
     tube('Kerchief | crease',lambda t:path(t*.804)+V((sign*.009,.014+.013*rr(t),.003)),lambda t:.002+.007*rr(t),'fold',15,7)
 for i in (-1,1):
     tube('Kerchief | knot',lambda t:(.013+i*.022-.022*cos(pi*t),.323+.023*sin(pi*t),.869+.121*t),lambda t:(.03+.023*rr(t),.025+.02*rr(t)),'scarf',12,10)
@@ -429,7 +429,7 @@ for s,side in [(-1,'L'),(1,'R')]:
     tube('Trouser | outside seam',lambda t:sideline(t,.145),.006,'welt',20,7)
     stitches('Trouser | lockstitch',lambda t:sideline(t,.192),6,.004,'gold')
     for j in (-1,0,1):
-        oval('Foot | rounded toe',(x+.079*j,.183-abs(j)*.022,.082),(.073,.084,.069),'paw',n=16,power=.79)
+        oval('Foot | rounded toe',(x+.077*j,.178-abs(j)*.024,.082),(.068,.082,.067),'paw',n=16,power=.79)
     loft('Foot | soft leather sole',[(z,w,d,x,.083) for z,w,d in [(.001,.141,.173),(.008,.155,.184),(.023,.156,.185),(.036,.149,.174)]],'welt',shape=.83)
 # Procedural bump, fleck and soft grazing sheen. The GLB exporter substitutes
 # portable PBR factors so that the procedural networks remain editable here.

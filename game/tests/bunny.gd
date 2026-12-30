@@ -42,10 +42,11 @@ func run() -> void:
 					assert(item.mesh.surface_get_format(i)&Mesh.ARRAY_FORMAT_TEX_UV)
 					assert(mat.get_shader_parameter("coat_map").get_width()==2048)
 					painted=true
-			elif mat.shader==preload("res://objects/pile.gdshader"):
-				fibres+=1
 			else:
 				assert(mat.shader==preload("res://objects/pip.gdshader"))
+		if item.has_node("Nap"):
+			assert(item.get_node("Nap").material_override==null and item.get_node("Nap").visibility_range_end>0.)
+			fibres+=1
 	assert(painted)
 	assert(fibres>=6)
 	settings.choose("time",0)

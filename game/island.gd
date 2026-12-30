@@ -149,6 +149,7 @@ func _ready() -> void:
 		starter(fixture)
 	if riverbend:
 		$River.district.furnish(self)
+		preload("res://riverbend/townsfolk.gd").populate(self)
 		# A preview layout cannot load on the ordinary island. Keep saves apart.
 		$Builder.snapshots.directory="user://riverbend_snapshots"
 	add_child(beach)

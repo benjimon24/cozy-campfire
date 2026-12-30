@@ -23,6 +23,8 @@ func run():
 	if DisplayServer.get_name()=="headless":root.size=Vector2i(1280,720)
 	world=preload("res://riverbend/riverbend.tscn").instantiate()
 	root.add_child(world)
+	# People move. These checks measure the ground and the pieces on it.
+	for person in preload("res://riverbend/townsfolk.gd").PEOPLE:world.get_node(person.name).free()
 	root.set_disable_input(true)
 	world.get_node("Panda").set_physics_process(false)
 	ui=world.get_node("Builder")

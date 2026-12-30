@@ -44,7 +44,9 @@ func begin(other):
 	player.get_node("Model").gesture("wave")
 	title.text=npc.get_meta("villager_name","Pip")
 	lines=[npc.message.text]
-	if npc.position.x>41.:
+	if npc.has_method("small_talk"):
+		lines.append_array(npc.small_talk())
+	elif npc.position.x>41.:
 		lines.append("I found a violet shell this morning. Have you seen how it catches the light?")
 		lines.append("If you cast a line, wait for the float to dip. That's your moment!")
 	elif npc.routine=="Evening rest":

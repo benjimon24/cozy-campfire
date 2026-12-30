@@ -87,6 +87,8 @@ func run():
 	world=preload("res://riverbend/riverbend.tscn").instantiate()
 	if DisplayServer.get_name()=="headless":root.size=Vector2i(1152,648)
 	root.add_child(world)
+	# People move. These checks measure the ground and the pieces on it.
+	for person in preload("res://riverbend/townsfolk.gd").PEOPLE:world.get_node(person.name).free()
 	print("LOAD ",Time.get_ticks_msec()-began," ms")
 	works=world.get_node("River").works
 	player=world.get_node("Player")

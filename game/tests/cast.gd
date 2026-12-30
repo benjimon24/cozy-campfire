@@ -21,8 +21,8 @@ func stand(id:String)->Node3D:
 	var holder:=Node3D.new()
 	world.add_child(holder)
 	var model:Node3D
-	if Rig.SOURCE.has(id):
-		model=Rig.SOURCE[id].instantiate()
+	if Rig.SOURCE.has(id) or id in Rig.FOLK:
+		model=(Rig.SOURCE[id] if Rig.SOURCE.has(id) else load("res://models/folk/%s.glb"%id)).instantiate()
 		holder.add_child(model)
 		var rig:=Rig.new()
 		rig.install(model,id)
@@ -56,7 +56,7 @@ func run():
 	world.add_child(floor_mesh)
 	floor_mesh.position=HIGH
 	var ids:=OS.get_cmdline_user_args()
-	if ids.is_empty():ids=PackedStringArray(Rig.SOURCE.keys())
+	if ids.is_empty():ids=PackedStringArray(Rig.SOURCE.keys()+Rig.FOLK)
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.near=.1
 	for id in ids:

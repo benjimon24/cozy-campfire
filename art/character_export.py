@@ -59,6 +59,18 @@ def pile_kit():
 
 def linear(c):return c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4
 
+def unpack_coats(path):
+    """Write each packed coat beside the GLB. Godot reads that copy and does not
+    refresh it when the GLB changes, so an old file would keep the old colours."""
+    import json, struct
+    data=path.read_bytes()
+    size=struct.unpack('<I',data[12:16])[0]
+    info=json.loads(data[20:20+size])
+    for image in info.get('images',[]):
+        view=info['bufferViews'][image['bufferView']]
+        start=28+size+view.get('byteOffset',0)
+        (path.parent/(path.stem+'_'+image['name']+'.png')).write_bytes(data[start:start+view['byteLength']])
+
 def export_character(path,pivots,bunny):
     add_pile=pile_kit()
     prefix='Bunny.' if bunny else 'Pip.'
@@ -231,6 +243,7 @@ def export_character(path,pivots,bunny):
         path.parent.mkdir(parents=True,exist_ok=True)
         bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,
                                   export_vertex_color='ACTIVE',export_yup=True,export_apply=False,export_morph=True)
+        unpack_coats(path)
     finally:
         for o in temporary:
             me=o.data
