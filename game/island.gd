@@ -115,6 +115,9 @@ var talking=false
 var conversation=preload("res://conversation.gd").new()
 var nearby: Node3D
 
+# Turns on the Riverbend layout prototype. Set only in riverbend.tscn.
+@export var riverbend := false
+
 func _ready() -> void:
 	add_child(games)
 	add_child(conversation)
@@ -138,6 +141,10 @@ func _ready() -> void:
 	populate_commons()
 	for fixture in [["log",32,-22.,0.],["orchard",35,-23.6,0.],["lantern",30.1,-22.,0.],["flowers",33.7,-21.8,0.],["flowers",30,-18.3,0.],["flowers",34,-18.3,0.],["cherry",23.8,-21.9,0.],["orchard",40,-23.,0.]]:
 		starter(fixture)
+	if riverbend:
+		$River.district.furnish(self)
+		# A preview layout cannot load on the ordinary island. Keep saves apart.
+		$Builder.snapshots.directory="user://riverbend_snapshots"
 	add_child(beach)
 	var bag=preload("res://bag.gd").new()
 	bag.name="Bag"

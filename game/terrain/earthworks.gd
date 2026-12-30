@@ -66,6 +66,7 @@ func buildable(k:Vector2i)->bool:
 	# Reserve the ends of the three existing crossings and the garden bridge.
 	for x in [1.3,6.5,19.7,25.3,36.4,44.]:
 		if absf(p.x-x)<1.7 and absf(p.z)<1.6:return false
+	if river.district and absf(p.z)<2. and (absf(p.x-river.district.BRIDGE.x)<2. or absf(p.x-river.district.BRIDGE.y)<2.):return false
 	return not (absf(p.x-30.)<1.6 and p.z< -6.)
 
 func clear(k:Vector2i)->bool:

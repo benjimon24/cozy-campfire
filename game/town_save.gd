@@ -25,16 +25,19 @@ func coords(v: Vector3) -> Array:
 func position_of(v: Array) -> Vector3:
 	return Vector3(v[0],v[1],v[2])
 
+# Riverbend extends the map past the cove. valid() sets this per world.
+var east := 81.
+
 func valid_position(value: Variant) -> bool:
 	if not value is Array or value.size()!=3:
 		return false
 	for n in value:
 		if not n is float and not n is int:
 			return false
-		if not is_finite(n) or absf(n)>82.:
+		if not is_finite(n) or absf(n)>east+1.:
 			return false
-	if value[2]< -12. and (value[0]<19. or value[0]>43.):return false
-	return value[0]>=-14 and value[0]<=81 and value[1]>=-3 and value[1]<=20 and value[2]>=-30 and value[2]<=12
+	if value[2]< -12. and (value[0]<19. or value[0]>43.) and value[0]<82.:return false
+	return value[0]>=-14 and value[0]<=east and value[1]>=-3 and value[1]<=20 and value[2]>=-30 and value[2]<=(12 if value[0]<82. else 14)
 
 func capture(world) -> Dictionary:
 	var player = world.get_node("Player")
@@ -113,11 +116,12 @@ func valid_anchor(world,value:Variant,terrain:Dictionary)->bool:
 	if not valid_position(value):return false
 	var p:=position_of(value)
 	var river=world.get_node("River")
-	if p.z< -10. and river.garden.cell(p)=="":return false
+	if p.z< -10. and p.x<82. and river.garden.cell(p)=="":return false
 	var expected:float=river.garden.height(p)+river.works.RISE*terrain.get(river.works.cell(p),0)
 	return is_equal_approx(p.y,expected)
 
 func valid(world,data: Dictionary) -> bool:
+	east=137. if world.riverbend else 81.
 	if not world.beach.valid(data.get("seaside",{})):return false
 	if (data.get("version")!=1 and data.get("version")!=2 and data.get("version")!=VERSION) or data.get("terrain_seed")!=84920481:
 		return false

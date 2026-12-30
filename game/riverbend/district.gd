@@ -1,0 +1,243 @@
+extends Node3D
+## Riverbend layout prototype. Plain massing marks footprints, doors and
+## heights before any building is modelled. Terraces and paths are ordinary
+## earthworks, so the editor, saves and routes treat them like player edits.
+## Only riverbend.tscn turns this district on.
+const EAST:=135.
+const CENTER:=Vector2(110,-8)
+const HALF:=Vector2(25,19.5)
+const BRIDGE:=Vector2(75.6,86.4)
+const SQUARE:=Vector3(98.5,0,-1.5)
+const FESTIVAL:=Vector3(101.2,0,-.6)
+const FESTIVAL_RADIUS:=4.6
+# name, position, footprint, wall height, roof height, wall, roof, door offset
+const BUILDINGS:=[
+	["Town hall",Vector3(97,0,-12.6),Vector2(11,5.5),3.6,2.7,"efe0c2","7f9d63",Vector3(0,0,2.75)],
+	["Bakery",Vector3(118.2,0,-6.6),Vector2(6,5),3.1,2.3,"f0cf8b","c9775a",Vector3(0,0,2.5)],
+	["Tailor",Vector3(126.2,0,-6.6),Vector2(6,5),3.1,2.5,"9fc0bb","6d9474",Vector3(0,0,2.5)],
+	["Rabbit's home",Vector3(90.6,1.5,-22.7),Vector2(5,4.4),2.5,2.1,"efe3cc","7d9b6a",Vector3(0,0,2.2)],
+	["Lavender home",Vector3(98.8,1.5,-22.9),Vector2(5,4),2.5,2.4,"efe3cc","a08cc0",Vector3(0,0,2.)],
+	["Pip's home",Vector3(107.4,1.5,-22.9),Vector2(5,4),2.5,2.3,"ecd6b0","c46f48",Vector3(0,0,2.)],
+	["Hilltop home",Vector3(125,3.,-23.4),Vector2(5,3.8),2.5,2.2,"efe3cc","c9775a",Vector3(0,0,1.9)],
+]
+const SIDE_DOOR:=Vector3(121.2,0,-6.6)
+const STALLS:=[["Fruit cart",Vector3(104.8,0,-8.2),"dd8d78"],["Flower cart",Vector3(108.3,0,-8.2),"8fae6a"]]
+const STAIRS:=[[Vector2i(88,-9),4],[Vector2i(116,-22),5]]
+const RAMPS:=[[Vector2i(110,-10),0],[Vector2i(112,-10),0]]
+var river
+
+static func levels()->Dictionary:
+	var tiers:={}
+	for x in range(87,132):
+		for z in range(-27,-11):
+			if z<=-17 or x<=90 or (x>=110 and z<=-13):tiers[Vector2i(x,z)]=1
+			if x>=119 and x<=129 and z>=-26 and z<=-20:tiers[Vector2i(x,z)]=2
+	return tiers
+
+func outline()->PackedVector2Array:
+	var ring:=PackedVector2Array()
+	for i in 128:
+		var t:=TAU*i/128.
+		var u:=Vector2(cos(t),sin(t))
+		var r:=pow(pow(absf(u.x/HALF.x),6.)+pow(absf(u.y/HALF.y),6.),-1./6.)
+		r*=1.+.011*sin(7.*t+.4)+.008*cos(11.*t)
+		ring.append(CENTER+u*r)
+	return ring
+
+# Runs before planting so the new shore joins the shared margins.
+func shore(owner_river):
+	river=owner_river
+	var ring:=outline()
+	var bank:=PackedVector2Array()
+	for p in ring:bank.append(Vector2(p.x,-p.y))
+	river.banks.append(bank)
+	var body:=StaticBody3D.new()
+	body.add_to_group("shore")
+	add_child(body)
+	var shape:=CollisionPolygon3D.new()
+	shape.polygon=bank
+	shape.depth=4.
+	shape.rotation.x=-PI*.5
+	shape.position.y=-2.
+	body.add_child(shape)
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lip:Array[Vector3]=[]
+	for p in ring:lip.append(Vector3(p.x,.03,p.y))
+	var order:=Geometry2D.triangulate_polygon(ring)
+	st.set_normal(Vector3.UP)
+	st.set_uv(Vector2(1,0))
+	for i in range(0,order.size(),3):
+		var a:=lip[order[i]]
+		var b:=lip[order[i+1]]
+		var c:=lip[order[i+2]]
+		if (b-a).cross(c-a).y>0.:
+			var swap:=b
+			b=c
+			c=swap
+		river.split_grass(st,a,b,c)
+	for i in lip.size():
+		var a:=lip[i-1]
+		var b:=lip[i]
+		var out:=Vector3.UP.cross(b-a).normalized()
+		for band in [[0.,.0,-.2,.1,9],[-.2,.1,-1.6,.0,7]]:
+			var quad:=[a+Vector3.UP*band[0]+out*band[1],b+Vector3.UP*band[0]+out*band[1],b+Vector3.UP*band[2]+out*band[3],a+Vector3.UP*band[2]+out*band[3]]
+			st.set_normal(out)
+			st.set_uv(Vector2(band[4],0))
+			for j in [0,1,2,0,2,3]:st.add_vertex(quad[j])
+	var ground:=MeshInstance3D.new()
+	ground.mesh=st.commit()
+	ground.material_override=river.works.surface
+	add_child(ground)
+	river.works.register_rim(lip,Transform3D.IDENTITY)
+	var span:=BRIDGE.y-BRIDGE.x
+	var mid:=(BRIDGE.x+BRIDGE.y)*.5
+	river.barrier(Vector3(mid,-1.5,0),Vector3(span,3.,3.1))
+	for side in [-1,1]:river.barrier(Vector3(mid,2.,side*1.62),Vector3(span-1.,4.,.24))
+	# Contain swimmers around the new shore, open to the cove at the crossing.
+	river.barrier(Vector3(81,0,-21),Vector3(1,8,18))
+	river.barrier(Vector3(109,0,-31),Vector3(57,8,1))
+	river.barrier(Vector3(109,0,14.5),Vector3(57,8,1))
+	river.barrier(Vector3(138,0,-8),Vector3(1,8,46))
+
+func on_bridge(p:Vector3,reach:float)->bool:
+	return absf(p.z)+reach<1.46 and p.x>=BRIDGE.x-.6 and p.x<=BRIDGE.y+.6
+
+# Terraces and paths go straight into the editable layers.
+func terrain():
+	var works=river.works
+	var tiers:=levels()
+	for k in tiers:
+		if river.bank_fits(works.center(k),Vector2.ONE*.8):works.levels[k]=tiers[k]
+	for row in STAIRS+RAMPS:works.links[row[0]]=row[1]
+	works.index_links()
+	for x in range(172,264):
+		for z in range(-54,22):
+			var k:=Vector2i(x,z)
+			var p:Vector3=works.center(k)*.5
+			if works.spans.has(works.cell(p)) or not works.land(p,.249):continue
+			var finish:=paving(p)
+			# Quarter each cell along the rim so the square stays round.
+			var mask:=0
+			for i in 4:
+				var part:Vector2=Vector2(p.x,p.z)+works.EDGES[i]*.5
+				if part.distance_to(Vector2(SQUARE.x,SQUARE.z))<8.4:mask|=1<<i
+			finish=works.combine(finish,mask,4)
+			if finish>0:works.finishes[k]=finish
+	for k in works.levels:works.mark(k)
+	for a in works.links:
+		for k in works.footprint(a,works.links[a]%4,true):works.mark(k)
+	for k in works.finishes:works.mark(Vector2i(k.x>>1,k.y>>1))
+	works.flush()
+
+func paving(p:Vector3)->int:
+	var flat:=Vector2(p.x,p.z)
+	# Square, then the streets that leave it.
+	if absf(p.z)<1.5 and p.x<92.:return 3
+	if absf(p.z)<2.6 and p.x>105. and p.x<130.:return 3
+	if p.x>110. and p.x<114. and p.z> -10. and p.z<0.:return 3
+	if p.x>88. and p.x<90. and p.z> -9. and p.z<0.:return 3
+	if p.x>121.6 and p.x<122.8 and p.z> -8. and p.z<0.:return 3
+	# Lantern Lane
+	if p.z< -17.8 and p.z> -20. and p.x>88. and p.x<116.:return 3
+	if p.x>88. and p.x<90. and p.z< -12. and p.z> -20.:return 3
+	if p.x>110. and p.x<114. and p.z< -13. and p.z> -20.:return 3
+	if p.x>114. and p.x<116. and p.z< -18. and p.z> -22.:return 3
+	if p.x>119. and p.x<126. and p.z> -21. and p.z< -20.:return 3
+	return 0
+
+func paint(color:String,finish:=0)->ShaderMaterial:
+	var mat:=ShaderMaterial.new()
+	mat.shader=preload("res://models/paint.gdshader")
+	mat.set_shader_parameter("pigment",Color(color))
+	mat.set_shader_parameter("finish",finish)
+	mat.set_shader_parameter("foliage",false)
+	return mat
+
+func piece(parent:Node3D,mesh:Mesh,at:Vector3,color:String,finish:=0)->MeshInstance3D:
+	var node:=MeshInstance3D.new()
+	node.mesh=mesh
+	node.position=at
+	node.material_override=paint(color,finish)
+	parent.add_child(node)
+	return node
+
+# Split boxes and gables into short spans so the curved view bends them evenly.
+func block(size:Vector3)->BoxMesh:
+	var mesh:=BoxMesh.new()
+	mesh.size=size
+	mesh.subdivide_width=int(size.x)
+	mesh.subdivide_depth=int(size.z)
+	mesh.subdivide_height=int(size.y)
+	return mesh
+
+func solid(title:String,at:Vector3,size:Vector3)->StaticBody3D:
+	var body:=StaticBody3D.new()
+	body.name=title.validate_node_name()
+	body.position=at
+	add_child(body)
+	var shape:=CollisionShape3D.new()
+	shape.shape=BoxShape3D.new()
+	shape.shape.size=size
+	shape.position.y=size.y*.5
+	body.add_child(shape)
+	return body
+
+func house(row:Array,camera):
+	var foot:Vector2=row[2]
+	var body:=solid(row[0],row[1],Vector3(foot.x,row[3],foot.y))
+	piece(body,block(Vector3(foot.x,row[3],foot.y)),Vector3.UP*row[3]*.5,row[5])
+	var roof:=PrismMesh.new()
+	roof.size=Vector3(foot.y+.9,row[4],foot.x+.8)
+	roof.subdivide_depth=int(foot.x)
+	roof.subdivide_width=4
+	roof.subdivide_height=3
+	piece(body,roof,Vector3.UP*(row[3]+row[4]*.5),row[6]).rotation.y=PI*.5
+	piece(body,block(Vector3(1.5,2.1,.14)),row[7]+Vector3.UP*1.05,"d1705e")
+	if row[0]=="Bakery":piece(body,block(Vector3(.14,2.1,1.3)),SIDE_DOOR-row[1]+Vector3.UP*1.05,"d1705e")
+	if row[0]=="Town hall":
+		piece(body,block(Vector3(2.6,5.4,2.2)),Vector3(0,row[3]+2.,2.05),row[5])
+		var dome:=SphereMesh.new()
+		dome.radius=1.12
+		dome.height=2.4
+		piece(body,dome,Vector3(0,row[3]+4.8,2.05),"b8794f")
+		var face:=CylinderMesh.new()
+		face.top_radius=.92
+		face.bottom_radius=.92
+		face.height=.12
+		piece(body,face,CLOCK-row[1],"fff6dc").rotation.x=PI*.5
+	camera.register_obstacle(body,body.find_children("*","MeshInstance3D",true,false),false)
+	# Fade a roof beside the lane too, before it fills half the view.
+	camera.obstacles.back().close=true
+	var bounds: AABB=camera.obstacles.back().bounds
+	camera.obstacles.back().bounds=AABB(bounds.position-Vector3(4,0,0),bounds.size+Vector3(8,0,0))
+const CLOCK:=Vector3(97,7.1,-9.35)
+
+func furnish(world):
+	var camera=world.get_node("Camera")
+	for row in BUILDINGS:house(row,camera)
+	for row in STALLS:
+		var cart:=solid(row[0],row[1],Vector3(2.8,1.,1.5))
+		piece(cart,block(Vector3(2.8,.9,1.5)),Vector3.UP*.45,"b58455",1)
+		for x in [-1.25,1.25]:
+			for z in [-.6,.6]:piece(cart,block(Vector3(.12,2.3,.12)),Vector3(x,1.15,z),"9a6a40",1)
+		piece(cart,block(Vector3(3.2,.16,1.9)),Vector3.UP*2.35,row[2])
+		camera.register_obstacle(cart,cart.find_children("*","MeshInstance3D",true,false),false)
+	var basin:=solid("Fountain",Vector3(94,0,3.4),Vector3(3.4,.6,3.4))
+	var rim:=CylinderMesh.new()
+	rim.top_radius=2.
+	rim.bottom_radius=2.1
+	rim.height=.6
+	piece(basin,rim,Vector3.UP*.3,"b8a18b",3)
+	piece(basin,block(Vector3(.7,1.5,.7)),Vector3.UP*1.3,"a5713f")
+	var board:=solid("Notice board",Vector3(92,0,-6.2),Vector3(2.,1.9,.5))
+	piece(board,block(Vector3(2.,1.7,.2)),Vector3.UP*1.05,"b58455",1)
+	var deck:=Node3D.new()
+	add_child(deck)
+	for i in 27:
+		piece(deck,block(Vector3(.37,.14,3.1)),Vector3(BRIDGE.x+.2+i*.4,-.03,0),"b77e56" if i%2 else "c08a60",1)
+	for side in [-1,1]:
+		for i in 6:piece(deck,block(Vector3(.24,1.1,.24)),Vector3(BRIDGE.x+.6+i*1.92,.5,side*1.62),"98522e",1)
+		piece(deck,block(Vector3(BRIDGE.y-BRIDGE.x-.9,.12,.12)),Vector3((BRIDGE.x+BRIDGE.y)*.5,.88,side*1.62),"b77e56",1)
+	for row in [["lantern",90.8,-3.2],["lantern",90.4,6.],["lantern",107.4,3.6],["bench",100.8,-8.],["lantern",91.,-16.4],["lantern",115.8,-16.6],["flowers",94.4,-8.8],["flowers",99.,-8.8],["flowers",87.6,3.4],["cherry",106.4,-13.6],["orchard",131.4,-3.]]:
+		world.starter([row[0],row[1],row[2],0.])

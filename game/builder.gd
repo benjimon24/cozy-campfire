@@ -846,7 +846,7 @@ func _process(delta: float) -> void:
 	panel.scale = Vector2.ONE*minf(1.,(size.y-36.)/maxf(440.,panel.size.y))
 	var dir := Vector2.ZERO if typing() else Input.get_vector("west","east","north","south")
 	center += Vector3(dir.x,0,dir.y)*delta*distance*.7
-	center.x = clampf(center.x,-13.,80.)
+	center.x = clampf(center.x,-13.,134. if world.riverbend else 80.)
 	center.z = clampf(center.z,-29.,11.)
 	distance=lerpf(distance,zoom_goal,1.-exp(-14.*delta))
 	camera.position = center+Vector3(0,.85,.53)*distance

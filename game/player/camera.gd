@@ -69,6 +69,8 @@ class Obstacle:
 	var parts: Array[MeshInstance3D] = []
 	var bounds: AABB
 	var tree := false
+	# Tall buildings beside a lane can hold the camera itself. Fade them sooner.
+	var close := false
 	var fade := 0.
 
 	func foreground_depth(base: Vector3, towards_camera: Vector3) -> float:
@@ -157,8 +159,9 @@ func update_sightline(delta: float) -> void:
 		var depth := item.foreground_depth(base,towards_camera)
 		var amount := 0.
 		# Foreground is on the flat side of the horizon.
-		if depth>start and (item.blocks(chest,global_position) or item.blocks(head,global_position)):
-			amount=smoothstep(start,full,depth)
+		var near := 1.2 if item.close else start
+		if depth>near and (item.blocks(chest,global_position) or item.blocks(head,global_position)):
+			amount=smoothstep(near,2. if item.close else full,depth)
 		item.apply(move_toward(item.fade,amount,delta/(.36 if amount>item.fade else .43)))
 
 

@@ -3,6 +3,10 @@ extends CharacterBody3D
 # Keep coastal trips on the same collision-aware grid as the commons.
 var coast_step=0
 var beach_trip=false
+# Riverbend loop. Only used when the layout prototype is on.
+var stroll:=0
+var sidestep:=0.
+const STROLL=[Vector3(88.5,0,0),Vector3(104.8,0,-6),Vector3(118,0,1.2),Vector3(112,1.5,-14.5),Vector3(107.4,1.5,-19.6),Vector3(89,1.5,-18.5),Vector3(89,0,-6)]
 const COVE=[Vector3(47,0,0),Vector3(57,0,-6.1),Vector3(60,0,-3.6),Vector3(63,0,-7.4)]
 const STOPS := [Vector3(11,0,.17),Vector3(14,0,.46),Vector3(16,0,-.54),Vector3(13,0,2.39),Vector3(10,0,1.39),Vector3(7.38,0,.18)]
 const Motion = preload("res://characters/motion.gd")
@@ -99,6 +103,7 @@ func _ready() -> void:
 	if handles_pip_props():
 		open_field("north")
 		open_field("coast")
+		if get_parent().get("riverbend"):open_field("bend")
 	open_field("home")
 	model.rotation.y = PI
 	if actor_id==&"pip":
@@ -143,6 +148,10 @@ func open_field(district: String) -> void:
 			nav.region=Rect2i(0,0,181,161)
 			nav.cell_size=Vector2(.2,.2)
 			nav.offset=Vector2(6.,-27.2)
+		elif district=="bend":
+			nav.region=Rect2i(0,0,260,164)
+			nav.cell_size=Vector2(.25,.25)
+			nav.offset=Vector2(70.,-28.)
 		nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 		nav.update()
 		fields[district]={"nav":nav,"fine":district!="home","stale":rows(nav.region),"land":PackedByteArray()}
@@ -202,7 +211,7 @@ func scan(field: Dictionary, budget := INF) -> void:
 	for other in get_tree().get_nodes_in_group("villagers"):
 		query.exclude.append(other.get_rid())
 	var space := get_world_3d().direct_space_state
-	var coast: bool=grid==fields.get("coast",{}).get("nav")
+	var coast: bool=grid==fields.get("coast",{}).get("nav") or grid==fields.get("bend",{}).get("nav")
 	while not field.stale.is_empty():
 		var area: Rect2i=field.stale.pop_back()
 		for y in range(area.position.y,area.end.y):
@@ -225,6 +234,9 @@ func greet() -> void:
 	hello = 2.6
 	if rig:rig.play_action("wave",hello)
 	pause = 2.85
+	if position.x>82.:
+		message.text=["The square will be here!","Race you up the hill!","I can see the clock!"][rng.randi_range(0,2)]
+		return
 	if position.x>41. and position.z> -10.:
 		message.text=["The shells come back with the tide.","Wait for the float to dip!","Let's build a sandcastle!"][rng.randi_range(0,2)]
 		return
@@ -260,7 +272,18 @@ func choose() -> void:
 	var settings = get_parent().get_node("WorldSettings")
 	var hour: float = settings.hour if settings.time_auto else [13.,18.6,0.,6.][settings.time]
 	routine = "Morning exercise" if hour>=6. and hour<11. else ("Meadow games" if hour>=11. and hour<17. else ("Commons campfire" if hour>=17. and hour<22. else "Evening rest"))
-	beach_trip=(player.position.x>41. and hour>=5. and hour<19.) or (hour>=10. and hour<11.5 and get_tree().get_nodes_in_group("kickable").is_empty())
+	beach_trip=(player.position.x>41. and player.position.x<82. and hour>=5. and hour<19.) or (hour>=10. and hour<11.5 and get_tree().get_nodes_in_group("kickable").is_empty())
+	if get_parent().riverbend and (player.position.x>82. or position.x>78.):
+		beach_trip=false
+		interest=null
+		routine="Village stroll"
+		if player.position.x<=82.:destination=Vector3(73.8,0,0)
+		elif position.x<72.:destination=Vector3(74.4,0,0)
+		else:
+			destination=STROLL[stroll]
+			stroll=(stroll+1)%STROLL.size()
+		refresh_route()
+		return
 	var at_garden:bool=player.position.z< -10. and player.position.x<43.
 	var leaving_garden:=position.z< -10. and not at_garden
 	if at_garden and position.x>41. and position.z> -10.:
@@ -315,10 +338,11 @@ func choose() -> void:
 
 func refresh_route() -> void:
 	var river = $"../River"
-	var coast=beach_trip or (position.x>37. and position.z> -10.)
+	var bend: bool=get_parent().riverbend and position.x>71. and destination.x>71.
+	var coast=not bend and (beach_trip or destination.x>41. or (position.x>37. and position.z> -10.))
 	var north:=position.z< -5. or destination.z< -5.
 	var district:="home"
-	if handles_pip_props():district="coast" if coast else ("north" if north else "home")
+	if handles_pip_props():district="bend" if bend else "coast" if coast else ("north" if north else "home")
 	open_field(district)
 	if dirty:
 		for each in fields.values():each.stale=rows(each.nav.region)
@@ -334,7 +358,7 @@ func refresh_route() -> void:
 		return
 	# Route around Rabbit's stationary collider while sharing the landing.
 	var occupied:Array[Vector2i]=[]
-	if north and player.seated:
+	if (north and player.seated) or bend:
 		var cell:=Vector2i(((Vector2(player.position.x,player.position.z)-nav.offset)/nav.cell_size).round())
 		for y in range(-5,6):
 			for x in range(-5,6):
@@ -469,6 +493,14 @@ func _physics_process(delta: float) -> void:
 			face(step,delta)
 	velocity = step*1.35+Vector3.DOWN
 	move_and_slide()
+	# Village streets are narrow. Walk around Rabbit instead of waiting.
+	sidestep=maxf(0.,sidestep-delta)
+	if routine=="Village stroll" and sidestep==0. and step!=Vector3.ZERO:
+		for i in get_slide_collision_count():
+			if get_slide_collision(i).get_collider()==player:
+				sidestep=.8
+				refresh_route()
+				break
 	var walking := step.length()
 	stride += delta*walking*7.8
 	var swing := walking*sin(stride)

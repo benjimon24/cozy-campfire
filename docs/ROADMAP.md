@@ -1,6 +1,6 @@
 # Cozy Campfire roadmap
 
-**Current focus — the Riverbend prototype.** All five terrain art passes are playable and the whole-scene check passes. The next step is to lay out temporary Riverbend footprints. “Playable” describes the local Godot build. It does not imply release or final art approval.
+**Current focus — Riverbend buildings.** All five terrain art passes are playable. The Riverbend layout works as plain blocks and its routes pass. The next step is final art for the town hall, stalls, shops and homes. “Playable” describes the local Godot build. It does not imply release or final art approval.
 
 ## Where the game stands
 
@@ -20,15 +20,15 @@
 4. **Playable** · [Timber and paving review](../references/reviews/timber.html). Timber foundations replace stone under stairs. Four rounded posts frame each newly placed flight. Painted cobbles and the garden path have bevelled geometry.
 5. **Checked** · [Whole-scene validation](CLIFF-ART-PLAN.md#5-validate-the-complete-scene). [Review board](../references/reviews/whole-scene.html). Rabbit and Pip climb and return, saves and undo restore the layout, and brush strokes no longer stall. Snow now leaves the stitch line visible.
 
-## Next — Riverbend prototype
+## Now — Riverbend
 
-Use the [four village studies](../references/drafts/village/README.md) to lay out temporary footprints before modelling buildings. Start at the bridge, pass through the square and market, climb Lantern Lane and return to the square.
+The layout is playable in its own scene, game/riverbend/riverbend.tscn. Open it in Godot and press F6. It keeps separate saves and leaves the main island unchanged. [Review board](../references/reviews/riverbend.html).
 
-- Keep the clock tower visible from the approach and reserve open festival space around an offset fountain.
-- Check that Rabbit, Pip and a cart can pass stalls and reach shop doors.
-- Provide a second route from the uphill houses. Test the loop after editing, undo and reload.
+- **Checked.** The clock tower shows from the bridge and square. Festival space stays open beside the offset fountain. Streets are 3 m wide and the ramps and lane 3.6 m. Rabbit reaches every door and stall. The loop survives losing either hill route, undo and reload.
+- **Next.** Replace the blocks with modelled buildings, following the [four village studies](../references/drafts/village/README.md). Start with the town hall and one market stall.
+- **Open.** The new bank lacks foam and rocks, the square has a ragged edge, and the horizon bend warps deep buildings. No cart exists yet, so only widths were checked.
 
-Only then refine the town hall, marketplace, shops and homes. Village landmarks and additional biome studies are concepts. They are not playable districts yet.
+The studies are proposals. Additional biome studies are concepts, not playable districts.
 
 ## Project documents
 

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://island.tscn" id="1"]
+
+[node name="Island" instance=ExtResource("1")]
+riverbend = true
+
+[node name="Player" parent="." index="3"]
+position = Vector3(74.6, 0.05, 0)

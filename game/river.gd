@@ -114,6 +114,7 @@ func split_grass(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3):
 var beach_models={}
 var works:=preload("res://terrain/earthworks.gd").new()
 var garden := preload("res://terrain/garden.gd").new()
+var district
 
 func ground(p:Vector3)->Vector3:
 	p.y=works.height(p)
@@ -125,6 +126,10 @@ func _ready() -> void:
 	works.authored_slopes()
 	$Landscape/Upland.position.x-=4.
 	refine_banks()
+	if get_parent().get("riverbend"):
+		district=preload("res://riverbend/district.gd").new()
+		add_child(district)
+		district.shore(self)
 	works.plant_banks()
 	paint_landscape()
 	var sand=ShaderMaterial.new()
@@ -185,7 +190,7 @@ func _ready() -> void:
 	barrier(Vector3(22.55,-1.5,0),Vector3(5.55,3.,2.12))
 	for side in [-1,1]:
 		barrier(Vector3(22.55,2.,side),Vector3(5.5,4.,.24))
-	barrier(Vector3(81,0,0),Vector3(1,8,26))
+	if not district:barrier(Vector3(81,0,0),Vector3(1,8,26))
 	barrier(Vector3(62,0,-12),Vector3(38,8,1))
 	barrier(Vector3(40.22,-1.5,0),Vector3(7.6,3.,2.12))
 	for side in [-1,1]:
@@ -210,6 +215,7 @@ func _ready() -> void:
 		shape.position.y = -.5
 		body.add_child(shape)
 	barrier(Vector3(3.85,-2,-7.4),Vector3(4.7,3.8,2.4))
+	if district:district.terrain()
 
 func can_land(goal: Vector3, player: CharacterBody3D) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -324,4 +330,5 @@ func open_ground(pos: Vector3, extent: Vector2) -> bool:
 	if absf(pos.z)+extent.y < .89 and pos.x>=36. and pos.x<=44.4:return true
 	if absf(pos.z)+extent.y < .89 and pos.x>=19.15 and pos.x<=26.:
 		return true
+	if district and district.on_bridge(pos,extent.y):return true
 	return bank_fits(pos,extent)
