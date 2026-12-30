@@ -5,7 +5,7 @@ description: "Use when sculpting, texturing, outfitting, exporting or repairing 
 
 # Miniature Modeling
 
-Locate the project containing game/project.godot, art/ and references/. Read AGENTS.md, VISUAL-STANDARDS.md, references/README.md and the relevant part of art/README.md. Check the actual exporter and runtime before relying on older notes.
+Locate the project containing game/project.godot, art/ and references/. Read AGENTS.md, docs/VISUAL-STANDARDS.md, references/README.md and the relevant part of art/README.md. Check the actual exporter and runtime before relying on older notes.
 
 ## Choose the source deliberately
 

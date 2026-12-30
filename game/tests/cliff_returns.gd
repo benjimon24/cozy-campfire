@@ -22,6 +22,8 @@ func run():
 			var bottom:Vector3=w.center(a)-f*.5+r*.5
 			assert(is_equal_approx(w.height(bottom+f*1.5),2.25))
 			var stone:=[0,0]
+			var skirt:=0
+			var caps:=0
 			var trim:=[0,0]
 			var plinth:=[0,0]
 			for chunk in w.chunks.values():
@@ -35,16 +37,24 @@ func run():
 						assert(v.is_finite())
 						var distance:=v.dot(f)
 						var across:=v.dot(r)
+						var material_id:=roundi(ids[i].x)
+						if stairs and material_id==24:caps+=1
+						if stairs and distance>.4 and distance<2.55 and absf(across)<=1.001:
+							assert(material_id!=10 and material_id!=26)
+							if material_id==27:skirt+=1
 						if distance<.4 or distance>2.55 or absf(across)<1.003:continue
 						var index:=int(across>0.)
 						var id:=roundi(ids[i].x)
-						if id==(15 if stairs else 16):trim[index]+=1
+						if id==(22 if stairs else 16):trim[index]+=1
 						if id!=10:continue
 						if v.y<1.4:plinth[index]+=1
 						if v.y>1.52:
 							assert(v.y<=1.5+distance*.5+.003)
 							stone[index]+=1
-			for i in 2:assert(stone[i]>20 and trim[i]>10 and plinth[i]>20)
+			for i in 2:
+				assert(trim[i]>10)
+				if stairs:assert(stone[i]==0 and plinth[i]==0 and skirt>0 and caps>=72)
+				else:assert(stone[i]>20 and plinth[i]>20)
 			await physics_frame
 	var left:=Vector2i(55,-1)
 	var right:=left+Vector2i.RIGHT

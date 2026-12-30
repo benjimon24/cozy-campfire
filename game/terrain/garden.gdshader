@@ -33,7 +33,32 @@ void fragment(){
   float spur=abs(v.y-(5.84-.054*(v.x-1.)*(v.x-1.)));
   if(v.x> -3.4 && v.x<6.2 && v.y>3.94)dist=min(dist,spur*1.24);
   if(k==0)k=(dist+patch*.24<1.36)?3:1;
-  if(k>=17){
+  if(k==26){
+   vec2 stone=p.xz;
+   c=mix(vec3(.31,.209,.153),vec3(.65,.485,.304),UV.y);
+   c=mix(c,vec3(.34,.287,.263),smoothstep(.56,.89,noise(stone*3.2))*.8);
+   c*=.83+.32*noise(stone*17.)+.19*(noise(stone*63.)-.5);
+  }else if(k==24){
+   float ring=length(UV2+vec2(.018,-.013))*426.+noise(UV2*34.)*3.;
+   c=vec3(.70,.387,.155)*(.87+.25*sin(ring)+.12*sin(.47*ring));
+  }else if(k==25){
+   c=vec3(.157,.102,.057);
+  }else if(k==22 || k==23 || k==27){
+   vec2 wood=UV2;
+   if(k==27)wood=vec2(p.x+p.z,p.y);
+   if(k==23)wood.y=p.x*.74+p.z;
+   float knot=length((wood-vec2(.66-UV.y*1.3,.08+.105*UV.y))*vec2(.41,1.));
+   float lines=wood.y*134.+noise(wood*vec2(3.,9.))*5.+sin(wood.x*7.+UV.y*11.)*.78+4.*exp(-knot*14.);
+   c=mix(vec3(.263,.095,.027),vec3(.588,.27,.081),UV.y);
+   if(k==23)c*=.75;
+   c*=.91+.143*sin(lines)+.084*sin(2.3*lines)+.38*(noise(wood*vec2(4.,77.))-.5);
+   if(k==22)c*=(.48+.52*smoothstep(.008,.049,knot))*(.96+.14*sin(knot*244.)*exp(-knot*17.));
+   if(k==27){
+    float row=fract(p.y*5.);
+    c=vec3(.304,.124,.043)*(.78+.18*sin(lines)+.28*hash(vec2(floor(p.y*5.),0.))+.42*(noise(wood*vec2(3.,58.))-.5));
+    c*=.47+.53*smoothstep(.0,.065,min(row,1.-row));
+   }
+  }else if(k>=17){
    // Soft pile and petals scatter light through their thin backs.
    vec3 skyward=mat3(VIEW_MATRIX)*vec3(0.,1.,0.);
    NORMAL=normalize(NORMAL+skyward*(k==17?1.44:.46));
@@ -58,9 +83,6 @@ void fragment(){
    c*=.79+.27*noise(rock*17.)+.23*patch+.16*(noise(rock*56.)-.5);
    float lichen=smoothstep(.69,.84,noise(rock*3.6)+.22*grain+.16*(noise(rock*28.)-.5));
    c=mix(c,vec3(.16,.204,.042),lichen*.76);
-  }else if(k==15){
-   float grain_line=p.y*145.+noise(p.xz*5.)*3.;
-   c=vec3(.285,.119,.04)*(.96+.16*sin(grain_line)+.07*sin(grain_line*2.6));
   }else if(k==16){
    c=mix(vec3(.137,.275,.035),vec3(.36,.465,.061),noise(q*4.));
    c=mix(c,vec3(.58,.31,.057),season_mix.z*.72);
@@ -102,16 +124,17 @@ void fragment(){
    c*=.69+.42*nap+.32*(fibre-.5)+.22*(velvet-.38);
    c+=vec3(.13,.117,.04)*smoothstep(.67,.92,velvet);
    c+=vec3(.10,.098,.036)*smoothstep(.65,.98,fibre);
-  }else if(k==2){c=vec3(.57,.315,.139);}
+  }else if(k==3){c=mix(vec3(.128,.099,.046),vec3(.20,.274,.037),smoothstep(.31,.64,noise(p.xz*5.)+.24*grain));}
+  else if(k==2){c=vec3(.57,.315,.139);}
   else if(k==6){c=vec3(.88,.68,.37)+.025*sin(v.y*40.+noise(q*3.)*5.);}
   else{
    vec2 b=v*(k==5?vec2(.52,3.):vec2(2.12,2.84));
-   if(k==3)b+=vec2(noise(v*3.),noise(v*4.+13.))*.106;
+
    b.x+=.5*mod(floor(b.y),2.);
    float h=hash(floor(b));
    vec2 d=abs(fract(b)-.5);
-   float edge=k==3?length(max(d-.31,vec2(0.))):max(d.x,d.y)-.31;
-   c=k==3?mix(vec3(.40,.225,.16),vec3(.73,.51,.365),h):k==4?vec3(.57,.206,.096)*(.82+.33*h):vec3(.49,.237,.093)*(.81+.36*h);
+   float edge=max(d.x,d.y)-.31;
+   c=k==4?vec3(.57,.206,.096)*(.82+.33*h):vec3(.49,.237,.093)*(.81+.36*h);
    if(k==5)c+=.038*sin(120.*v.y+noise(v*3.)*8.);
    c+=.09*smoothstep(.125,.16,edge);
    c=mix(c,vec3(.24,.148,.094),smoothstep(.155,.196,edge));

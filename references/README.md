@@ -9,7 +9,7 @@
 - [Shell Cove proposal](concepts/world/shell-cove.png) includes the beach composition and fishing view.
 
 ## In-engine evidence
-[Earlier captures](gameplay/archive/) · [Shell Cove gameplay](gameplay/shell-cove/) · [Comparison](reviews/shell-cove.png) · [Review standards](../VISUAL-STANDARDS.md)
+[Earlier captures](gameplay/archive/) · [Shell Cove gameplay](gameplay/shell-cove/) · [Comparison](reviews/shell-cove.png) · [Review standards](../docs/VISUAL-STANDARDS.md)
 
 The comparison board places the proposed art on the left and actual gameplay on the right. The beach is a playable interpretation. The decorative shell hut and background cliffs in the proposal are outside this pass. Palm tips and the foam are more angular than the felt study.
 
@@ -59,3 +59,7 @@ These are proposals for art review. Activities in the gallery are design ideas. 
 - Ranch · [Cider Barn](drafts/furniture/ranch-cider-barn.png)
 - Cutesy · [Strawberry Button](drafts/furniture/cutesy-strawberry-button.png)
 - Nordic · [Birch & Cloud](drafts/furniture/nordic-birch-cloud.png)
+
+## World editor and terrain
+
+[Progress and plans](../docs/ROADMAP.md) · [Editor](reviews/world-editor.html) · [Stitched turf](reviews/stitched-turf.html) · [Island banks](reviews/island-rims.html) · [Fieldstones](reviews/fieldstone.html) · [Corners](reviews/cliff-returns.html) · [Planting](reviews/cliff-meadow.html) · [Timber and paving](reviews/timber.html)

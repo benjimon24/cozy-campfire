@@ -281,8 +281,13 @@ func decode(data:Variant)->Dictionary:
 
 func restore(data:Dictionary):
 	for k in chunks:dirty[k]=true
+	for k in garden_paths:dirty[k]=true
 	# Undo may remove the last edit near a shoreline. Invalidate both
 	# old and new roots, without rebuilding the whole island's foliage.
+	for id in river.garden.tiles:
+		if river.garden.tiles[id]==3:
+			var key:=tile_key(id)
+			mark(Vector2i(key.x>>1,key.y>>1))
 	for k in levels:mark(k)
 	for a in links:
 		for k in footprint(a,links[a]%4,true):mark(k)
@@ -302,7 +307,9 @@ func restore(data:Dictionary):
 
 func flush(geometry:=true):
 	if dirty.is_empty() and changed_margins.is_empty():return
-	for chunk in dirty:rebuild(chunk)
+	for chunk in dirty:
+		rebuild(chunk)
+		if garden_paths.has(chunk):refresh_path(chunk)
 	for chunk in changed_margins:refresh_margin(chunk)
 	changed_margins.clear()
 	dirty.clear()
@@ -334,7 +341,7 @@ func fabric_uv(point:Vector3,finish:int):
 func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,finish:int):
 	var normal:=(b-a).cross(d-a).normalized()
 	for point in [a,d,c,a,c,b]:
-		st.set_normal(-normal if finish>=7 and finish<15 else normal)
+		st.set_normal(-normal if (finish>=7 and finish<15) or finish==27 else normal)
 		fabric_uv(point,finish)
 		st.add_vertex(point)
 	count+=1
@@ -430,6 +437,8 @@ func refresh_margin(chunk:Vector2i):
 		foliage[chunk]=node
 	meadow.st=null
 
+var joinery:=preload("res://terrain/joinery.gd").new()
+var cobbles:=preload("res://terrain/cobbles.gd").new()
 var fieldstone:=preload("res://terrain/fieldstone.gd").new()
 
 func cliff(p:Vector3,rise:float):
@@ -497,11 +506,10 @@ func collider(shape:Shape3D,at:Vector3):
 	node.position=at
 	body.add_child(node)
 
-# Close the joint between a smooth inclined foundation and individual
-# treads. The grass return uses a smaller, rounded profile.
-func slope_trim(start:Vector3,out:Vector3,run:Vector3,stairs:bool):
-	var profile:=[Vector2(-.016,-.19),Vector2(.063,-.19),Vector2(.086,-.168),Vector2(.086,-.038),Vector2(.061,-.023),Vector2(-.016,-.023)] if stairs else [Vector2(-.012,-.151),Vector2(.072,-.14),Vector2(.096,-.09),Vector2(.083,-.045),Vector2(.052,-.004),Vector2(0.,.018)]
-	var finish:=15 if stairs else 16
+# Soft turf return over the ramp's fieldstone edge.
+func slope_trim(start:Vector3,out:Vector3,run:Vector3):
+	var profile:=[Vector2(-.012,-.151),Vector2(.072,-.14),Vector2(.096,-.09),Vector2(.083,-.045),Vector2(.052,-.004),Vector2(0.,.018)]
+	var finish:=16
 	for i in 12:
 		var a:=start+run*i/12.
 		var b:=start+run*(i+1)/12.
@@ -520,36 +528,25 @@ func slope(p:Vector3,dx:Vector3,dz:Vector3,stairs:bool,authored:=false):
 	var bottom:=p-Vector3.UP*.12
 	shape.points=PackedVector3Array([bottom,bottom+dx,bottom+dz,bottom+dx+dz,p,p+dx,p+dz+up,p+dx+dz+up])
 	collider(shape,Vector3.ZERO)
-	sides(bottom,dx,dz,.12,RISE+.12,9)
-	fieldstone.support(st,p,dz,-dx.normalized(),stairs)
-	fieldstone.support(st,p+dx,dz,dx.normalized(),stairs)
-	if not authored:
-		slope_trim(p,-dx.normalized(),dz+up,stairs)
-		slope_trim(p+dx,dx.normalized(),dz+up,stairs)
-	if authored:
-		if stairs:top(p-Vector3.UP*.09,dx,dz+up,7)
+	if stairs:
+		sides(bottom,dx,dz,.12,RISE+.12,27)
+		top(p-up*.059,dx,dz+up,27)
+		if not authored:joinery.flight(st,p,dx,dz,up)
 		return
-	if not stairs:
-		meadow.begin(st)
-		meadow.ramp(p,dx,dz+up)
-		meadow.st=null
-		hem=16
-		hem_origin=p
-		ramp_axis=dx.normalized()
-		for i in 12:top(p+(dz+up)*i/12.+Vector3.UP*.018,dx,(dz+up)/12.,1)
-		hem=0
-	else:
-		for i in 10:
-			var start:=p+dz*i/10.+up*(i+.5)/10.
-			top(start,dx,dz*.1,5)
-			quad(start,start+dx,start+dx-up*.1,start-up*.1,8)
-			for side in [Vector3.ZERO,dx]:
-				var at:Vector3=start+side
-				quad(at,at+dz*.1,at+dz*.1-up*.13,at-up*.13,8)
-			for side in [0.,.94]:
-				var lip:Vector3=start+dx*side+Vector3.UP*.038
-				top(lip,dx*.06,dz*.1,8)
-				quad(lip,lip+dx*.06,lip+dx*.06-Vector3.UP*.05,lip-Vector3.UP*.05,8)
+	sides(bottom,dx,dz,.12,RISE+.12,9)
+	fieldstone.support(st,p,dz,-dx.normalized(),false)
+	fieldstone.support(st,p+dx,dz,dx.normalized(),false)
+	if authored:return
+	slope_trim(p,-dx.normalized(),dz+up)
+	slope_trim(p+dx,dx.normalized(),dz+up)
+	meadow.begin(st)
+	meadow.ramp(p,dx,dz+up)
+	meadow.st=null
+	hem=16
+	hem_origin=p
+	ramp_axis=dx.normalized()
+	for i in 12:top(p+(dz+up)*i/12.+Vector3.UP*.018,dx,(dz+up)/12.,1)
+	hem=0
 
 func begin_chunk():
 	body=StaticBody3D.new()
@@ -569,7 +566,61 @@ func finish_chunk():
 	st=null
 	fieldstone.mesh=null
 
+# Original terrace paving lives outside the editable chunk dictionary.
+# Only rebuild a strip when a paint or elevation edit changes its visibility.
+var garden_paths:={}
+var path_shapes:={}
+var path_nodes:={}
+
+func garden_path(at:Vector3)->bool:
+	var v:Vector3=at-river.garden.ORIGIN
+	if river.garden.connector(v):return false
+	var d:=absf(v.x-clampf((v.z-4.)*.79-5.,-5.,-2.))
+	if v.z<0.:d=Vector2(v.x+5.,v.z).length()*.65
+	if v.x> -3.4 and v.x<6.2 and v.z>3.94:
+		d=minf(d,absf(v.z-5.84+.054*(v.x-1.)*(v.x-1.))*1.24)
+	return d<1.36
+
+func refresh_path(chunk:Vector2i):
+	var visible_cells:={}
+	for key in garden_paths[chunk]:
+		var mid:=center(key)*.5
+		if levels.has(cell(mid)) or spans.has(cell(mid)):continue
+		var value:=tile(river.garden.cell(mid))
+		var mask:=0
+		for i in 4:
+			if sector(value,i)==0:mask|=1<<i
+		if mask:visible_cells[key]=mask
+	if path_shapes.get(chunk)==visible_cells:return
+	path_shapes[chunk]=visible_cells
+	if path_nodes.has(chunk):
+		var old=path_nodes[chunk]
+		remove_child(old)
+		old.queue_free()
+		path_nodes.erase(chunk)
+	if visible_cells.is_empty():return
+	var batch:=SurfaceTool.new()
+	batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for key in visible_cells:
+		var point:=Vector3(key.x*.5,0,key.y*.5)
+		point.y=river.garden.height(point+Vector3(.25,0,.25))+.004
+		cobbles.pave(batch,self,point,visible_cells[key],false)
+	var instance:=MeshInstance3D.new()
+	batch.index()
+	instance.mesh=batch.commit()
+	instance.material_override=surface
+	add_child(instance)
+	path_nodes[chunk]=instance
+
 func authored_slopes():
+	for i in 1280:
+		var key:=tile_key(str(i))
+		var mid:=center(key)*.5
+		if not garden_path(mid):continue
+		var chunk:=Vector2i(key.x>>4,key.y>>4)
+		if not garden_paths.has(chunk):garden_paths[chunk]=[]
+		garden_paths[chunk].append(key)
+	for chunk in garden_paths:refresh_path(chunk)
 	begin_chunk()
 	for x in [-5.,5.]:
 		slope(river.garden.ORIGIN+Vector3(x+1.5,0,4),Vector3.LEFT*3.,Vector3.FORWARD*4.,x<0,true)
@@ -600,7 +651,14 @@ func rebuild(chunk:Vector2i):
 				var f:=Vector3(dir.x,0,dir.y)
 				var r:=Vector3(right.x,0,right.y)
 				slope(p+Vector3(.5,rise,.5)-(f+r)*.5,r*2.,f*3.,links[k]>=4)
-			if spans.has(k) and rise==0.:continue
+			if spans.has(k):
+				# The closed timber skirt continues through raised approaches.
+				# Keep the underlying paint in the save, hidden until removal.
+				if rise==0.:continue
+				if links[spans[k]]>=4:
+					sides(p,Vector3.RIGHT,Vector3.BACK,rise,rise,27)
+					top(p+Vector3.UP*rise,Vector3.RIGHT,Vector3.BACK,27)
+					continue
 			hem_origin=p
 			if rise>0. and not spans.has(k):
 				for side in 4:
@@ -614,6 +672,10 @@ func rebuild(chunk:Vector2i):
 					var at:=p+Vector3(i*.5,rise,j*.5)
 					var finish:=int(finishes.get(key,0))
 					var garden_cell:bool=river.garden.inside(at+Vector3(.25,0,.25))
+					if garden_cell and finish==0:
+						var id:String=river.garden.cell(at+Vector3(.25,0,.25))
+						if river.garden.tiles.get(id,0)==3:finish=3
+						elif rise>0. and not river.garden.tiles.has(id) and garden_path(at+Vector3(.25,0,.25)):finish=3
 					if rise==0. and finish==0:continue
 					var offset:=.009 if rise>0. or garden_cell else .058
 					var top_at:=at+Vector3.UP*offset
@@ -621,6 +683,10 @@ func rebuild(chunk:Vector2i):
 						meadow.begin(st)
 						meadow.pile(top_at)
 						meadow.st=null
+					var mask:=0
+					for edge in 4:
+						if sector(finish,edge)==3:mask|=1<<edge
+					if mask:cobbles.pave(st,self,top_at,mask,hem>0)
 					if finish>=MIX or hem>0:
 						for face in 4:
 							var value:=sector(finish,face) if finish>=MIX else finish

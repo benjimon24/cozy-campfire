@@ -1,5 +1,7 @@
 # Island world editor
 
+[Current roadmap](ROADMAP.md)
+
 Press Ctrl to open or close the editor. Hide leaves clears the view in all three tabs. Use Z to undo a stroke and Save island to keep the layout. Version 3 snapshots load alongside older v1 and v2 saves. Keep a backup before using older builds with new saves.
 
 ## Tiles
@@ -12,8 +14,10 @@ Raise or Lower in 1.5 m increments on a metre grid. Add up to three tiers above 
 
 For Stairs or Ramp, start at the low end of a clear 2 × 3 m footprint. Rotate with Q/E or the arrow buttons until the gold edge points uphill. Leave a flat approach and two matching landing cells one tier higher. Move props and characters clear. Remove deletes placed connectors. Leave routes open for villagers as the tools do not guarantee connectivity.
 
+Stairs cover existing paint with a timber base. Remove the stairs to reveal that paint again. Cobble paths use raised stones while the walking surface stays smooth.
+
 ## Objects
 
 Use the Objects tab to place or edit props. Check paths after moving large objects.
 
-[Visual review](references/reviews/world-editor.html)
+[Visual review](../references/reviews/world-editor.html)

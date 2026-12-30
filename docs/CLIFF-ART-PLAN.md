@@ -1,6 +1,8 @@
 # Bringing the island closer to the miniature reference
 
-Use the [world editor painting](references/concepts/world/world-editor.png) for the relationship between turf, stone, timber and planting. Keep the stitched lip as the clearest continuous line. Compare [actual Godot frames](references/reviews/fieldstone.html) at the same camera position before judging a change.
+[Current roadmap](ROADMAP.md)
+
+Use the [world editor painting](../references/concepts/world/world-editor.png) for the relationship between turf, stone, timber and planting. Keep the stitched lip as the clearest continuous line. Compare [actual Godot frames](../references/reviews/fieldstone.html) at the same camera position before judging a change.
 
 ## 1. Exposed cliff faces — implemented on player-raised terrain
 
@@ -10,19 +12,21 @@ The first pass left open-looking joints. The second brought the shoulders togeth
 
 ## 2. Continuous stonework — implemented for editable cliffs and inclined supports
 
-[Compare the corners, stairs, ramps and raised approach](references/reviews/cliff-returns.html). Stones turn around a shared quarter-circle. Staggered joints extend across matching cell edges, including chunk boundaries. Sloped courses taper under the treads and the grass ramp. A timber stringer and felt return cover the top joint on player-built slopes. The original garden connectors share the new fieldstone supports.
+[Compare the corners, stairs, ramps and raised approach](../references/reviews/cliff-returns.html). Stones turn around a shared quarter-circle. Staggered joints extend across matching cell edges, including chunk boundaries. Pass 4 replaces the stone stair foundations shown in this earlier comparison. Ramps still use tapered stone courses.
 
 Run game/tests/cliff_returns.gd for both sides of both connector types in all four directions, raised bases and edits across a chunk boundary. The terrain collision and saves retain their original grid. The legacy shoreline boulders and original garden walls still use their own Blender art. A later scenery pass can adapt their palette and planting without replacing the authored silhouettes.
 
 ## 3. Felt pile and wildflowers — implemented
 
-[Compare the new planting and seasonal renders](references/reviews/cliff-meadow.html). Keep the raised grass thick at the edge with short folded tufts and a clear running stitch. Long and short vines trail across selected stone faces. Group daisies and gold flowers together, leaving open stretches of turf. Keep ramp planting at the sides, away from the main route. The six original banks use their imported contours to place plants.
+[Compare the new planting and seasonal renders](../references/reviews/cliff-meadow.html). Keep the raised grass thick at the edge with short folded tufts and a clear running stitch. Long and short vines trail across selected stone faces. Group daisies and gold flowers together, leaving open stretches of turf. Keep ramp planting at the sides, away from the main route. The six original banks use their imported contours to place plants.
 
 Meadow planting is decorative. Generate it from stable world positions in game/terrain/meadow.gd. Suppress new roots on paved and mixed tiles. Restore the same plants after removing paving. Run game/tests/meadow_planting.gd and check both normal play and editor height. Winter suppresses new blossoms and dusts upward leaf surfaces with snow.
 
-## 4. Bring the adjoining materials up to the same standard
+## 4. Timber stairs and dimensional paths — playable
 
-Match the painting’s round timber posts, uneven plank ends and end grain. Give the approach path softly bevelled cobbles with sparse grass in the joints. Keep the walking surface flush and preserve diagonal painting, undo and restoration.
+[Compare the Godot renders](../references/reviews/timber.html). New stair flights have eight solid treads, four rounded posts, inset fasteners, grain and sawn end rings. Use closed timber foundations under both stair types. Reserve fieldstone for the surrounding cliffs and grass ramps. The original garden keeps its Blender treads and rope rails.
+
+Cobble cells follow the editor’s half-metre grid. Partial stones fit diagonal edges. The relief is visual and traversal remains smooth. Placing stairs hides existing painted finishes beneath them until removal. Test with game/tests/cliff_returns.gd and game/tests/paving.gd.
 
 ## 5. Validate the complete scene
 

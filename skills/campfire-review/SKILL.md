@@ -5,7 +5,7 @@ description: "Use for Cozy Campfire concept sheets, visual benchmarks, art direc
 
 # Visual Review
 
-Find the project containing game/project.godot, art/ and references/. Read AGENTS.md, VISUAL-STANDARDS.md and references/README.md. Check current user direction before carrying forward an older design. Preserve approved art, original captures, editable sources and unrelated changes.
+Find the project containing game/project.godot, art/ and references/. Read AGENTS.md, docs/VISUAL-STANDARDS.md and references/README.md. Check current user direction before carrying forward an older design. Preserve approved art, original captures, editable sources and unrelated changes.
 
 ## Establish the comparison
 

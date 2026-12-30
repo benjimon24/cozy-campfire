@@ -1,6 +1,8 @@
 # Terrain and paving before Riverbend
 
-Proposed implementation plan · Godot 4.8 Forward+ · GDScript and Blender
+[Current roadmap](ROADMAP.md)
+
+Original design proposal. Use the roadmap above for current scope and completed work. · Godot 4.8 Forward+ · GDScript and Blender
 
 **First playable milestone.** Walk from the existing island onto a two-level terrace. Paint a curved cobble path from grass across dirt to a stair. Pip can follow it uphill, stop beside Rabbit and come back down. Move a bench onto the landing, sit together, save and reload. The same journey must still work after an edit and an undo. Keep the production island intact until this passes.
 
@@ -70,7 +72,7 @@ Reject edits under actors, occupied seats, buildings, bridge ends, protected sho
 
 ### 5. Save, recover and measure
 
-Design the schema in phase 1. Implement v2 before enabling permanent edits. Store layout ID, seed, generator revision, changed chunks, surface IDs, connectors and object anchors. Migrate v1 in memory as the original layout with no terrain changes. Preserve the original file. Validate bounds, finite coordinates, IDs, connector endpoints and reachability before swapping worlds. Write to a temporary file, verify it, then replace the destination with backup recovery.
+Design the schema in phase 1. The terrace shipped in v2. The world editor uses v3. Store layout ID, seed, generator revision, changed chunks, surface IDs, connectors and object anchors. Migrate v1 in memory as the original layout with no terrain changes. Preserve the original file. Validate bounds, finite coordinates, IDs, connector endpoints and reachability before swapping worlds. Write to a temporary file, verify it, then replace the destination with backup recovery.
 
 Test malformed data, missing catalog IDs, save/load/undo, deleted stairs, bridge decks and an old cottage save. Measure frame time, physics, draw calls and route rebuilds against phase 1 during continuous painting and multiple-agent traversal. Record target hardware and worst frames. Avoid per-tile nodes and full-map rebuilds on cursor movement.
 
@@ -78,7 +80,7 @@ Test malformed data, missing catalog IDs, save/load/undo, deleted stairs, bridge
 
 ### 6. Validate the village before detailed buildings
 
-Use the [village drafts](references/drafts/village/README.md) as the visual brief. Prototype only footprints and paths first.
+Use the [village drafts](../references/drafts/village/README.md) as the visual brief. Prototype only footprints and paths first.
 
 | District | Terrain test |
 | --- | --- |

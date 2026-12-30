@@ -5,7 +5,7 @@ description: "Use for Cozy Campfire outdoor elevation, paving, island expansion,
 
 # Terrain and Traversal
 
-Start with TERRAIN-PLAN.md, TERRACE.md, game/terrain/garden.gd and game/river.gd. Inspect references/reviews/terrace.html. Distinguish planned capabilities from shipped ones. The current garden is a fixed 20 × 16 m patch with two levels, a half-metre finish map and authored connectors. Inspect the actual map before extending it.
+Start with docs/ROADMAP.md, docs/WORLD-EDITOR.md, docs/TERRAIN-PLAN.md, docs/TERRACE.md, game/terrain/garden.gd and game/river.gd. Inspect references/reviews/terrace.html. Distinguish planned capabilities from shipped ones. The authored garden is a fixed 20 × 16 m patch with two levels, a half-metre finish map and authored connectors. Inspect the actual map before extending it.
 
 ## One surface, several consumers
 
