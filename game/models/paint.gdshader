@@ -19,6 +19,7 @@ float dab(vec2 a){
 		mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
 #include "res://models/bend.gdshaderinc"
+#include "res://terrain/stitch.gdshaderinc"
 void vertex(){
 	p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	n=MODEL_NORMAL_MATRIX*NORMAL;
@@ -63,6 +64,10 @@ void fragment(){
 	c=mix(c,spring,plant*season_mix.x);
 	c=mix(c,autumn,plant*season_mix.z);
 	c=mix(c,winter,plant*season_mix.w);
+	float aa=clamp(.5*max(length(dFdx(p)),length(dFdy(p))),.002,.09);
+	if(finish==2 && UV.y>0.5){
+		c=stitch(c,UV.y-1.,UV.x,aa);
+	}
 	float cover=smoothstep(.28,.79,normalize(n).y+.18*wash+.12*strokes)*smoothstep(-.57,-.17,p.y);
 	cover=max(cover,roof*smoothstep(.02,.54,normalize(n).y));
 	float snow=season_mix.w*cover*(1.-float(finish==5));
@@ -71,12 +76,3 @@ void fragment(){
 	ROUGHNESS=mix(.87,.37,weather_mix.x*(1.-snow));
 	SPECULAR=.23;
 }
-
-
-
-
-
-
-
-
-

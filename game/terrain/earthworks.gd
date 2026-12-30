@@ -1,0 +1,636 @@
+extends Node3D
+## Sparse 1 m earthworks over the authored banks. Half-metre finish cells
+## ride the new surface. A link owns 2 x 3 cells and reserves its landings.
+const RISE=1.5
+const LIMIT=3
+const MASK=1<<18
+const DIR=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
+var levels:Dictionary={}
+var finishes:Dictionary={}
+var links:Dictionary={}
+var spans:Dictionary={}
+var anchors:Dictionary={}
+var chunks:Dictionary={}
+var dirty:Dictionary={}
+var reason:=""
+var river
+var surface:ShaderMaterial
+
+func _ready():
+	river=get_parent()
+	surface=river.garden.material(3)
+
+func cell(p:Vector3)->Vector2i:
+	return Vector2i(floori(p.x),floori(p.z))
+
+func center(k:Vector2i)->Vector3:
+	return Vector3(k.x+.5,0,k.y+.5)
+
+func native(k:Vector2i)->float:
+	return river.garden.height(center(k))
+
+func base(k:Vector2i)->float:
+	return native(k)+float(levels.get(k,0))*RISE
+
+func height(p:Vector3)->float:
+	var k:=cell(p)
+	if spans.has(k):
+		var a:Vector2i=spans[k]
+		var d:Vector2i=DIR[links[a]%4]
+		var delta:=p-center(a)
+		return base(a)+clampf((delta.x*d.x+delta.z*d.y+.5)/3.,0.,1.)*RISE
+	return river.garden.height(p)+float(levels.get(k,0))*RISE
+
+func pick(origin:Vector3,ray:Vector3)->Variant:
+	if levels.is_empty() and links.is_empty():return null
+	var query:=PhysicsRayQueryParameters3D.create(origin,origin+ray*130.,MASK)
+	var hit:=get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():return null
+	return hit.position-hit.normal*.002
+
+func land(p:Vector3,m:float)->bool:
+	var g=river.garden
+	if g.inside(p):return g.inside(p,m) and not g.connector(p-g.ORIGIN,m)
+	return river.bank_fits(p,Vector2.ONE*m)
+
+func buildable(k:Vector2i)->bool:
+	var p:=center(k)
+	if not land(p,.499):return false
+	if river.garden.inside(p):return river.garden.fits(p,Vector2(.48,.48),0.)
+	# Reserve the ends of the three existing crossings and the garden bridge.
+	for x in [1.3,6.5,19.7,25.3,36.4,44.]:
+		if absf(p.x-x)<1.7 and absf(p.z)<1.6:return false
+	return not (absf(p.x-30.)<1.6 and p.z< -6.)
+
+func clear(k:Vector2i)->bool:
+	if not buildable(k):
+		reason="Keep shores, bridges and landings clear"
+		return false
+	var p:=center(k)
+	var world=river.get_parent()
+	var door:Vector3=world.door_position()
+	if absf(door.x-p.x)<1.25 and absf(door.z-p.z)<1.25:
+		reason="Leave the cottage entrance open"
+		return false
+	var query:=PhysicsShapeQueryParameters3D.new()
+	var box:=BoxShape3D.new()
+	box.size=Vector3(.99,6.,.99)
+	query.shape=box
+	query.transform.origin=p+Vector3.UP*(native(k)+3.08)
+	query.collision_mask=3
+	for hit in get_world_3d().direct_space_state.intersect_shape(query,16):
+		if hit.collider.get_parent()!=self:
+			reason="Move the object or character first"
+			return false
+	return true
+
+func support(p:Vector3,e:Vector2,angle:float,walking:=false)->bool:
+	if levels.is_empty() and links.is_empty():return true
+	var bound:=Vector2(absf(cos(angle))*e.x+absf(sin(angle))*e.y,absf(cos(angle))*e.x+absf(sin(angle))*e.y)
+	var h:=height(p)
+	for z in range(floori(p.z-bound.y),floori(p.z+bound.y)+1):
+		for x in range(floori(p.x-bound.x),floori(p.x+bound.x)+1):
+			var k:=Vector2i(x,z)
+			if walking:
+				var q:=Vector3(clampf(x+.5,p.x-bound.x,p.x+bound.x),0,clampf(z+.5,p.z-bound.y,p.z+bound.y))
+				if absf(height(q)-h)>.4:return false
+			elif spans.has(k) or anchors.has(k) or absf(base(k)-h)>.05:return false
+	return true
+
+func footprint(a:Vector2i,turn:int,ends:=false)->Array[Vector2i]:
+	var cells:Array[Vector2i]=[]
+	for i in range(-1 if ends else 0,4 if ends else 3):
+		for j in 2:cells.append(a+DIR[turn]*i+DIR[(turn+1)%4]*j)
+	return cells
+
+func index_links():
+	spans.clear()
+	anchors.clear()
+	for a in links:
+		var turn:int=links[a]%4
+		for k in footprint(a,turn,true):anchors[k]=a
+		for k in footprint(a,turn):spans[k]=a
+
+func mark(k:Vector2i):
+	if margin_cells.has(k):changed_margins.merge(margin_cells[k])
+	# An edit can expose a hem on the other side of a chunk boundary.
+	for offset in [Vector2i.ZERO,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i(-1,-1),Vector2i(-1,1),Vector2i(1,-1),Vector2i(1,1)]:
+		var n:Vector2i=k+offset
+		dirty[Vector2i(n.x>>3,n.y>>3)]=true
+
+func connect_hill(a:Vector2i,turn:int,stairs:bool,check_only:=false)->bool:
+	var h:=base(a)
+	var cells:=footprint(a,turn,true)
+	for i in cells.size():
+		var k:=cells[i]
+		if anchors.has(k):
+			reason="Remove the existing connection first"
+			return false
+		if not clear(k):return false
+		if i<8 and base(k)!=h:
+			reason="Start on three flat cells facing uphill"
+			return false
+		if i>=8 and base(k)!=h+RISE:
+			reason="Point the high end at a one-tier ledge"
+			return false
+	if check_only:return true
+	links[a]=turn+(4 if stairs else 0)
+	index_links()
+	for t in cells:mark(t)
+	return true
+
+func remove_link(k:Vector2i,check_only:=false)->bool:
+	if not spans.has(k):
+		reason="Choose a placed stair or ramp"
+		return false
+	var a:Vector2i=spans[k]
+	for t in footprint(a,links[a]%4):
+		if not clear(t):return false
+	if not check_only:
+		for t in footprint(a,links[a]%4):mark(t)
+		links.erase(a)
+		index_links()
+	return true
+
+func change(k:Vector2i,level:int,check_only:=false)->bool:
+	if anchors.has(k):
+		reason="Remove stairs or ramp first"
+		return false
+	if level<0 or level>LIMIT:
+		reason="Original ground" if level<0 else "Maximum height"
+		return false
+	if not clear(k):return false
+	if check_only:return true
+	if level==0:levels.erase(k)
+	else:levels[k]=level
+	mark(k)
+	return true
+
+func ink(p:Vector3)->String:
+	var k:=cell(p*2.)
+	var at:=center(k)*.5
+	if spans.has(cell(at)) or not land(at,.249):return ""
+	if river.garden.inside(at):return river.garden.cell(at)
+	return "t%d,%d"%[k.x,k.y]
+
+func tile_key(id:String)->Vector2i:
+	if not id.begins_with("t"):
+		# The legacy terrace texture starts at (22,-27) with 40 half-cells per row.
+		return Vector2i(id.to_int()%40+44,floori(id.to_int()/40.)-54)
+	var fields:=id.substr(1).split(",")
+	return Vector2i(int(fields[0]),int(fields[1]))
+
+func tile(id:String)->int:
+	var k:=tile_key(id)
+	if finishes.has(k):return finishes[k]
+	return 0 if id.begins_with("t") else int(river.garden.tiles.get(id,0))
+
+# Four triangular sectors (north, east, south, west). Crossings preserve
+# unpainted sectors. A uniform cell still uses its original finish ID.
+const MIX=4096
+const EDGES=[Vector2(0,-.33),Vector2(.33,0),Vector2(0,.33),Vector2(-.33,0)]
+
+func sector(value:int,i:int)->int:
+	return value if value<MIX else (value>>(3*i))&7
+
+func combine(value:int,mask:int,finish:int)->int:
+	var packed:=MIX
+	var first:=-1
+	var uniform_finish:=true
+	for i in 4:
+		var part:=finish if mask&(1<<i) else sector(value,i)
+		if i==0:first=part
+		elif part!=first:uniform_finish=false
+		packed|=part<<(3*i)
+	return first if uniform_finish else packed
+
+func paint(id:String,value:int):
+	var k:=tile_key(id)
+	var garden_cell:=not id.begins_with("t")
+	if garden_cell:river.garden.set_tile(id,value if value<MIX else 0)
+	if value==0 or (garden_cell and value<MIX):finishes.erase(k)
+	else:finishes[k]=value
+	mark(Vector2i(k.x>>1,k.y>>1))
+
+func diagonal(start:Vector3,end:Vector3,width:int)->Dictionary:
+	var a:=cell(start*2.)
+	var delta:=cell(end*2.)-a
+	var dx:=1 if delta.x>=0 else -1
+	var dz:=1 if delta.y>=0 else -1
+	var length:=maxi(0,roundi((absi(delta.x)+absi(delta.y))*.5))
+	var result:={}
+	for step in range(-width,length+width+1):
+		for cross_index in range(-width,width+1):
+			var k:=a+Vector2i(dx*step,dz*(step+cross_index))
+			var mask:=0
+			for i in 4:
+				var u:float=step+dx*EDGES[i].x
+				var v:float=step+cross_index+dz*EDGES[i].y
+				if absf(u-v)<width and u+v> -1. and u+v<2.*length+1.:mask|=1<<i
+			if mask:
+				var id:=ink(center(k)*.5)
+				if id!="":result[id]=mask
+	return result
+
+func copy_state()->Dictionary:
+	return {"levels":levels.duplicate(),"finishes":finishes.duplicate(),"links":links.duplicate()}
+
+func snapshot()->Dictionary:
+	var data:={}
+	for pair in [["levels",levels],["links",links],["finishes",finishes]]:
+		var rows:=[]
+		for k in pair[1]:rows.append([k.x,k.y,pair[1][k]])
+		data[pair[0]]=rows
+	return data
+
+func decode(data:Variant)->Dictionary:
+	if not data is Dictionary:return {}
+	var out:={}
+	for key in ["levels","links","finishes"]:
+		var rows=data.get(key)
+		if not rows is Array or rows.size()>12000:return {}
+		var table:={}
+		for row in rows:
+			if not row is Array or row.size()!=3:return {}
+			for v in row:
+				if not (v is float or v is int) or not is_finite(v) or absf(v)>8192 or v!=floor(v):return {}
+			var k:=Vector2i(row[0],row[1])
+			var value:=int(row[2])
+			if table.has(k):return {}
+			if key=="finishes":
+				if not land(center(k)*.5,.249) or value<1 or value>=MIX*2:return {}
+				if value<MIX and (value>6 or river.garden.inside(center(k)*.5)):return {}
+				for i in 4:
+					if sector(value,i)>6:return {}
+			elif not buildable(k):return {}
+			elif key=="links":
+				if value<0 or value>7:return {}
+			elif value<1 or value>LIMIT:return {}
+			table[k]=value
+		out[key]=table
+	var seen:={}
+	for a in out.links:
+		var h:=native(a)+float(out.levels.get(a,0))*RISE
+		var cells:=footprint(a,out.links[a]%4,true)
+		for i in cells.size():
+			var k:=cells[i]
+			if seen.has(k) or not buildable(k):return {}
+			if native(k)+float(out.levels.get(k,0))*RISE!=h+(RISE if i>=8 else 0.):return {}
+			seen[k]=true
+	return out
+
+func restore(data:Dictionary):
+	for k in chunks:dirty[k]=true
+	# Undo may remove the last edit near a shoreline. Invalidate both
+	# old and new roots, without rebuilding the whole island's foliage.
+	for k in levels:mark(k)
+	for a in links:
+		for k in footprint(a,links[a]%4,true):mark(k)
+	for k in finishes:mark(Vector2i(k.x>>1,k.y>>1))
+	# The original garden finish map is restored separately by town_save.
+	for k in margins:
+		if k.x>=2 and k.x<=5 and k.y<=-2:changed_margins[k]=true
+	levels=data.levels.duplicate()
+	links=data.links.duplicate()
+	finishes=data.finishes.duplicate()
+	index_links()
+	for k in levels:mark(k)
+	for a in links:
+		for k in footprint(a,links[a]%4,true):mark(k)
+	for k in finishes:mark(Vector2i(k.x>>1,k.y>>1))
+	flush()
+
+func flush(geometry:=true):
+	if dirty.is_empty() and changed_margins.is_empty():return
+	for chunk in dirty:rebuild(chunk)
+	for chunk in changed_margins:refresh_margin(chunk)
+	changed_margins.clear()
+	dirty.clear()
+	if geometry:
+		for npc in get_tree().get_nodes_in_group("villagers"):npc.dirty=true
+	var beach=river.get_parent().beach
+	if is_instance_valid(beach):
+		for shell in beach.shells:
+			var painted:=tile(ink(shell.position)) if ink(shell.position)!="" else 0
+			shell.position.y=height(shell.position)+(.078 if painted else .024)
+var st:SurfaceTool
+var body:StaticBody3D
+var count:=0
+
+# UV.y carries exposed north/east/south/west edges. UV2 is local
+# to the whole metre patch, including when split into painted triangles.
+var hem:=0
+var hem_origin:=Vector3.ZERO
+var ramp_axis:=Vector3.ZERO
+
+func fabric_uv(point:Vector3,finish:int):
+	st.set_uv(Vector2(finish,hem))
+	var local:=point-hem_origin
+	if hem==16:
+		st.set_uv2(Vector2(local.dot(ramp_axis),local.y*sqrt(5.)))
+	else:
+		st.set_uv2(Vector2(local.x,local.z))
+
+func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,finish:int):
+	var normal:=(b-a).cross(d-a).normalized()
+	for point in [a,d,c,a,c,b]:
+		st.set_normal(-normal if finish>=7 and finish<15 else normal)
+		fabric_uv(point,finish)
+		st.add_vertex(point)
+	count+=1
+
+# Round only exposed corners. The shared edge of adjacent cells stays
+# fixed, even across chunk boundaries. The walkable grid is unchanged.
+func rounded(point:Vector3)->Vector3:
+	var d:=point-hem_origin
+	var x:=clampf(d.x,.41,.59)
+	var z:=clampf(d.z,.41,.59)
+	if (hem & (8 if d.x<.5 else 2)) and (hem & (1 if d.z<.5 else 4)):
+		var delta:=Vector3(d.x-x,0,d.z-z)
+		point+=delta.limit_length(.41)-delta
+	return point
+
+func cap_face(a:Vector3,b:Vector3,c:Vector3,finish:int,depth:int):
+	if depth>0:
+		var ab:=(a+b)*.5
+		var bc:=(b+c)*.5
+		var ca:=(c+a)*.5
+		cap_face(a,ab,ca,finish,depth-1)
+		cap_face(ab,b,bc,finish,depth-1)
+		cap_face(ca,bc,c,finish,depth-1)
+		cap_face(ab,bc,ca,finish,depth-1)
+		return
+	for point in [a,b,c]:
+		var d:Vector3=point-hem_origin
+		var edge:=((hem&1 and d.z<.001) or (hem&2 and d.x>.999) or (hem&4 and d.z>.999) or (hem&8 and d.x<.001))
+		st.set_normal(Vector3.UP)
+		fabric_uv(point,finish)
+		st.add_vertex(rounded(point)-Vector3.UP*(.037 if edge else 0.))
+	count+=1
+
+func lip_direction(point:Vector3,out:Vector3)->Vector3:
+	var d:=point-hem_origin
+	var delta:=Vector3(d.x-clampf(d.x,.41,.59),0,d.z-clampf(d.z,.41,.59))
+	if (hem & (8 if d.x<.5 else 2)) and (hem & (1 if d.z<.5 else 4)):
+		return delta.normalized()
+	return out
+
+var meadow:=preload("res://terrain/meadow.gd").new()
+var margins:={}
+var margin_cells:={}
+var changed_margins:={}
+var foliage:={}
+
+func register_rim(ring:Array[Vector3],transform_to_river:Transform3D):
+	for i in ring.size():
+		var a:=transform_to_river*ring[i-1]
+		var b:=transform_to_river*ring[i]
+		var lip:=(a+b)*.5
+		if absf(lip.z)<1.62 and lip.y<.1:continue
+		if absf(lip.x-30.)<1.61 and lip.z< -5.:continue
+		if lip.x>1.7 and lip.x<6. and lip.y>1.:continue
+		var out:=Vector3.UP.cross(b-a).normalized()
+		add_margin(lip,out,a.distance_to(b))
+
+func add_margin(lip:Vector3,out:Vector3,width:float):
+	var k:=cell(lip)
+	var chunk:=Vector2i(k.x>>3,k.y>>3)
+	if not margins.has(chunk):margins[chunk]=[]
+	margins[chunk].append([lip,out,width])
+	# Roots can reach into a neighbouring metre, across the batch edge.
+	for x in range(k.x-1,k.x+2):
+		for z in range(k.y-1,k.y+2):
+			var cell_key:=Vector2i(x,z)
+			if not margin_cells.has(cell_key):margin_cells[cell_key]={}
+			margin_cells[cell_key][chunk]=true
+
+func plant_banks():
+	for x in 20:
+		for z in [-27.,-11.]:
+			if z==-11. and absf(x-7.5)<1.7:continue
+			add_margin(Vector3(22.5+x,1.5 if z< -19 else 0.,z),Vector3.FORWARD if z< -19 else Vector3.BACK,1.)
+	for chunk in margins:refresh_margin(chunk)
+
+func refresh_margin(chunk:Vector2i):
+	if foliage.has(chunk):
+		var old=foliage[chunk]
+		remove_child(old)
+		old.queue_free()
+		foliage.erase(chunk)
+	var batch:=SurfaceTool.new()
+	batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+	meadow.begin(batch)
+	for patch in margins[chunk]:meadow.patch(self,patch[0],patch[1],patch[2],false)
+	if meadow.faces>0:
+		var node:=MeshInstance3D.new()
+		batch.index()
+		node.mesh=batch.commit()
+		node.material_override=surface
+		add_child(node)
+		foliage[chunk]=node
+	meadow.st=null
+
+var fieldstone:=preload("res://terrain/fieldstone.gd").new()
+
+func cliff(p:Vector3,rise:float):
+	var corners:=[Vector3.ZERO,Vector3.RIGHT,Vector3.RIGHT+Vector3.BACK,Vector3.BACK]
+	for i in 4:
+		var start:Vector3=p+corners[i]
+		var end:Vector3=p+corners[(i+1)%4]
+		var neighbor:Vector2i=cell(p)+DIR[i]
+		if not (hem & (1<<i)):
+			# A raised approach has no turf hem beneath the connector.
+			# Continue its stone plinth only up to the lower landing.
+			var low:=base(neighbor)
+			var high:=p.y+rise
+			if spans.has(neighbor):low+=RISE
+			if low<high:
+				fieldstone.build(st,self,start,end,low,high)
+			quad(start,end,end+Vector3.UP*rise,start+Vector3.UP*rise,9)
+			continue
+		fieldstone.build(st,self,start,end,base(neighbor),p.y+rise)
+		meadow.begin(st)
+		meadow.patch(self,(start+end)*.5+Vector3.UP*rise,(end-start).cross(Vector3.DOWN),1.,true)
+		meadow.st=null
+		for j in 8:
+			var a:=rounded(start.lerp(end,j/8.))
+			var b:=rounded(start.lerp(end,(j+1)/8.))
+			var out:=(end-start).cross(Vector3.DOWN)
+			var normal_a:=lip_direction(a,out)
+			var normal_b:=lip_direction(b,out)
+			var va:=a+Vector3.UP*(rise-.028)
+			var vb:=b+Vector3.UP*(rise-.028)
+			var last_a:=a
+			var last_b:=b
+			for layer in [Vector2(.233,-.012),Vector2(.164,.066),Vector2(.094,.098),Vector2(.035,.069),Vector2.ZERO]:
+				var next_a:Vector3=va-Vector3.UP*layer.x+normal_a*layer.y
+				var next_b:Vector3=vb-Vector3.UP*layer.x+normal_b*layer.y
+				quad(last_a,last_b,next_b,next_a,9)
+				last_a=next_a
+				last_b=next_b
+
+func triangle(p:Vector3,i:int,finish:int):
+	var corners:=[Vector3.ZERO,Vector3.RIGHT,Vector3.RIGHT+Vector3.BACK,Vector3.BACK]
+	if hem>0:
+		cap_face(p+Vector3(.25,0,.25),p+corners[i]*.5,p+corners[(i+1)%4]*.5,finish,2)
+		return
+	for point in [p+Vector3(.25,0,.25),p+corners[i]*.5,p+corners[(i+1)%4]*.5]:
+		st.set_normal(Vector3.UP)
+		fabric_uv(point,finish)
+		st.add_vertex(point)
+	count+=1
+
+func top(p:Vector3,dx:Vector3,dz:Vector3,finish:int):
+	quad(p,p+dz,p+dz+dx,p+dx,finish)
+
+func sides(p:Vector3,dx:Vector3,dz:Vector3,lo:float,hi:float,finish:=7):
+	var a:=p+Vector3.UP*lo
+	var b:=p+dz+Vector3.UP*hi
+	quad(p,p+dx,a+dx,a,finish)
+	quad(p+dz,b,b+dx,p+dz+dx,finish)
+	quad(p,a,b,p+dz,finish)
+	quad(p+dx,p+dx+dz,b+dx,a+dx,finish)
+
+func collider(shape:Shape3D,at:Vector3):
+	var node:=CollisionShape3D.new()
+	node.shape=shape
+	node.position=at
+	body.add_child(node)
+
+# Close the joint between a smooth inclined foundation and individual
+# treads. The grass return uses a smaller, rounded profile.
+func slope_trim(start:Vector3,out:Vector3,run:Vector3,stairs:bool):
+	var profile:=[Vector2(-.016,-.19),Vector2(.063,-.19),Vector2(.086,-.168),Vector2(.086,-.038),Vector2(.061,-.023),Vector2(-.016,-.023)] if stairs else [Vector2(-.012,-.151),Vector2(.072,-.14),Vector2(.096,-.09),Vector2(.083,-.045),Vector2(.052,-.004),Vector2(0.,.018)]
+	var finish:=15 if stairs else 16
+	for i in 12:
+		var a:=start+run*i/12.
+		var b:=start+run*(i+1)/12.
+		for j in profile.size()-1:
+			var u:Vector3=out*profile[j].x+Vector3.UP*profile[j].y
+			var v:Vector3=out*profile[j+1].x+Vector3.UP*profile[j+1].y
+			if run.cross(Vector3.UP).dot(out)>0.:
+				quad(a+u,a+v,b+v,b+u,finish)
+			else:
+				quad(a+u,b+u,b+v,a+v,finish)
+
+func slope(p:Vector3,dx:Vector3,dz:Vector3,stairs:bool,authored:=false):
+	# Use a closed prism, including a short skirt below the lower lawn.
+	var shape:=ConvexPolygonShape3D.new()
+	var up:=Vector3.UP*RISE
+	var bottom:=p-Vector3.UP*.12
+	shape.points=PackedVector3Array([bottom,bottom+dx,bottom+dz,bottom+dx+dz,p,p+dx,p+dz+up,p+dx+dz+up])
+	collider(shape,Vector3.ZERO)
+	sides(bottom,dx,dz,.12,RISE+.12,9)
+	fieldstone.support(st,p,dz,-dx.normalized(),stairs)
+	fieldstone.support(st,p+dx,dz,dx.normalized(),stairs)
+	if not authored:
+		slope_trim(p,-dx.normalized(),dz+up,stairs)
+		slope_trim(p+dx,dx.normalized(),dz+up,stairs)
+	if authored:
+		if stairs:top(p-Vector3.UP*.09,dx,dz+up,7)
+		return
+	if not stairs:
+		meadow.begin(st)
+		meadow.ramp(p,dx,dz+up)
+		meadow.st=null
+		hem=16
+		hem_origin=p
+		ramp_axis=dx.normalized()
+		for i in 12:top(p+(dz+up)*i/12.+Vector3.UP*.018,dx,(dz+up)/12.,1)
+		hem=0
+	else:
+		for i in 10:
+			var start:=p+dz*i/10.+up*(i+.5)/10.
+			top(start,dx,dz*.1,5)
+			quad(start,start+dx,start+dx-up*.1,start-up*.1,8)
+			for side in [Vector3.ZERO,dx]:
+				var at:Vector3=start+side
+				quad(at,at+dz*.1,at+dz*.1-up*.13,at-up*.13,8)
+			for side in [0.,.94]:
+				var lip:Vector3=start+dx*side+Vector3.UP*.038
+				top(lip,dx*.06,dz*.1,8)
+				quad(lip,lip+dx*.06,lip+dx*.06-Vector3.UP*.05,lip-Vector3.UP*.05,8)
+
+func begin_chunk():
+	body=StaticBody3D.new()
+	body.collision_layer=1|MASK
+	add_child(body)
+	st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	count=0
+
+func finish_chunk():
+	if count>0:
+		var mesh:=MeshInstance3D.new()
+		st.index()
+		mesh.mesh=st.commit()
+		mesh.material_override=surface
+		body.add_child(mesh)
+	st=null
+	fieldstone.mesh=null
+
+func authored_slopes():
+	begin_chunk()
+	for x in [-5.,5.]:
+		slope(river.garden.ORIGIN+Vector3(x+1.5,0,4),Vector3.LEFT*3.,Vector3.FORWARD*4.,x<0,true)
+	finish_chunk()
+
+func rebuild(chunk:Vector2i):
+	if chunks.has(chunk):
+		var old=chunks[chunk]
+		remove_child(old)
+		old.queue_free()
+		chunks.erase(chunk)
+	begin_chunk()
+	for z in 8:
+		for x in 8:
+			hem=0
+			var k:=chunk*8+Vector2i(x,z)
+			var ground:=native(k)
+			var rise:=float(levels.get(k,0))*RISE
+			var p:=Vector3(k.x,ground,k.y)
+			if rise>0.:
+				var box:=BoxShape3D.new()
+				box.size=Vector3(1.,rise,1.)
+				collider(box,p+Vector3(.5,rise*.5,.5))
+			if links.has(k):
+				var turn:int=links[k]%4
+				var dir:Vector2i=DIR[turn]
+				var right:Vector2i=DIR[(turn+1)%4]
+				var f:=Vector3(dir.x,0,dir.y)
+				var r:=Vector3(right.x,0,right.y)
+				slope(p+Vector3(.5,rise,.5)-(f+r)*.5,r*2.,f*3.,links[k]>=4)
+			if spans.has(k) and rise==0.:continue
+			hem_origin=p
+			if rise>0. and not spans.has(k):
+				for side in 4:
+					var neighbor:Vector2i=k+DIR[side]
+					if base(neighbor)<ground+rise and not spans.has(neighbor):
+						hem|=1<<side
+			if rise>0.:cliff(p,rise)
+			for j in 2:
+				for i in 2:
+					var key:=k*2+Vector2i(i,j)
+					var at:=p+Vector3(i*.5,rise,j*.5)
+					var finish:=int(finishes.get(key,0))
+					var garden_cell:bool=river.garden.inside(at+Vector3(.25,0,.25))
+					if rise==0. and finish==0:continue
+					var offset:=.009 if rise>0. or garden_cell else .058
+					var top_at:=at+Vector3.UP*offset
+					if (finish==1 or (finish==0 and rise>0. and not garden_cell)) and not anchors.has(k):
+						meadow.begin(st)
+						meadow.pile(top_at)
+						meadow.st=null
+					if finish>=MIX or hem>0:
+						for face in 4:
+							var value:=sector(finish,face) if finish>=MIX else finish
+							if value==0 and rise==0.:continue
+							triangle(top_at,face,value if value!=0 or garden_cell else 1)
+					else:
+						top(top_at,Vector3.RIGHT*.5,Vector3.BACK*.5,finish if finish>0 or garden_cell else 1)
+	finish_chunk()
+	hem=0
+	if count>0:chunks[chunk]=body
+	else:
+		remove_child(body)
+		body.queue_free()

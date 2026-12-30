@@ -1,0 +1,19 @@
+# Island world editor
+
+Press Ctrl to open or close the editor. Hide leaves clears the view in all three tabs. Use Z to undo a stroke and Save island to keep the layout. Version 3 snapshots load alongside older v1 and v2 saves. Keep a backup before using older builds with new saves.
+
+## Tiles
+
+Select a finish and brush size. Square paints half-metre cells on flat dry ground, including Shell Cove and the garden terrace. Diagonal snaps a drag to a straight 45° strip. Drag in either diagonal direction and release to keep it. Use successive strokes for bends or intersections. Restore reveals the underlying surface. Stairs, ramps, water and bridges are excluded.
+
+## Terrain
+
+Raise or Lower in 1.5 m increments on a metre grid. Add up to three tiers above the original surface. Lower stops at that surface. Flatten copies the starting square's level. Choose a 1, 2 or 3 square brush. The original terrace and fixed crossings are protected.
+
+For Stairs or Ramp, start at the low end of a clear 2 × 3 m footprint. Rotate with Q/E or the arrow buttons until the gold edge points uphill. Leave a flat approach and two matching landing cells one tier higher. Move props and characters clear. Remove deletes placed connectors. Leave routes open for villagers as the tools do not guarantee connectivity.
+
+## Objects
+
+Use the Objects tab to place or edit props. Check paths after moving large objects.
+
+[Visual review](references/reviews/world-editor.html)

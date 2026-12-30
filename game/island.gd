@@ -194,7 +194,7 @@ func allowed(p: Vector3,key: String,yaw: float,spec := {}, ignore: PhysicsBody3D
 	var door := p+Basis(Vector3.UP,yaw)*Vector3(0,0,3.31)
 	var house: bool=spec.get("tree_form","")=="Cottage"
 	if house and not original and not $River.fits(door,Vector2(.5,.5),yaw):return false
-	if house and not is_equal_approx($River.garden.height(door),p.y):return false
+	if house and not is_equal_approx($River.works.height(door),p.y):return false
 	if not house and is_instance_valid(cottage) and not original:
 		var diff := Basis(Vector3.UP,-yaw)*(door_position()-p)
 		if absf(diff.x)<size.x*.5+.43 and absf(diff.z)<size.z*.5+.43:return false
@@ -390,15 +390,20 @@ func remove_prop(prop: PhysicsBody3D, record := true) -> bool:
 	return true
 
 func undo() -> void:
-	if not $Builder.stroke.is_empty():
+	if not $Builder.stroke.is_empty() or $Builder.land_start!=null:
 		$Builder.finish_stroke(true)
 		$Builder.cancel_edit()
 		return
 	$Builder.cancel_edit()
 	while not history.is_empty():
 		var cmd := history.back() as Dictionary
+		if cmd.op=="land":
+			if not $Builder.undo_land(cmd):return
+			history.pop_back()
+			return
 		if cmd.op=="paint":
-			for id in cmd.before:$River.garden.set_tile(id,cmd.before[id])
+			for id in cmd.before:$River.works.paint(id,cmd.before[id])
+			$River.works.flush(false)
 			history.pop_back()
 			return
 		if cmd.op=="delete":
@@ -413,7 +418,7 @@ func undo() -> void:
 			if cmd.kind=="campfire" and restored.get_meta("effect").lit!=cmd.lit:
 				restored.get_meta("effect").toggle()
 			for previous in history:
-				if previous.token==cmd.token:
+				if previous.get("token",-1)==cmd.token:
 					previous.object=restored
 					previous.token=restored.get_instance_id()
 		elif not is_instance_valid(cmd.object) or cmd.object.is_queued_for_deletion():

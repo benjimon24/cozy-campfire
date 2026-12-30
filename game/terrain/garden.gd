@@ -112,9 +112,6 @@ func _ready():
 	for x in [-5.,5.]:
 		var length:=Vector2(4.,RISE).length()
 		var mid:=Vector3(x,RISE*.5,2)
-		var down:=Vector3.DOWN.rotated(Vector3.RIGHT,angle)
-		var wedge=solid(mid+down*.11,Vector3(3,.22,length))
-		wedge.rotation.x=angle
 		if x>0:lawn(mid,Vector2(3,length),angle)
 		for s in [-1,1]:
 			var edge=solid(mid+Vector3(1.48*s,.12,0),Vector3(.18,1.6,length))

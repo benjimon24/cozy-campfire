@@ -75,9 +75,16 @@ func refine_banks():
 			if idx==null:continue
 			var st=SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var rim:=preload("res://terrain/bank_roll.gd").new()
+			var rounded:=rim.prepare(v)
 			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2.ZERO)
 			for j in range(0,idx.size(),3):
+				if rounded and minf(v[idx[j]].y,minf(v[idx[j+1]].y,v[idx[j+2]].y))<rim.high-.01:continue
 				split_grass(st,v[idx[j]],v[idx[j+1]],v[idx[j+2]])
+			if rounded:
+				rim.emit(st)
+				works.register_rim(rim.inner,$Landscape.transform*node.transform)
 			st.index()
 			st.set_material(mat)
 			var fresh=ArrayMesh.new()
@@ -105,16 +112,20 @@ func split_grass(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3):
 	split_grass(st,mid,b,c)
 
 var beach_models={}
+var works:=preload("res://terrain/earthworks.gd").new()
 var garden := preload("res://terrain/garden.gd").new()
 
 func ground(p:Vector3)->Vector3:
-	p.y=garden.height(p)
+	p.y=works.height(p)
 	return p
 
 func _ready() -> void:
 	add_child(garden)
+	add_child(works)
+	works.authored_slopes()
 	$Landscape/Upland.position.x-=4.
 	refine_banks()
+	works.plant_banks()
 	paint_landscape()
 	var sand=ShaderMaterial.new()
 	sand.shader=preload("res://models/sand.gdshader")
@@ -226,6 +237,9 @@ func barrier(pos: Vector3, size: Vector3, angle := 0.0) -> void:
 	add_child(body)
 
 func fits(pos: Vector3, extent := Vector2(1,.45), yaw := 0.) -> bool:
+	return bank_fits(pos,extent,yaw) and works.support(pos,extent,yaw)
+
+func bank_fits(pos:Vector3,extent:Vector2,yaw:=0.)->bool:
 	if garden.inside(pos):return garden.fits(pos,extent,yaw)
 	for bank in banks:
 		var valid := true
@@ -287,9 +301,10 @@ func paint_object(root: Node) -> void:
 
 
 func walkable(pos: Vector3, extent: Vector2) -> bool:
+	if not works.support(pos,extent,0.,true):return false
 	if pos.z< -7. and garden.walk(pos,maxf(extent.x,extent.y)):return true
 	if garden.inside(pos):return false
 	if absf(pos.z)+extent.y < .89 and pos.x>=36. and pos.x<=44.4:return true
 	if absf(pos.z)+extent.y < .89 and pos.x>=19.15 and pos.x<=26.:
 		return true
-	return fits(pos,extent)
+	return bank_fits(pos,extent)

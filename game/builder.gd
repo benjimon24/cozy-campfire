@@ -27,10 +27,253 @@ var ground_menu:=OptionButton.new()
 var stroke:Dictionary={}
 var last_brush:=Vector3.INF
 
+var page:=0
+var tool:=0
+var turn_index:=0
+var brush:=1
+var tile_index:=3
+var land_start:Variant=null
+var visited:Dictionary={}
+var gauge:=0.
+var tabs:Array[Button]=[]
+var pages:Array[Control]=[]
+var tool_buttons:Array[Button]=[]
+var swatches:Array[Button]=[]
+var sizes:Array[Button]=[]
+var directions:HBoxContainer
+var explanation:Label
+var size_row:HBoxContainer
+var arrow:Label
+var diagonal_mode:=false
+var path_modes:Array[Button]=[]
+var diagonal_start:=Vector3.INF
+var last_tip:=Vector2i.MAX
+var high_end:=MeshInstance3D.new()
+
+func path_mode(diagonal:bool):
+	diagonal_mode=diagonal
+	for i in path_modes.size():path_modes[i].button_pressed=i==int(diagonal)
+	explanation.text="Drag to lay a straight 45° path. Release to keep it." if diagonal else "Paint half-metre tiles on flat ground. Restore reveals the original surface."
+
+func draw_path(at:Vector3):
+	var works=world.get_node("River").works
+	if diagonal_start==Vector3.INF:diagonal_start=at
+	var tip:Vector2i=works.cell(at*2.)
+	if last_tip==tip:return
+	last_tip=tip
+	for id in stroke:works.paint(id,stroke[id])
+	stroke.clear()
+	var masks:Dictionary=works.diagonal(diagonal_start,at,brush)
+	for id in masks:
+		var before:int=works.tile(id)
+		var after:int=works.combine(before,masks[id],tile_index)
+		if before!=after:
+			stroke[id]=before
+			works.paint(id,after)
+	works.flush(false)
+
+var object_panel:VBoxContainer
+var menu_root:VBoxContainer
+const TOOLS=["Raise","Lower","Flatten","Stairs","Ramp","Remove"]
+const HELP=["Lift each square one tier.","Lower each square to its original level.","Drag from a square to copy its height.","Fit timber steps against a one-tier ledge.","Fit a grass slope against a one-tier ledge.","Click placed stairs or a ramp to remove it."]
+
+func section()->VBoxContainer:
+	var box_node:=VBoxContainer.new()
+	box_node.add_theme_constant_override("separation",9)
+	menu_root.add_child(box_node)
+	pages.append(box_node)
+	return box_node
+
+func choice(parent:Control,title:String,action:Callable)->Button:
+	var b:=button(parent,title,action)
+	b.toggle_mode=true
+	b.custom_minimum_size.y=44
+	b.add_theme_stylebox_override("pressed",box("496543",10))
+	b.add_theme_stylebox_override("hover_pressed",box("58794d",10))
+	b.add_theme_color_override("font_pressed_color",Color.WHITE)
+	b.add_theme_color_override("font_hover_pressed_color",Color.WHITE)
+	return b
+
+func controls():
+	column=section()
+	var terrain_grid:=GridContainer.new()
+	terrain_grid.columns=2
+	terrain_grid.add_theme_constant_override("h_separation",8)
+	terrain_grid.add_theme_constant_override("v_separation",8)
+	column.add_child(terrain_grid)
+	for i in TOOLS.size():
+		tool_buttons.append(choice(terrain_grid,TOOLS[i],set_tool.bind(i)))
+	directions=row()
+	button(directions,"Q   Left",turn.bind(-1))
+	arrow=label(directions,"North",16)
+	arrow.custom_minimum_size.x=90
+	arrow.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	button(directions,"Right   E",turn.bind(1))
+	column=section()
+	var path_bar:=row()
+	path_modes.append(choice(path_bar,"Square",path_mode.bind(false)))
+	path_modes.append(choice(path_bar,"Diagonal",path_mode.bind(true)))
+	var palette:=GridContainer.new()
+	palette.columns=2
+	palette.add_theme_constant_override("h_separation",8)
+	palette.add_theme_constant_override("v_separation",8)
+	column.add_child(palette)
+	var colors=["eee4cc","92b753","bd8853","cfab8a","b85b3d","996333","f2d689"]
+	for i in colors.size():
+		var b:=choice(palette,"Restore" if i==0 else world.get_node("River").garden.FINISH[i],set_tile.bind(i))
+		var sample:=Image.create(22,22,false,Image.FORMAT_RGB8)
+		sample.fill(Color(colors[i]))
+		b.icon=ImageTexture.create_from_image(sample)
+		swatches.append(b)
+	column=menu_root
+	size_row=row()
+	label(size_row,"Brush size",15)
+	for i in [1,2,3]:
+		sizes.append(choice(size_row,str(i),set_brush.bind(i)))
+	explanation=label(column,"",15)
+	explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	explanation.custom_minimum_size=Vector2(335,52)
+	set_page(0)
+
+func set_brush(value:int):
+	brush=value
+	for i in sizes.size():sizes[i].button_pressed=brush==i+1
+
+func set_tile(index:int):
+	tile_index=index
+	ground_menu.select(index+1)
+	for i in swatches.size():swatches[i].button_pressed=i==index
+
+func set_tool(index:int):
+	tool=index
+	for i in tool_buttons.size():tool_buttons[i].button_pressed=i==index
+	directions.visible=index in [3,4]
+	size_row.visible=page==2 or (page==1 and index<3)
+	explanation.text=HELP[index]
+	if directions.visible:explanation.text+=" Start low. Gold edge points uphill. Needs 2 × 3 m."
+
+func set_page(index:int):
+	finish_stroke(true)
+	cancel_edit()
+	page=index
+	entry.release_focus()
+	for i in pages.size():
+		pages[i].visible=index==i
+		tabs[i].button_pressed=index==i
+	edit_button.visible=index==0
+	explanation.visible=index!=0
+	ground_menu.select(0)
+	set_brush(brush)
+	set_tool(tool)
+	if index==2:
+		set_tile(tile_index)
+		path_mode(diagonal_mode)
+	high_end.hide()
+	if index==0 and ghost:select(key,spec)
+	if index!=0 and ghost:ghost.hide()
+	panel.reset_size()
+
+func undo_land(cmd:Dictionary)->bool:
+	var works=world.get_node("River").works
+	for k in cmd.cells:
+		if not works.clear(k):
+			notice(works.reason)
+			return false
+	works.restore(cmd.before)
+	return true
+
+func earth(k:Vector2i,preview:bool)->bool:
+	var works=world.get_node("River").works
+	if tool==5:
+		if not works.spans.has(k):
+			works.reason="Choose a placed ramp or stairs"
+			return false
+		var a:Vector2i=works.spans[k]
+		var turn_id:int=works.links[a]%4
+		if not works.remove_link(k,preview):return false
+		if not preview:
+			for v in works.footprint(a,turn_id):visited[v]=true
+		return true
+	if tool>=3:
+		if not works.connect_hill(k,turn_index,tool==3,preview):return false
+		if not preview:
+			for v in works.footprint(k,turn_index):visited[v]=true
+		return true
+	var next:=int(works.levels.get(k,0))+(1 if tool==0 else -1)
+	if tool==2:next=roundi((gauge-works.native(k))/works.RISE)
+	if not works.change(k,next,preview):return false
+	if not preview:visited[k]=true
+	return true
+
+func terrain_input(mouse:Vector2,over:bool):
+	var works=world.get_node("River").works
+	var at:=ground(mouse)
+	var k:Vector2i=works.cell(at)
+	var is_link:=tool in [3,4]
+	var active:=holding or pending or released
+	if land_start!=null and tool<3:
+		var plane_hit=Plane(Vector3.UP,gauge).intersects_ray(camera.project_ray_origin(mouse),camera.project_ray_normal(mouse))
+		if plane_hit!=null:
+			at=plane_hit
+			k=works.cell(at)
+	if land_start==null:gauge=works.base(k)
+	var ok:=not over and earth(k,true)
+	var point:Vector3=works.center(k)
+	var n:=brush if tool<3 else 1
+	var extent:=Vector2.ONE*n
+	var offset:=Vector3(.5,0,.5) if n==2 else Vector3.ZERO
+	high_end.visible=is_link and not over
+	if is_link:
+		var f:Vector2i=works.DIR[turn_index]
+		var right:Vector2i=works.DIR[(turn_index+1)%4]
+		offset=Vector3(f.x+.5*right.x,0,f.y+.5*right.y)
+		extent=Vector2(2,3) if turn_index%2==0 else Vector2(3,2)
+		high_end.position=point+offset+Vector3(f.x*1.29,works.height(point)+.14,f.y*1.29)
+		high_end.rotation.y=-turn_index*PI*.5
+	point.y=works.height(point)
+	grid.visible=not over
+	grid.position=point+Vector3.UP*.075
+	if grid.mesh.size.x!=10.:grid.mesh.size=Vector2.ONE*10.
+	outline.visible=not over
+	outline.position=point+offset+Vector3.UP*.08
+	outline.rotation.y=0.
+	if outline.mesh.size!=extent:outline.mesh.size=extent
+	outline.material_override.set_shader_parameter("extent",extent)
+	outline.material_override.set_shader_parameter("valid",ok)
+	if not over and active and (tool<3 or land_start==null):
+		if land_start==null:land_start=works.copy_state()
+		var steps:=1 if last_brush==Vector3.INF else maxi(1,ceili(last_brush.distance_to(at)*2.))
+		for j in steps:
+			var start:Vector2i=k if steps==1 else works.cell(last_brush.lerp(at,float(j+1)/steps))
+			for z in n:
+				for x in n:
+					var key:=start+Vector2i(x,z)-Vector2i.ONE*int(n==3)
+					if not visited.has(key):earth(key,false)
+		last_brush=at
+		works.flush()
+	if over:last_brush=Vector3.INF
+	status.text=TOOLS[tool]+"  ·  "+str(point.y).pad_decimals(1)+" m" if ok or over or visited.has(k) else works.reason
+	if released:finish_stroke()
+	if Time.get_ticks_msec()<message_until:status.text=message
+	pending=false
+	released=false
+
 func finish_stroke(cancel:=false):
+	diagonal_start=Vector3.INF
+	last_tip=Vector2i.MAX
+	var works=world.get_node("River").works
+	if land_start!=null:
+		if not visited.is_empty():
+			if cancel:works.restore(land_start)
+			else:
+				world.history.append({"op":"land","before":land_start,"cells":visited.keys()})
+				if world.history.size()>128:world.history.pop_front()
+		visited.clear()
+		land_start=null
 	if not stroke.is_empty():
 		if cancel:
-			for id in stroke:world.get_node("River").garden.set_tile(id,stroke[id])
+			for id in stroke:works.paint(id,stroke[id])
+			works.flush(false)
 		else:
 			world.history.append({"op":"paint","before":stroke.duplicate()})
 			if world.history.size()>128:world.history.pop_front()
@@ -38,29 +281,26 @@ func finish_stroke(cancel:=false):
 	last_brush=Vector3.INF
 
 func paint_at(p:Vector3):
-	var patch=world.get_node("River").garden
+	if diagonal_mode:
+		draw_path(p)
+		return
+	var patch=world.get_node("River").works
 	var index:=ground_menu.selected-1
 	var n:=1 if last_brush==Vector3.INF else maxi(1,ceili(last_brush.distance_to(p)*5.))
 	for j in n:
 		var at:=p if n==1 else last_brush.lerp(p,float(j+1)/n)
-		var id:String=patch.cell(at)
-		if id=="" or patch.tiles.get(id,0)==index:continue
-		if not stroke.has(id):stroke[id]=patch.tiles.get(id,0)
-		patch.set_tile(id,index)
+		for z in brush:
+			for x in brush:
+				var id:String=patch.ink(at+Vector3(x,0,z)*.5-Vector3(.5,0,.5)*int(brush==3))
+				if id=="" or patch.tile(id)==index:continue
+				if not stroke.has(id):stroke[id]=patch.tile(id)
+				patch.paint(id,index)
+	patch.flush(false)
 	last_brush=p
 
 func ground_tool(index:int):
-	ground_menu.select(index)
-	finish_stroke(true)
-	cancel_edit()
-	if index==0:
-		select(key,spec)
-		return
-	ghost.visible=false
-	outline.mesh.size=Vector2(.5,.5)
-	outline.material_override.set_shader_parameter("extent",outline.mesh.size)
-	edit_button.button_pressed=false
-	for tile in tiles.values():tile.button_pressed=false
+	if index>0:tile_index=index-1
+	set_page(2 if index>0 else 0)
 
 var step_button := Button.new()
 var pointer_override := Vector2.INF
@@ -119,7 +359,7 @@ func cancel_edit() -> void:
 	if rotation_text:update_angle()
 
 func edit_mode() -> void:
-	if ground_menu.selected>0:ground_tool(0)
+	if page!=0:ground_tool(0)
 	cancel_edit()
 	edit_only=true
 	edit_button.button_pressed=true
@@ -150,6 +390,8 @@ func ground(at: Vector2) -> Vector3:
 	var ray := camera.project_ray_normal(at)
 	var origin:=camera.project_ray_origin(at)
 	var patch=world.get_node("River").garden
+	var built=world.get_node("River").works.pick(origin,ray)
+	if built!=null:return built
 	var upper=Plane(Vector3.UP,patch.RISE).intersects_ray(origin,ray)
 	if upper!=null and patch.inside(upper) and upper.z<=patch.ORIGIN.z:return upper
 	var incline=Plane(Vector3(0,1,.375).normalized(),patch.ORIGIN+Vector3.UP*patch.RISE).intersects_ray(origin,ray)
@@ -273,11 +515,17 @@ func setup(island) -> void:
 	panel.add_child(column)
 	column.add_theme_constant_override("separation",9)
 	var header := row()
-	var title := label(header,"Magical Notebook",23)
+	var title := label(header,"World editor",23)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var close := button(header,"Close",toggle)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_END
 	close.custom_minimum_size.x = 63
+	menu_root=column
+	var tab_row:=row()
+	for title_text in ["Objects","Terrain","Tiles"]:
+		tabs.append(choice(tab_row,title_text,set_page.bind(tabs.size())))
+	object_panel=section()
+	column=object_panel
 	var search := row()
 	entry.placeholder_text = "Try giant pink ball"
 	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -322,21 +570,21 @@ func setup(island) -> void:
 	snap_button.toggle_mode = true
 	snap_button.button_pressed = true
 	button(snapping,"0.5 m",cycle_step,step_button)
-	button(snapping,"Hide leaves",toggle_crowns,leaves_button)
+
 	ground_menu.add_item("Props")
 	for finish in world.get_node("River").garden.FINISH:ground_menu.add_item("Ground  ·  "+finish)
 	ground_menu.focus_mode=Control.FOCUS_NONE
-	ground_menu.item_selected.connect(ground_tool)
-	var surface_row:=row()
-	ground_menu.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	surface_row.add_child(ground_menu)
-	button(surface_row,"Terrace",func():center=Vector3(29.,1.,-18.);zoom_goal=19.)
+	add_child(ground_menu)
+	ground_menu.hide()
+	controls()
 	var footer := row()
 	button(footer,"Undo   Z",world.undo)
 	button(footer,"Center",recenter)
+	button(footer,"Terrace",func():center=Vector3(29.,1.,-18.);zoom_goal=19.)
 	button(footer,"Edit props",edit_mode,edit_button)
 	edit_button.toggle_mode=true
 	var files := row()
+	button(files,"Hide leaves",toggle_crowns,leaves_button)
 	button(files,"Save island",save_island)
 	button(files,"Load latest",load_island)
 	column.add_child(actions)
@@ -349,6 +597,16 @@ func setup(island) -> void:
 	status.add_theme_constant_override("outline_size",6)
 	status.add_theme_color_override("font_outline_color",Color("31271e"))
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stripe:=BoxMesh.new()
+	stripe.size=Vector3(1.87,.058,.18)
+	var band:=StandardMaterial3D.new()
+	band.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	band.albedo_color=Color("ffd069")
+	stripe.material=band
+	high_end.mesh=stripe
+	high_end.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(high_end)
+	high_end.hide()
 	for plane in [grid,outline]:
 		plane.mesh = PlaneMesh.new()
 		plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -484,6 +742,7 @@ func recenter() -> void:
 
 func toggle() -> void:
 	finish_stroke(true)
+	high_end.hide()
 	opened = !opened
 	visible = opened
 	cancel_edit()
@@ -497,6 +756,7 @@ func toggle() -> void:
 			for id in tiles:
 				thumbnail(id,tiles[id])
 		recenter()
+		set_page(0)
 		select(key,spec)
 	else:
 		entry.release_focus()
@@ -508,11 +768,11 @@ func toggle() -> void:
 var snapshots=preload("res://town_save.gd").new()
 
 func save_island():
-	if world.entering or dragging or not stroke.is_empty():return
+	if world.entering or dragging or not stroke.is_empty() or land_start!=null:return
 	notice("Island and cottage saved" if snapshots.save(world)!="" else "Could not save island")
 
 func load_island():
-	if world.entering or dragging or not stroke.is_empty():return
+	if world.entering or dragging or not stroke.is_empty() or land_start!=null:return
 	for file in snapshots.files():
 		if "_backup" in file:continue
 		if snapshots.restore(world,file):
@@ -523,7 +783,10 @@ func load_island():
 	notice("Save an island first")
 
 func turn(amount: int) -> void:
-	if ground_menu.selected>0:return
+	if page==1 and tool in [3,4]:
+		turn_index=posmod(turn_index+amount,4)
+		arrow.text=["North","East","South","West"][turn_index]
+	if page!=0:return
 	yaw = fposmod(yaw-amount*PI/(2. if selected and selected==world.cottage else 4.),TAU)
 	update_angle()
 	if selected:pending_turn=true
@@ -556,7 +819,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_G: flip_grid()
 			KEY_DELETE: delete_selected()
 			KEY_ESCAPE:
-				if ground_menu.selected>0:ground_tool(0)
+				if page!=0:ground_tool(0)
 				elif selected:cancel_edit()
 				else:toggle()
 	if event is InputEventMouseButton and event.pressed:
@@ -567,7 +830,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				holding=true
 				released=false
 			MOUSE_BUTTON_RIGHT:
-				if ground_menu.selected>0:ground_tool(0)
+				if page!=0:ground_tool(0)
 				elif selected:cancel_edit()
 				else:toggle()
 			MOUSE_BUTTON_WHEEL_UP:zoom_goal=maxf(7.,zoom_goal-1.)
@@ -580,7 +843,7 @@ func _process(delta: float) -> void:
 	if not opened:
 		return
 	var size := get_viewport().get_visible_rect().size
-	panel.scale = Vector2.ONE*minf(1.,(size.y-36.)/maxf(640.,panel.size.y))
+	panel.scale = Vector2.ONE*minf(1.,(size.y-36.)/maxf(440.,panel.size.y))
 	var dir := Vector2.ZERO if typing() else Input.get_vector("west","east","north","south")
 	center += Vector3(dir.x,0,dir.y)*delta*distance*.7
 	center.x = clampf(center.x,-13.,80.)
@@ -600,16 +863,22 @@ func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(selected) and actions.visible:cancel_edit()
 	var drop := false
 	var over := not get_viewport().get_visible_rect().has_point(mouse) or panel.get_global_rect().has_point(mouse)
-	if ground_menu.selected>0:
-		var patch=world.get_node("River").garden
+	if page==1:
+		terrain_input(mouse,over)
+		return
+	if page==2:
+		var patch=world.get_node("River").works
 		var point:=ground(mouse)
-		var ok:bool=not over and patch.cell(point)!=""
+		var ok:bool=not over and patch.ink(point)!=""
 		var cell:=Vector3(floorf(point.x*2.)*.5+.25,point.y,floorf(point.z*2.)*.5+.25)
 		if grid.mesh.size.x!=5.:grid.mesh.size=Vector2.ONE*5.
-		grid.position=cell+Vector3.UP*.045
+		grid.position=cell+Vector3.UP*.075
 		grid.visible=ok and snap
 		outline.visible=ok
-		outline.position=cell+Vector3.UP*.062
+		outline.position=cell+Vector3.UP*.095+Vector3(.25,0,.25)*int(brush==2)
+		var extent:=Vector2.ONE*brush*.5
+		if outline.mesh.size!=extent:outline.mesh.size=extent
+		outline.material_override.set_shader_parameter("extent",extent)
 		outline.rotation.y=0.
 		outline.material_override.set_shader_parameter("valid",ok)
 		if ok and (holding or released or pending):paint_at(point)
@@ -617,7 +886,7 @@ func _physics_process(_delta: float) -> void:
 		if released:finish_stroke()
 		pending=false
 		released=false
-		status.text=ground_menu.text if ok else "Paint on a flat terrace lawn"
+		status.text=("Diagonal  ·  " if diagonal_mode else "")+ground_menu.text if ok else "Choose flat land"
 		return
 	if pending:
 		pending=false

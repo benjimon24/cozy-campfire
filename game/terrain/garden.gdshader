@@ -12,6 +12,7 @@ float noise(vec2 v){
  vec2 i=floor(v), f=smoothstep(vec2(0.),vec2(1.),fract(v));
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
+#include "res://terrain/stitch.gdshaderinc"
 void vertex(){
  p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  VERTEX=roll_ground(VERTEX,MODEL_MATRIX);
@@ -22,19 +23,85 @@ void fragment(){
  float grain=noise(q*85.)-.5;
  float patch=noise(q*3.)-.5;
  vec3 c=tint;
+ bool turf=false;
  float snow=season_mix.w;
- if(mode==0){
+ if(mode==0 || mode==3){
   float ink=texture(paint,(v+vec2(10,8))/vec2(20,16)).r;
-  int k=int(round(ink*255.));
+  int k=(mode==3 && UV.x>.5)?int(round(UV.x)):int(round(ink*255.));
   float dist=abs(v.x-clamp((v.y-4.)*.79-5.,-5.,-2.));
   if(v.y<0.)dist=length(v-vec2(-5.,0.))*.65;
   float spur=abs(v.y-(5.84-.054*(v.x-1.)*(v.x-1.)));
   if(v.x> -3.4 && v.x<6.2 && v.y>3.94)dist=min(dist,spur*1.24);
   if(k==0)k=(dist+patch*.24<1.36)?3:1;
-  if(k==1){
-   c=mix(vec3(.175,.36,.033),vec3(.405,.54,.067),noise(q*1.5));
+  if(k>=17){
+   // Soft pile and petals scatter light through their thin backs.
+   vec3 skyward=mat3(VIEW_MATRIX)*vec3(0.,1.,0.);
+   NORMAL=normalize(NORMAL+skyward*(k==17?1.44:.46));
+   float tip=UV2.x;
+   vec3 leaf=mix(vec3(.04,.126,.012),vec3(.238,.422,.043),UV.y);
+   if(k==17)leaf=mix(vec3(.165,.288,.019),vec3(.41,.563,.088),UV.y);
+   c=mix(leaf,vec3(.64,.32,.038),season_mix.z*.7)*(.72+.59*tip);
+   if(k>=19){
+    if(snow>.72)discard;
+    vec3 petal=k==19?vec3(1.18,1.11,.84):k==20?vec3(1.15,.53,.014):vec3(.98,.335,.008);
+    c=mix(petal*(.68+.45*tip),leaf,season_mix.w);
+   }
+  }else if(k==9){
+   float edge=fract((p.y+.01)/1.5);
+   vec3 moss=mix(vec3(.095,.183,.023),vec3(.28,.41,.047),noise(q*6.));
+   moss=mix(moss,vec3(.48,.27,.05),season_mix.z*.72);
+   c=mix(vec3(.127,.099,.058),moss,smoothstep(.794,.867,edge+.068*patch));
+  }else if(k==10){
+   c=mix(vec3(.235,.165,.122),vec3(.58,.419,.267),UV.y);
+   c=mix(c,vec3(.32,.275,.257),.58*smoothstep(.38,.73,noise(q*1.8)));
+   vec2 rock=vec2(p.x-p.z*.71,p.y+.23*p.z);
+   c*=.79+.27*noise(rock*17.)+.23*patch+.16*(noise(rock*56.)-.5);
+   float lichen=smoothstep(.69,.84,noise(rock*3.6)+.22*grain+.16*(noise(rock*28.)-.5));
+   c=mix(c,vec3(.16,.204,.042),lichen*.76);
+  }else if(k==15){
+   float grain_line=p.y*145.+noise(p.xz*5.)*3.;
+   c=vec3(.285,.119,.04)*(.96+.16*sin(grain_line)+.07*sin(grain_line*2.6));
+  }else if(k==16){
+   c=mix(vec3(.137,.275,.035),vec3(.36,.465,.061),noise(q*4.));
+   c=mix(c,vec3(.58,.31,.057),season_mix.z*.72);
+   c*=.86+.29*noise(q*33.);
+  }else if(k>=11){
+   c=mix(vec3(.058,.148,.015),vec3(.28,.425,.036),UV.y);
+   if(k==11)c*=.85+.52*grain;
+   c=mix(c,vec3(.43,.21,.034),season_mix.z*.55);
+   if(k>=13)c=mix(k==13?vec3(1.,.91,.70):vec3(1.,.46,.018),c,season_mix.w);
+  }else if(k==7){
+   // Offset each stone course, with uneven shoulders and moss below the sod.
+   vec2 wall=vec2(p.x+p.z,p.y);
+   vec2 stone=wall*vec2(1.39,2.);
+   stone+=vec2(.36,.29)*(vec2(noise(p.xz*2.7+p.y),noise(p.xz*1.8-p.y))-.5);
+   stone.x+=.47*mod(floor(stone.y),2.);
+   vec2 d=fract(stone)-.5;
+   float edge=length(max(abs(d)-vec2(.21,.18),vec2(0.))*vec2(1.1,1.));
+   float stone_id=hash(floor(stone));
+   c=mix(vec3(.21,.158,.126),vec3(.54,.40,.292),stone_id);
+   c*=1.+.32*d.y-.13*d.x+.34*(noise(wall*8.)-.5);
+   float bevel=smoothstep(.18,.34,edge);
+   c*=1.+bevel*(d.y-.42);
+   c=mix(c,vec3(.089,.061,.038),smoothstep(.29,.34,edge));
+   float cap=p.y-floor((p.y+.01)/1.5)*1.5;
+   float moss=smoothstep(1.14,1.4,cap+.18*(noise(p.xz*4.)-.5));
+   vec3 sod=mix(vec3(.12,.247,.029),vec3(.32,.46,.055),noise(p.xz*3.));
+   sod=mix(sod,vec3(.48,.27,.05),season_mix.z*.72);
+   c=mix(c,sod*(.57+.45*smoothstep(1.29,1.49,cap)),moss);
+  }else if(k==8){c=vec3(.31,.15,.045)+.045*sin(p.y*125.+4.*noise(q*3.));}
+  else if(k==1){
+   turf=true;
+   c=mix(vec3(.133,.294,.015),vec3(.387,.516,.061),noise(q*1.5));
    c=mix(c,vec3(.66,.36,.075),season_mix.z*.72);
-   c+=.055*(noise(v*29.)-.5);
+   // Clumps of brushed pile with shorter fibres running across them.
+   vec2 pile=vec2(v.x+.58*v.y,v.y-.58*v.x);
+   float nap=noise(pile*vec2(12.,22.)+patch);
+   float fibre=noise(pile*vec2(47.,24.)+nap);
+   float velvet=noise(pile*vec2(26.,13.)+nap*.63);
+   c*=.69+.42*nap+.32*(fibre-.5)+.22*(velvet-.38);
+   c+=vec3(.13,.117,.04)*smoothstep(.67,.92,velvet);
+   c+=vec3(.10,.098,.036)*smoothstep(.65,.98,fibre);
   }else if(k==2){c=vec3(.57,.315,.139);}
   else if(k==6){c=vec3(.88,.68,.37)+.025*sin(v.y*40.+noise(q*3.)*5.);}
   else{
@@ -51,6 +118,25 @@ void fragment(){
   }
  }else if(mode==2){c+=.042*sin(q.y*95.+noise(q*4.)*9.);}
  c*=1.+.23*patch+.35*grain;
+ float aa=clamp(.50*max(length(dFdx(p)),length(dFdy(p))),.002,.09);
+ if(turf){
+  int mask=int(round(UV.y));
+  vec2 seam=vec2(10.,0.);
+  if(mode==0){
+   if(v.y>0. && v.y<4. && abs(v.x-5.)<1.5)
+    seam=vec2(1.5-abs(v.x-5.),v.y*1.068);
+   else if(v.y<=0. && abs(abs(v.x)-5.)>1.5) seam=vec2(-v.y,v.x);
+   if(10.-abs(v.x)<seam.x) seam=vec2(10.-abs(v.x),v.y);
+   if(8.-abs(v.y)<seam.x && (v.y<0. || abs(v.x+2.)>1.24)) seam=vec2(8.-abs(v.y),v.x);
+  }else if(mask==16) seam=vec2(min(UV2.x,2.-UV2.x),UV2.y);
+  else{
+   if((mask&1)!=0) seam=vec2(UV2.y,p.x);
+   if((mask&2)!=0 && 1.-UV2.x<seam.x) seam=vec2(1.-UV2.x,p.z);
+   if((mask&4)!=0 && 1.-UV2.y<seam.x) seam=vec2(1.-UV2.y,p.x);
+   if((mask&8)!=0 && UV2.x<seam.x) seam=vec2(UV2.x,p.z);
+  }
+  if(seam.x<.22)c=stitch(c,seam.x,seam.y,aa);
+ }
  if(mode==0 && abs(abs(v.x)-5.)>1.46 && v.y>0.) c*=.66+.34*smoothstep(.0,.84,v.y);
  c=mix(c,vec3(.9,.94,1.),snow*.88*max(0.,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y));
  ALBEDO=c*(1.-weather_mix.x*.21);

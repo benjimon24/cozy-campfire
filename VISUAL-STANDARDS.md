@@ -15,3 +15,8 @@
 
 ## Shell Cove
 Use the two views in concepts/world/shell-cove.png. Dry sand should show wind ripples and grains at rabbit scale. A darker wet margin follows the tide. Breakers travel landward with broken foam and a thin wash on sand. Keep palms readable as curved stems with overlapping split blades. Distinguish the three shells by colour and fan ridges. Fishing must show a contrasting float clear of the ears. A castle should show a gate, crenellations and a pennant. Verify the bridge route from the meadow and run tests/shore.gd.
+
+## Stitched world terrain
+The [world editor concept](references/concepts/world/world-editor.png) sets the direction for terrain across biomes. Grass should feel like a fitted layer of brushed felt over a miniature landscape. Use broad tufts and fine directional fibres. Run warm flax thread along exposed turf lips and both sides of grassy ramps, with a recessed crease, tiny punctures and a soft thread highlight. Aim for five stitches per metre about 10 cm in from the edge. Adapt thread and pile colour to the biome.
+
+Follow the silhouette. Hide joins inside continuous lawns, leave stair landings open and keep masonry, wood and loose sand distinct. Check continuous spacing across chunk boundaries, painted tiles, camera zoom, seasons and snow. Review from player height and above against the [stitched turf comparison](references/reviews/stitched-turf.html). Apply this treatment to new terrain and when refreshing legacy scenery.
