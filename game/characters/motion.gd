@@ -25,6 +25,10 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 	var bend:float=state.get("bend",0.)
 	var grip:float=state.get("grip",0.)
 	var skip:=walking if bunny else 0.
+	# Shell pickup acting. All zero for every other motion.
+	var deep:float=state.get("deep",0.)
+	var look:float=state.get("look",0.)
+	var twist:float=state.get("twist",0.)
 	# Load each foot before the push-off. The ears settle after the head.
 	var push:=cos(stride-.16)
 	var bounce := walking*(.012+.071*push*push)+.154*sprint*absf(swing)
@@ -37,9 +41,9 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 	var walk:float=swing*(1.-sprint)*(1.-pose)*(1.-paddle_mix)
 	var reaction:float=rig.reaction_weight()
 	var roll=.034*walk-.072*cos(stride-.24)*skip
-	var nod=.032*cos(2.*stride-.85)*skip+.022*cos(stride*2.-.45)*walking-.28*bend
-	rise-=duck*.12+.217*bend
-	lean-=duck*.28+.28*hop-.042*pose+.71*bend+.066*walking
+	var nod=.032*cos(2.*stride-.85)*skip+.022*cos(stride*2.-.45)*walking-.28*bend+.50*deep-.50*look-.22*twist
+	rise-=duck*.12+.217*bend+.015*deep
+	lean-=duck*.28+.28*hop-.042*pose+.71*bend+.13*deep+.066*walking
 	var beat:float=sin(PI*rig.action_time/maxf(.001,rig.duration))
 	if rig.action=="sniff":lean-=.36*beat;nod-=.23*beat
 	if rig.action=="sip":nod+=.16*beat
@@ -53,9 +57,9 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 		"Wonder","Worry":roll+=reaction*(.27 if rig.action=="Wonder" else .14*sin(elapsed*8.))
 		"Stretch","Gasp":nod+=reaction*.29
 		"Resolve","Pout":lean-=reaction*.22
-	var pitch := Basis(Vector3.UP,.092*walk)*Basis(Vector3.BACK,roll*.51)*Basis(Vector3.RIGHT,lean)
-	var head: Basis=rig.attention(delta,weight)*Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,nod+lean*.32+.06*air_mix+.26*paddle_mix)
-	var shift:=Vector3(-cos(stride)*(.033*walking+.022*skip),rise,0.)
+	var pitch := Basis(Vector3.UP,.092*walk-.34*twist)*Basis(Vector3.BACK,roll*.51)*Basis(Vector3.RIGHT,lean)
+	var head: Basis=Basis(Vector3.UP,-.42*twist)*rig.attention(delta,weight)*Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,nod+lean*.32+.06*air_mix+.26*paddle_mix)
+	var shift:=Vector3(-cos(stride)*(.033*walking+.022*skip),rise,.13*deep)
 	var neck_pos := hips+pitch*(neck-hips)+shift
 	for part in rig.drivers.values():
 		var origin: Vector3 = rest[part.name]
@@ -72,6 +76,7 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 		var gait := step_angles(step,sprint,pose,bunny)
 		var foot := rig.drivers["Boot"+side] as Node3D
 		foot.position = rest[foot.name]
+		foot.position.x+=.035*sign_x*deep
 		var passing:=maxf(0.,sign_x*cos(stride))
 		var planted:=maxf(0.,-sign_x*cos(stride))
 		# Roll over the forward heel, hold the sole low and release the toe.
@@ -95,8 +100,8 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 		arm.basis = (Basis(Vector3.BACK,sign_x*.125*skip)*Basis(Vector3.UP,spread)*Basis(Vector3.RIGHT,lift)).slerp(reach,kick)
 		rig.gesture(arm,sign_x==1)
 		arm.scale = Vector3(1.,1.+.24*sprint+.29*kick,1.)
-		var hold=grip
-		var palm_target:Vector3=state.get("target",Vector3.ZERO)+Vector3(.21*sign_x,.016,.06)
+		var hold:float=state.get("grip_l" if sign_x==-1 else "grip_r",grip)
+		var palm_target:Vector3=state.get("target",Vector3.ZERO)+Vector3(state.get("spread",.21)*sign_x,.016+.035*deep,.06)
 		if bunny and rig.action=="guitar" and rig.action_time>0.:
 			var played:float=rig.duration-rig.action_time
 			hold=smoothstep(.07,.4,minf(played,rig.action_time))
@@ -106,13 +111,13 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 			var goal:Vector3=palm_target-arm.position
 			var reach_dir:=Quaternion(palm.normalized(),goal.normalized())
 			arm.basis=arm.basis.orthonormalized().slerp(Basis(reach_dir),hold)
-			arm.scale=Vector3.ONE*lerpf(1.,clampf(goal.length()/palm.length(),.95,1.2),hold)
+			arm.scale=Vector3.ONE*lerpf(1.,clampf(goal.length()/palm.length(),.95,state.get("stretch",1.2)),hold)
 		if bunny:
 			var ear := rig.drivers["Ear"+side] as Node3D
-			ear.rotation.x += duck*1.03+.24*bend+.08*walking+.98*sprint+.148*sin(2.*stride-1.26+.16*sign_x)*walking+.18*sin(stride-.58)*weight*sprint+.043*sin(elapsed*2.6+sign_x)+vertical*.044*air_mix+.24*hop+.19*paddle_mix
+			ear.rotation.x += duck*1.03+.24*bend+.08*walking+.98*sprint+.148*sin(2.*stride-1.26+.16*sign_x)*walking+.18*sin(stride-.58)*weight*sprint+.043*sin(elapsed*2.6+sign_x)+vertical*.044*air_mix+.24*hop+.19*paddle_mix+state.get("ears",0.)
 			ear.rotation.z = .071*sin(elapsed*2.1+sign_x)+.052*swing+.069*cos(stride-.62)*skip+.046*sign_x*skip
 	if bunny:
-		rig.drivers.Satchel.rotation.z = (.09+.086*sprint)*swing+.046*sin(stride-.42)*skip
+		rig.drivers.Satchel.rotation.z = (.09+.086*sprint)*swing+.046*sin(stride-.42)*skip+.17*state.get("tuck",0.)
 		var eyes := rig.drivers.Eyes as Node3D
 		eyes.scale.y=rig.eyelids(elapsed)
 		eyes.position+=head*Vector3.UP*(.16*(1.-eyes.scale.y))

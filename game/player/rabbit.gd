@@ -6,6 +6,7 @@ var weight := 0.0
 var stride := 0.0
 const Motion = preload("res://characters/motion.gd")
 const Rig = preload("res://characters/chibi_rig.gd")
+const ShellPickup = preload("res://characters/shell_pickup.gd")
 var rig := Rig.new()
 
 func _ready() -> void:
@@ -54,7 +55,22 @@ func _process(delta: float) -> void:
 	var bend:=0.
 	var grip:=0.
 	var target:=Vector3.ZERO
-	if is_instance_valid(held):
+	var acting:={}
+	if is_instance_valid(held) and kind=="shell":
+		pickup_time+=delta
+		var t=clampf(pickup_time/.86,0.,1.)
+		acting=ShellPickup.pose(t)
+		bend=acting.bend
+		# Stop short enough that the deep reach lands the paws on the shell.
+		var distance=clampf(pickup_start.z+.56,-1.,.41)
+		var move=ShellPickup.travel(t,distance)
+		position=basis*Vector3(0,move.y,distance*move.x)
+		target=ShellPickup.shell(t,pickup_start)-basis.inverse()*position
+		held.position=target
+		held.scale=initial_scale*lerpf(1.,.78,smoothstep(.39,.63,t))*(1.-.99*smoothstep(.87,.99,t))
+		held.rotation.x=-1.12*smoothstep(.39,.63,t)
+		if t>=.99:put_away()
+	elif is_instance_valid(held):
 		pickup_time+=delta
 		var t=clampf(pickup_time/.86,0.,1.)
 		var lift=smoothstep(.31,.62,t)
@@ -75,17 +91,20 @@ func _process(delta: float) -> void:
 		target-=basis.inverse()*position
 		held.position=target-Vector3.UP*(.19 if kind=="apple" else 0.)
 		held.scale=initial_scale*(1.-.99*smoothstep(.88 if kind=="apple" else .79,.99,t))
-		if kind=="shell":held.rotation.x=-1.12*lift
 		if kind=="fish":held.rotation.z=.22*sin(t*24.)
-		if t>=.99:
-			held.queue_free()
-			held=null
-			position=Vector3.ZERO
-			rig.set_expression("content",.48)
-	Motion.pose_character(rig,delta,elapsed,stride,weight,pose,{
+		if t>=.99:put_away()
+	var state:={
 		"idle":body.is_physics_processing() and not busy() and not (seated or airborne or wet or climbing) and body.get("duck")<.01 and shoot<=0.,
 		"bend":bend,"grip":grip,"target":target,"duck":body.get("duck"),"hop":hop,"air":air_mix,"sprint":sprint,"swim":paddle_mix,"stroke":stroke,
-		"landing":landing,"vertical":body.velocity.y,"shoot":shoot})
+		"landing":landing,"vertical":body.velocity.y,"shoot":shoot}
+	state.merge(acting,true)
+	Motion.pose_character(rig,delta,elapsed,stride,weight,pose,state)
+
+func put_away()->void:
+	held.queue_free()
+	held=null
+	position=Vector3.ZERO
+	rig.set_expression("content",.48)
 
 
 var pickup_time:=0.
