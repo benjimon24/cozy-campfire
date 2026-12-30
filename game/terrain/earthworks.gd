@@ -95,7 +95,7 @@ func clear(k:Vector2i)->bool:
 
 func support(p:Vector3,e:Vector2,angle:float,walking:=false)->bool:
 	if levels.is_empty() and links.is_empty():return true
-	var bound:=Vector2(absf(cos(angle))*e.x+absf(sin(angle))*e.y,absf(cos(angle))*e.x+absf(sin(angle))*e.y)
+	var bound:=Vector2(absf(cos(angle))*e.x+absf(sin(angle))*e.y,absf(sin(angle))*e.x+absf(cos(angle))*e.y)
 	var h:=height(p)
 	for z in range(floori(p.z-bound.y),floori(p.z+bound.y)+1):
 		for x in range(floori(p.x-bound.x),floori(p.x+bound.x)+1):

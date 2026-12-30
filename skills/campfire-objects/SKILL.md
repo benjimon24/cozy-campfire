@@ -25,6 +25,8 @@ Prefer Blender sources for new geometry. If Blender is missing, build in GDScrip
 
 ## Make the whole object editable
 
+**Required:** every new object goes in the spawn menu, and nothing placed in the world is fixed scenery. Register its menu name, footprint and typed words, place it with `starter()`, and give it a fixed id so saves survive layout changes. Village models go in game/riverbend/kit.gd, which also holds colliders, lights and smoke, and game/tests/village_props.gd then checks them. Other props go in KIT and NOUNS. Build yard pieces such as fences, planters and mailboxes as separate objects when a player might want one alone.
+
 Use game/island.gd for KIT, starter registration, footprint, spawn, allowed, move_prop, remove_prop, changed and undo. Check game/notebook.gd and builder.gd for parser aliases, catalog, thumbnails, selection and ghosts. Check game/river.gd for scenery extracted from the authored landscape. A baked starter should be extracted once, preserve its original transform and gain a stable ID. Removing a starter must survive reload.
 
 Parent mesh, solid body, affordances, effects, light sources, targets and audio under one movable root or update their transforms together. Rotate local offsets with the root. A moved cottage must carry the hinge, porch lights, entry trigger and exit point. Test the door swing and clear both approaches after every quarter turn. Resolve floor height after snapping. Validate rotated footprint, existing actors, path clearance and occupancy. Allow the ghost to ignore its source without ignoring other objects. Keep previews out of collision and persistence. Compare real and ghost materials, foliage, perspective and LOD through scroll zoom.

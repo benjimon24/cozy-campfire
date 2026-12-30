@@ -1,7 +1,6 @@
 extends Node3D
-## Riverbend layout prototype. Plain massing marks footprints, doors and
-## heights before any building is modelled. Terraces and paths are ordinary
-## earthworks, so the editor, saves and routes treat them like player edits.
+## Riverbend layout. Terraces and paths are ordinary earthworks and buildings
+## are ordinary props, so the editor, saves and routes treat them like player edits.
 ## Only riverbend.tscn turns this district on.
 const EAST:=135.
 const CENTER:=Vector2(110,-8)
@@ -10,18 +9,19 @@ const BRIDGE:=Vector2(75.6,86.4)
 const SQUARE:=Vector3(98.5,0,-1.5)
 const FESTIVAL:=Vector3(101.2,0,-.6)
 const FESTIVAL_RADIUS:=4.6
-# name, position, footprint, wall height, roof height, wall, roof, door offset
+# name, position, spawn menu key, offset to the door or the foot of its steps
 const BUILDINGS:=[
-	["Town hall",Vector3(97,0,-12.6),Vector2(11,5.5),3.2,2.4,"efe0c2","7f9d63",Vector3(0,0,4.1)],
-	["Bakery",Vector3(118.2,0,-6.6),Vector2(5.3,5),3.1,2.3,"f0cf8b","c9775a",Vector3(0,0,2.5)],
-	["Tailor",Vector3(125.7,0,-6.6),Vector2(5.3,5),3.1,2.5,"9fc0bb","6d9474",Vector3(0,0,2.5)],
-	["Rabbit's home",Vector3(90.6,1.5,-22.7),Vector2(5,4.4),2.5,2.1,"efe3cc","7d9b6a",Vector3(0,0,2.2)],
-	["Lavender home",Vector3(98.8,1.5,-22.9),Vector2(5,4),2.5,2.4,"efe3cc","a08cc0",Vector3(0,0,2.)],
-	["Pip's home",Vector3(107.4,1.5,-22.9),Vector2(5,4),2.5,2.3,"ecd6b0","c46f48",Vector3(0,0,2.)],
-	["Hilltop home",Vector3(125,3.,-23.4),Vector2(5,3.8),2.5,2.2,"efe3cc","c9775a",Vector3(0,0,1.9)],
+	["Town hall",Vector3(97,0,-12.6),"townhall",Vector3(0,0,4.1)],
+	["Bakery",Vector3(118.2,0,-6.6),"bakery",Vector3(0,0,2.5)],
+	["Tailor",Vector3(125.7,0,-6.6),"tailor",Vector3(0,0,2.5)],
+	["Rabbit's home",Vector3(92.7,1.5,-23.6),"rabbit_home",Vector3(.98,0,2.)],
+	["Lavender home",Vector3(99.2,1.5,-23.5),"lavender_home",Vector3(-1.42,0,1.9)],
+	["Pip's home",Vector3(106.9,1.5,-24.2),"pip_home",Vector3(.72,0,3.5)],
+	["Hilltop home",Vector3(125,3.,-23.7),"hilltop_home",Vector3(.82,0,1.9)],
 ]
 const SIDE_DOOR:=Vector3(120.85,0,-6.6)
-const STALLS:=[["Fruit cart",Vector3(104.8,0,-8.2),"dd8d78"],["Flower cart",Vector3(108.3,0,-8.2),"8fae6a"]]
+const STALLS:=[["Fruit cart",Vector3(104.8,0,-8.2),"peach_stall"],["Flower cart",Vector3(108.3,0,-8.2),"flower_cart"]]
+const KIT:=preload("res://riverbend/kit.gd")
 const STAIRS:=[[Vector2i(88,-9),4],[Vector2i(116,-22),5]]
 const RAMPS:=[[Vector2i(110,-10),0],[Vector2i(112,-10),0]]
 var river
@@ -146,22 +146,14 @@ func paving(p:Vector3)->int:
 	if p.x>88. and p.x<90. and p.z< -11. and p.z> -20.:return 3
 	if p.x>110. and p.x<114. and p.z< -13. and p.z> -20.:return 3
 	if p.x>114. and p.x<116. and p.z< -18. and p.z> -22.:return 3
-	if p.x>119. and p.x<126. and p.z> -22. and p.z< -20.:return 3
+	if p.x>119. and p.x<126.5 and p.z> -22. and p.z< -20. and (p.z> -21. or p.x<121. or p.x>125.):return 3
 	return 0
-
-func paint(color:String,finish:=0)->ShaderMaterial:
-	var mat:=ShaderMaterial.new()
-	mat.shader=preload("res://models/paint.gdshader")
-	mat.set_shader_parameter("pigment",Color(color))
-	mat.set_shader_parameter("finish",finish)
-	mat.set_shader_parameter("foliage",false)
-	return mat
 
 func piece(parent:Node3D,mesh:Mesh,at:Vector3,color:String,finish:=0)->MeshInstance3D:
 	var node:=MeshInstance3D.new()
 	node.mesh=mesh
 	node.position=at
-	node.material_override=paint(color,finish)
+	node.material_override=KIT.paint(color,finish)
 	parent.add_child(node)
 	return node
 
@@ -174,160 +166,9 @@ func block(size:Vector3)->BoxMesh:
 	mesh.subdivide_height=int(size.y)
 	return mesh
 
-func solid(title:String,at:Vector3,size:Vector3)->StaticBody3D:
-	var body:=StaticBody3D.new()
-	body.name=title.validate_node_name()
-	body.position=at
-	add_child(body)
-	var shape:=CollisionShape3D.new()
-	shape.shape=BoxShape3D.new()
-	shape.shape.size=size
-	shape.position.y=size.y*.5
-	body.add_child(shape)
-	return body
-
-# Finished art from art/Village.blend. Material names read HEX_FINISH. A merged,
-# thinned copy named shadow_0 casts every shadow, so the detail is drawn once.
-func model(parent:Node3D,title:String)->Array:
-	var scene:Node3D=load("res://models/riverbend/%s.glb"%title).instantiate()
-	parent.add_child(scene)
-	var meshes:=[]
-	for node in scene.find_children("*","MeshInstance3D",true,false):
-		var code:PackedStringArray=node.mesh.surface_get_material(0).resource_name.split("_")
-		if code[0]=="shadow":
-			node.material_override=paint("ffffff")
-			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-			continue
-		meshes.append(node)
-		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if int(code[1]) in [13,14]:
-			node.material_override=ShaderMaterial.new()
-			node.material_override.shader=preload("res://models/fountain.gdshader")
-			node.material_override.set_shader_parameter("jet",int(code[1])==14)
-			continue
-		node.material_override=paint(code[0],int(code[1]))
-	return meshes
-
-func barrier(body:StaticBody3D,at:Vector3,size:Vector3,tilt:=0.):
-	var shape:=CollisionShape3D.new()
-	shape.shape=BoxShape3D.new()
-	shape.shape.size=size
-	shape.position=at
-	shape.rotation.x=tilt
-	body.add_child(shape)
-
-func town_hall(row:Array,camera):
-	var body:=solid(row[0],row[1],Vector3(row[2].x,row[3],row[2].y))
-	barrier(body,Vector3(0,1.6,2.75),Vector3(4.6,3.2,.9))
-	# A ramp under the front steps, with a cheek wall and urn on each side.
-	barrier(body,Vector3(0,.66,3.42),Vector3(3.3,.12,.56))
-	barrier(body,Vector3(0,.29,4.38),Vector3(3.3,.12,1.54),atan2(.72,1.36))
-	for s in [-1,1]:
-		barrier(body,Vector3(s*2.,.42,4.2),Vector3(.52,.84,1.86))
-		barrier(body,Vector3(s*2.78,.6,3.86),Vector3(.8,1.2,.8))
-		var glow:=OmniLight3D.new()
-		glow.position=Vector3(s*2.02,2.42,3.54)
-		glow.light_color=Color("ffb45c")
-		glow.light_energy=1.1
-		glow.omni_range=3.4
-		body.add_child(glow)
-	camera.register_obstacle(body,model(body,"townhall"),false)
-	fade_early(camera)
-	camera.vistas.append(row[1]+Vector3(0,0,5.5))
-
-# Model, then solid street furniture as centre and size, warm lights and the chimney top.
-const SHOPS:={
-	"Bakery":["bakery",[[Vector3(-2.,.5,3.02),Vector3(.76,1.,.76)],[Vector3(-1.2,.3,3.12),Vector3(.6,.6,.6)],[Vector3(1.62,.3,3.05),Vector3(.66,.6,.66)]],[Vector3(.38,2.1,2.),Vector3(-2.64,2.4,3.),Vector3(2.36,2.4,3.)],Vector3(1.4,6.,-.9)],
-	"Tailor":["tailor",[[Vector3(-1.55,.8,3.02),Vector3(1.94,1.6,.86)],[Vector3(2.38,.6,3.),Vector3(.7,1.2,.7)]],[Vector3(.85,2.,1.9)],Vector3(1.35,6.15,-1.1)],
-}
-
-func shop(row:Array,camera):
-	var plan:Array=SHOPS[row[0]]
-	var body:=solid(row[0],row[1],Vector3(row[2].x,row[3],row[2].y))
-	for item in plan[1]:barrier(body,item[0],item[1])
-	for spot in plan[2]:
-		var glow:=OmniLight3D.new()
-		glow.position=spot
-		glow.light_color=Color("ffb45c")
-		glow.light_energy=.9
-		glow.omni_range=2.6
-		body.add_child(glow)
-	var meshes:=model(body,plan[0])
-	for node in meshes:node.material_override.set_shader_parameter("shelter",Vector3(2.5,2.85,2.48))
-	camera.register_obstacle(body,meshes,false)
-	fade_early(camera)
-	body.add_child(smoke(plan[3]))
-
-# Slow cotton puffs, like the study.
-func smoke(at:Vector3)->CPUParticles3D:
-	var puffs:=CPUParticles3D.new()
-	puffs.position=at
-	puffs.amount=5
-	puffs.lifetime=6.5
-	puffs.preprocess=6.5
-	puffs.direction=Vector3(.35,1,0)
-	puffs.spread=9.
-	puffs.gravity=Vector3.ZERO
-	puffs.initial_velocity_min=.2
-	puffs.initial_velocity_max=.27
-	puffs.scale_amount_min=.8
-	puffs.scale_amount_max=1.2
-	puffs.scale_amount_curve=Curve.new()
-	for p in [Vector2(0,.25),Vector2(.35,.85),Vector2(.75,1.),Vector2(1,0)]:puffs.scale_amount_curve.add_point(p)
-	var ball:=SphereMesh.new()
-	ball.radius=.27
-	ball.height=.5
-	ball.radial_segments=20
-	ball.rings=10
-	puffs.mesh=ball
-	puffs.material_override=paint("fff3e6",7)
-	puffs.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return puffs
-
-func house(row:Array,camera):
-	if row[0]=="Town hall":
-		town_hall(row,camera)
-		return
-	if row[0] in SHOPS:
-		shop(row,camera)
-		return
-	var foot:Vector2=row[2]
-	var body:=solid(row[0],row[1],Vector3(foot.x,row[3],foot.y))
-	piece(body,block(Vector3(foot.x,row[3],foot.y)),Vector3.UP*row[3]*.5,row[5])
-	var roof:=PrismMesh.new()
-	roof.size=Vector3(foot.y+.9,row[4],foot.x+.8)
-	roof.subdivide_depth=int(foot.x)
-	roof.subdivide_width=4
-	roof.subdivide_height=3
-	piece(body,roof,Vector3.UP*(row[3]+row[4]*.5),row[6]).rotation.y=PI*.5
-	piece(body,block(Vector3(1.5,2.1,.14)),row[7]+Vector3.UP*1.05,"d1705e")
-	camera.register_obstacle(body,body.find_children("*","MeshInstance3D",true,false),false)
-	fade_early(camera)
-
-# Fade a roof beside the lane too, before it fills half the view.
-func fade_early(camera):
-	var item=camera.obstacles.back()
-	item.close=true
-	item.bounds=AABB(item.bounds.position-Vector3(4,0,0),item.bounds.size+Vector3(8,0,0))
-
 const CLOCK:=Vector3(97,4.42,-9.2)
 const BOARD:=Vector3(92,0,-6.2)
 const FOUNTAIN:=Vector3(94,0,3.4)
-
-func fountain(camera):
-	var body:=StaticBody3D.new()
-	body.name="Fountain"
-	body.position=FOUNTAIN
-	add_child(body)
-	# The planted curb is the edge. Nobody walks through the daisies.
-	var round_edge:=CollisionShape3D.new()
-	round_edge.shape=CylinderShape3D.new()
-	round_edge.shape.radius=2.34
-	round_edge.shape.height=1.4
-	round_edge.position.y=.7
-	body.add_child(round_edge)
-	camera.register_obstacle(body,model(body,"fountain"),false)
-
 
 # Lighting is paid per pixel. Large windows draw the village at about 1280 x 720
 # and sharpen it up to size. Menus and speech keep the full resolution.
@@ -349,20 +190,12 @@ func clear_air(world):
 	air.adjustment_saturation=1.03
 	air.adjustment_brightness=1.03
 
+# Every building and prop is an ordinary starter, so the editor can move, turn,
+# copy or delete it, and saves keep the result.
 func furnish(world):
-	var camera=world.get_node("Camera")
-	for row in BUILDINGS:house(row,camera)
-	var peach:=solid(STALLS[0][0],STALLS[0][1],Vector3(3.4,1.,1.7))
-	barrier(peach,Vector3(-1.4,.3,1.),Vector3(1.4,.6,.7))
-	barrier(peach,Vector3(1.72,.3,.82),Vector3(.6,.6,.6))
-	camera.register_obstacle(peach,model(peach,"peach_stall"),false)
-	var blooms:=solid(STALLS[1][0],STALLS[1][1],Vector3(2.8,1.,1.5))
-	barrier(blooms,Vector3(-.82,.3,.98),Vector3(.72,.6,.48))
-	camera.register_obstacle(blooms,model(blooms,"flower_cart"),false)
-	fountain(camera)
-	var board:=solid("Notice board",BOARD,Vector3(2.6,2.,.4))
-	barrier(board,Vector3(-.38,.22,.55),Vector3(1.64,.44,.44))
-	camera.register_obstacle(board,model(board,"notice_board"),false)
+	for row in BUILDINGS+STALLS:world.starter([row[2],row[1].x,row[1].z,0.],"village_"+row[2])
+	for row in [["fountain",FOUNTAIN.x,FOUNTAIN.z],["notice_board",BOARD.x,BOARD.z],["maple",110.4,-23.2],["carrot_bed",91.44,-20.72],["mailbox",94.82,-20.72],["lavender_planter",99.44,-20.98],["washing_line",102.95,-21.2],["flower_barrel",128.2,-21.3]]:
+		world.starter([row[0],row[1],row[2],0.],"village_"+row[0])
 	clear_air(world)
 	# Nothing past the far shore needs a shadow. A shorter range also sharpens near ones.
 	world.get_node("Sun").directional_shadow_max_distance=60.
@@ -376,5 +209,7 @@ func furnish(world):
 	for side in [-1,1]:
 		for i in 6:piece(deck,block(Vector3(.24,1.1,.24)),Vector3(BRIDGE.x+.6+i*1.92,.5,side*1.62),"98522e",1)
 		piece(deck,block(Vector3(BRIDGE.y-BRIDGE.x-.9,.12,.12)),Vector3((BRIDGE.x+BRIDGE.y)*.5,.88,side*1.62),"b77e56",1)
-	for row in [["lantern",90.8,-3.2],["lantern",90.4,6.],["lantern",107.4,3.6],["bench",100.8,-8.],["lantern",91.,-16.4],["lantern",115.8,-16.6],["flowers",93.2,-9.],["flowers",102.2,-9.4],["flowers",87.6,3.4],["cherry",106.4,-13.6],["orchard",131.4,-3.]]:
+	# Named for its first spot, which saves already use.
+	world.starter(["bench",101.2,-8.,0.],"bench@100.800,-8.000")
+	for row in [["lantern",90.8,-3.2],["lantern",90.4,6.],["lantern",107.4,3.6],["lantern",91.,-16.4],["lantern",115.8,-16.6],["flowers",93.2,-9.],["flowers",102.2,-9.4],["flowers",87.6,3.4],["cherry",106.4,-13.6],["orchard",131.4,-3.]]:
 		world.starter([row[0],row[1],row[2],0.])

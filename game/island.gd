@@ -5,7 +5,8 @@ var games := preload("res://objects/playset.gd").new()
 const FIRE := preload("res://objects/campfire.gd")
 const SLOTS := preload("res://objects/affordance.gd")
 # Display name and local footprint (x, height, z), in metres.
-const KIT := {
+const VILLAGE := preload("res://riverbend/kit.gd")
+static var KIT := with_village({
 	"orchard":["Orchard",Vector3(1.35,3.8,1.35)],
 	"cherry":["Cherry",Vector3(1.35,3.8,1.35)],
 	"flowers":["Flowers",Vector3(.87,.38,.83)],
@@ -21,8 +22,13 @@ const KIT := {
 	"ball":["Ball",Vector3(.67,.67,.67)],
 	"goal":["Goal",Vector3(3.06,1.97,1.1)],
 	"guitar":["Guitar",Vector3(.72,1.76,.35)],
-	"apple":["Apple",Vector3(.45,.54,.45)]}
+	"apple":["Apple",Vector3(.45,.54,.45)]})
 const SEATS := ["bench","stool","log"]
+const TREES := ["orchard","cherry","maple"]
+
+static func with_village(base: Dictionary) -> Dictionary:
+	for key in VILLAGE.ITEMS:base[key]=[VILLAGE.ITEMS[key].name,VILLAGE.ITEMS[key].size]
+	return base
 @export var extra_villagers := false
 var placed: Array[PhysicsBody3D] = []
 var models := {}
@@ -123,7 +129,7 @@ func _ready() -> void:
 	add_child(conversation)
 	$Camera.register_landscape($River/Landscape)
 	for key in KIT:
-		models[key] = load("res://models/kit/"+key+".glb")
+		if not VILLAGE.ITEMS.has(key):models[key] = load("res://models/kit/"+key+".glb")
 	for id in $River.forms:
 		var row: Dictionary=$River.forms[id]
 		var p := Vector3(row.origin[0],0,row.origin[2])
@@ -184,9 +190,17 @@ func footprint(key: String,spec: Dictionary) -> Vector3:
 		return Vector3(dims[0],dims[1],dims[2])
 	return KIT[key][1]*float(spec.get("size",1.))
 
+# Middle of the footprint. Yards and porches reach further forward than back.
+func middle(p: Vector3,key: String,yaw: float,spec := {}) -> Vector3:
+	if not VILLAGE.ITEMS.has(key):return p
+	return p+Basis(Vector3.UP,yaw)*VILLAGE.ITEMS[key].at*float(spec.get("size",1.))
+
 func visual(key: String,spec := {}) -> Node3D:
+	# Village models are large. Load each one when it is first needed.
+	if not models.has(key):models[key]=load("res://models/riverbend/"+key+".glb")
 	var model: Node3D = $River.tree_visual(spec.tree_form) if spec.has("tree_form") else models[key].instantiate()
-	$River.paint_object(model)
+	if VILLAGE.ITEMS.has(key):VILLAGE.dress(model,key)
+	else:$River.paint_object(model)
 	model.scale *= float(spec.get("size",1.))
 	BOOK.decorate(model,spec)
 	return model
@@ -196,14 +210,15 @@ func allowed(p: Vector3,key: String,yaw: float,spec := {}, ignore: PhysicsBody3D
 	# Authored clusters may already overlap padded placement boxes. Undo can
 	# restore that exact layout while still protecting players and new props.
 	var original: bool=starters.has(restoring) and p.is_equal_approx(starters[restoring][1]) and is_equal_approx(yaw,starters[restoring][2])
-	if not original and not $River.fits(p,Vector2(size.x,size.z)*.5+Vector2.ONE*.04,yaw):
+	var core := middle(p,key,yaw,spec)
+	if not original and not $River.fits(core,Vector2(size.x,size.z)*.5+Vector2.ONE*.04,yaw):
 		return false
 	var door := p+Basis(Vector3.UP,yaw)*Vector3(0,0,3.31)
 	var house: bool=spec.get("tree_form","")=="Cottage"
 	if house and not original and not $River.fits(door,Vector2(.5,.5),yaw):return false
 	if house and not is_equal_approx($River.works.height(door),p.y):return false
 	if not house and is_instance_valid(cottage) and not original:
-		var diff := Basis(Vector3.UP,-yaw)*(door_position()-p)
+		var diff := Basis(Vector3.UP,-yaw)*(door_position()-core)
 		if absf(diff.x)<size.x*.5+.43 and absf(diff.z)<size.z*.5+.43:return false
 	var query := PhysicsShapeQueryParameters3D.new()
 	var bounds := BoxShape3D.new()
@@ -219,7 +234,19 @@ func allowed(p: Vector3,key: String,yaw: float,spec := {}, ignore: PhysicsBody3D
 		front.exclude=query.exclude
 		front.collision_mask=3
 		if not get_world_3d().direct_space_state.intersect_shape(front,1).is_empty():return false
-	for hit in get_world_3d().direct_space_state.intersect_shape(query,32 if original or house else 1):
+	var hits: Array[Dictionary] = []
+	if VILLAGE.ITEMS.has(key):
+		# Test the real walls and posts, so a bench can stand beside the steps.
+		for part in VILLAGE.solids(key,float(spec.get("size",1.))):
+			query.shape=part[0]
+			var local: Transform3D=part[1]
+			if local.basis!=Basis.IDENTITY:
+				# A ramp runs into the ground on purpose. Test the space just above it.
+				local=Transform3D(Basis.IDENTITY,Vector3(local.origin.x,local.origin.y+.3,local.origin.z))
+			query.transform=Transform3D(Basis(Vector3.UP,yaw),p+Vector3.UP*.03)*local
+			hits.append_array(get_world_3d().direct_space_state.intersect_shape(query,32 if original else 1))
+	else:hits=get_world_3d().direct_space_state.intersect_shape(query,32 if original or house else 1)
+	for hit in hits:
 		# The low starter fence already sits under the cottage eaves.
 		if house and hit.collider.get_meta("starter","")=="Fence_m6p5_0":
 			var fence=hit.collider
@@ -262,6 +289,9 @@ func spawn(key: String,p: Vector3,yaw: float,spec := {}) -> PhysicsBody3D:
 	if key=="goal":
 		games.goal(prop,factor)
 		collision.free()
+	elif VILLAGE.ITEMS.has(key):
+		collision.free()
+		VILLAGE.furnish(prop,key,factor)
 	elif key!="ball":
 		if form in ["Firepit","CampLamp","Firewood"]:
 			var drum := CylinderShape3D.new()
@@ -317,8 +347,9 @@ func spawn(key: String,p: Vector3,yaw: float,spec := {}) -> PhysicsBody3D:
 	BOOK.effects(prop,spec)
 	$Objects.add_child(prop)
 	if key != "ball":
-		$Camera.register_obstacle(art,art.find_children("*","MeshInstance3D",true,false),key in ["orchard","cherry"])
-	if $Builder.hide_leaves and key in ["orchard","cherry"]:$Builder.show_crowns(true)
+		$Camera.register_obstacle(art,VILLAGE.seen(art),key in TREES)
+		if VILLAGE.ITEMS.has(key) and VILLAGE.ITEMS[key].group==1:$Camera.fade_early(art)
+	if $Builder.hide_leaves and key in TREES:$Builder.show_crowns(true)
 	rescan(prop)
 	return prop
 
@@ -326,16 +357,18 @@ func spawn(key: String,p: Vector3,yaw: float,spec := {}) -> PhysicsBody3D:
 func rescan(prop: PhysicsBody3D) -> void:
 	var size: Vector3=footprint(prop.get_meta("kind"),prop.get_meta("spec",{}))
 	var reach:=Vector2(size.x,size.z).length()*.5+.4
-	var area:=Rect2(prop.position.x-reach,prop.position.z-reach,reach*2.,reach*2.)
+	var core:=middle(prop.position,prop.get_meta("kind"),prop.rotation.y,prop.get_meta("spec",{}))
+	var area:=Rect2(core.x-reach,core.z-reach,reach*2.,reach*2.)
 	for villager in get_tree().get_nodes_in_group("villagers"):villager.touch(area)
 
 # Keep the actual body for transforms so effects, seats and goal signals travel with it.
 var history: Array[Dictionary] = []
 var starters := {}
 
-func starter(data: Array) -> void:
+# Saves look starters up by id. A fixed id lets a later layout move its spot.
+func starter(data: Array,id := "") -> void:
 	var pos:Vector3=$River.ground(Vector3(data[1],0,data[2]))
-	var id := "%s@%.3f,%.3f"%[data[0],pos.x,pos.z]
+	if id=="":id="%s@%.3f,%.3f"%[data[0],pos.x,pos.z]
 	starters[id]=[data[0],pos,data[3]]
 	spawn(data[0],pos,data[3]).set_meta("starter",id)
 

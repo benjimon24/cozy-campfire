@@ -18,6 +18,10 @@ func _initialize():
 func check(ok:bool,message:String):
 	if not ok:problems.append(message)
 
+func prop(kind:String):
+	for obj in world.get_node("Objects").get_children():
+		if obj.get_meta("kind")==kind:return obj
+
 func frames(n):
 	for i in n:await physics_frame
 
@@ -77,6 +81,8 @@ func photo(id):
 	root.get_texture().get_image().save_png(dir+id+".png")
 
 func run():
+	# Steps press actions themselves. A real key must not make Rabbit jump.
+	for action in InputMap.get_actions():InputMap.action_erase_events(action)
 	var began:=Time.get_ticks_msec()
 	world=preload("res://riverbend/riverbend.tscn").instantiate()
 	if DisplayServer.get_name()=="headless":root.size=Vector2i(1152,648)
@@ -115,7 +121,7 @@ func run():
 	var gate:=Vector3(88.5,0,0)
 	var doors:=0
 	for row in Layout.BUILDINGS:
-		var step:Vector3=row[1]+row[7]+Vector3(0,0,.7)
+		var step:Vector3=row[1]+row[3]+Vector3(0,0,.7)
 		if route(gate,step):doors+=1
 		else:check(false,"No route to %s, path ends %s"%[row[0],pip.path[-1] if pip.path.size() else null])
 	check(route(gate,Layout.SIDE_DOOR+Vector3(.8,0,0)),"No route to the bakery side door")
@@ -127,6 +133,12 @@ func run():
 	await frames(4)
 	check(await walk(foot+Vector3(0,.67,-2.4)),"Rabbit cannot climb the hall steps, stuck at %s"%player.position)
 	check(await walk(foot),"Rabbit cannot leave the hall steps, stuck at %s"%player.position)
+	# Up the steps onto Pip's porch, to his door, and down again.
+	var porch:Vector3=Layout.BUILDINGS[5][1]+Vector3(.72,.05,4.6)
+	player.position=porch
+	await frames(4)
+	check(await walk(porch+Vector3(0,.25,-2.5)),"Rabbit cannot reach the porch door, stuck at %s"%player.position)
+	check(await walk(porch),"Rabbit cannot leave the porch, stuck at %s"%player.position)
 	for key in ["north","south","east","west"]:Input.action_release(key)
 	print("DOORS ",doors," of ",Layout.BUILDINGS.size())
 
@@ -153,7 +165,7 @@ func run():
 		check(Rect2(Vector2.ZERO,screen).grow(-12.).has_point(view),"Clock is off screen from %s, at %s of %s"%[spot,view,screen])
 
 	# The hall stands between the lens and the lane behind it.
-	var hall=world.find_child("Town hall",true,false).find_children("*","MeshInstance3D",true,false)[0]
+	var hall=world.VILLAGE.seen(prop("townhall"))[0]
 	for x in [89.,93.,97.,101.]:
 		for pitch in [.285,.7]:
 			player.position=Vector3(x,1.55,-19)

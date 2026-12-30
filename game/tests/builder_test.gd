@@ -40,6 +40,7 @@ func run() -> void:
 	await tap("catalog")
 	assert(not ui.opened)
 	for key in world.KIT:
+		if world.VILLAGE.ITEMS.has(key):continue # village_props.gd places these
 		assert(world.try_place(Vector3(15,0,4.15),key,PI/4))
 		await physics_frame
 		assert(not world.try_place(Vector3(15,0,4.15),key))

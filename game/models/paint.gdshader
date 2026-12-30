@@ -155,6 +155,8 @@ void fragment(){
 	ALBEDO=mix(painted,vec3(.88,.94,1.)*(.95+.11*grain),snow); if(finish==5){EMISSION=vec3(1.96,.68,.095);}
 	// Village windows glow amber without washing out their bars.
 	if(finish==11){ALBEDO=vec3(.42,.17,.03);float lamp=dab(vec2(p.x+p.z,p.y)*vec2(3.4,2.9));EMISSION=mix(vec3(.48,.10,.0),vec3(1.15,.31,.012),lamp*lamp*1.2);}
+	// Lantern Lane windows are brighter: yellow light with a paler heart.
+	if(finish==22){ALBEDO=vec3(.5,.3,.06);float lamp=dab(vec2(p.x+p.z,p.y)*vec2(2.6,2.2));EMISSION=mix(vec3(1.1,.46,.03),vec3(1.6,.86,.17),lamp);}
 	// Light bounced off the lawn and paving warms shaded plaster, cloth and goods.
 	if(finish==12 || finish==7 || finish==8 || finish==15 || finish==17 || finish==18 || finish==19 || finish==20 || finish==21){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
 	if(finish==10){EMISSION=painted*vec3(.3,.17,.05)*(1.-snow);}

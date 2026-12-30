@@ -1,6 +1,6 @@
 # Cozy Campfire roadmap
 
-**Current focus — Riverbend buildings.** All five terrain art passes are playable. The Riverbend layout is walkable and its routes pass. The town hall, both market stalls, notice board, bakery, tailor, fountain and paved square are finished. The homes are still plain blocks. “Playable” describes the local Godot build. It does not imply release or final art approval.
+**Current focus — Riverbend buildings.** All five terrain art passes are playable. The Riverbend layout is walkable and its routes pass. The town hall, both market stalls, notice board, bakery, tailor, four Lantern Lane homes, fountain and paved square are modelled. All of them can be placed, moved and saved from the editor. “Playable” describes the local Godot build. It does not imply release or final art approval.
 
 ## Where the game stands
 
@@ -25,8 +25,9 @@
 The layout is playable in its own scene, game/riverbend/riverbend.tscn. Open it in Godot and press F6. It keeps separate saves and leaves the main island unchanged. [Review board](../references/reviews/riverbend.html).
 
 - **Checked.** The clock tower shows from the bridge and square. Festival space stays open beside the offset fountain. Streets are 3 m wide and the ramps and lane 3.6 m. Rabbit reaches every door and stall. The loop survives losing either hill route, undo and reload.
-- **Playable.** Town hall, peach stall, flower cart, notice board, bakery, tailor, squirrel fountain and ring-laid square, modelled from the [village studies](../references/drafts/village/README.md). [Art review](../references/reviews/riverbend-art.html).
-- **Next.** Replace the remaining blocks: the four Lantern Lane homes.
+- **Playable.** Town hall, peach stall, flower cart, notice board, bakery, tailor, four Lantern Lane homes, squirrel fountain and ring-laid square, modelled from the [village studies](../references/drafts/village/README.md). [Art review](../references/reviews/riverbend-art.html).
+- **Editable.** Every village building and prop is in the spawn menu and can be moved, turned, copied, deleted, undone and saved. See the [editor guide](WORLD-EDITOR.md#objects).
+- **Next.** Not chosen. The waterline below is the largest open art gap.
 - **Open.** The new bank lacks foam and rocks, and the horizon bend warps deep buildings. No cart exists yet, so only widths were checked.
 
 The studies are proposals. Additional biome studies are concepts, not playable districts.

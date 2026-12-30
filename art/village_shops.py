@@ -243,7 +243,7 @@ def daisy_pot(k, at, r, high, blooms=6):
         k.daisy(p, r * .46, V((math.cos(a) * .5, .6, .7 + math.sin(a) * .3)))
 
 
-def plank_door(k, at, turn, half, spring, colors):
+def plank_door(k, at, turn, half, spring, colors, dressed=True):
     """Arched plank door with a pale emblem and a round brass handle."""
     at = V(at)
     k.arch_solid(at, half + .02, spring, .2, "3b2417", PLAIN, turn)
@@ -254,6 +254,8 @@ def plank_door(k, at, turn, half, spring, colors):
         mid = sum(edge, V((0, 0, 0))) / len(edge)
         rows = [[at + turn @ (mid + (p - mid) * s + V((0, 0, z))) for p in edge] for s, z in ((1, -.02), (1, .06), (.98, .075))]
         k.grid(rows, k.pick(colors), UPRIGHT, True, True)
+    if not dressed:
+        return
     k.arch_frame(at + turn @ V((0, 0, .05)), half, spring, .2, .26, HONEY, 7, 2, "cf9a62", turn)
     for y in (.35, spring * .95):
         k.box(at + turn @ V((-half * .3, y, .09)), (half * 1.15, .07, .03), IRON, METAL, .012, turn)

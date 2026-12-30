@@ -76,7 +76,7 @@ func capture(world) -> Dictionary:
 		"rabbit_outfit":player.get_node("Model").rig.worn.duplicate(),"pip_outfit":panda.rig.worn.duplicate(),
 		"player":coords(safe),"swimming":player.swimming,"yaw":player.get_node("Model").rotation.y,
 		"score":world.games.score,"dusk":camp.dusk,"fire":camp.lit,"lamp":camp.get_node("Lantern").visible,
-		"home":world.home.duplicate(true),"seaside":world.beach.snapshot(),"shell_cove":true,"editable_clearing":true,"starter_layout":layout,"fixtures":fixtures,"pip":coords(panda.position),"route":panda.route,
+		"home":world.home.duplicate(true),"seaside":world.beach.snapshot(),"shell_cove":true,"village":true,"editable_clearing":true,"starter_layout":layout,"fixtures":fixtures,"pip":coords(panda.position),"route":panda.route,
 		"recent":world.get_node("Builder").recent.duplicate()}
 
 func save(world,backup := false) -> String:
@@ -218,7 +218,9 @@ func restore(world,name: String) -> bool:
 		var new_beach_item:bool=not data.get("shell_cove",false) and world.starters[id][1].x>41.
 		if id=="SandFort" and not data.has("seaside"):new_beach_item=true
 		var new_garden_item:bool=data.version==1 and world.starters[id][1].z< -10.
-		if not new_garden_item and not new_beach_item and id!="Cottage" and data.has("starter_layout") and not data.starter_layout.has(id) and (data.get("editable_clearing")==true or not world.get_node("River").forms.has(id)):continue
+		# Village buildings were fixed scenery in older saves.
+		var new_village_item:bool=not data.get("village",false) and world.VILLAGE.ITEMS.has(world.starters[id][0])
+		if not new_garden_item and not new_beach_item and not new_village_item and id!="Cottage" and data.has("starter_layout") and not data.starter_layout.has(id) and (data.get("editable_clearing")==true or not world.get_node("River").forms.has(id)):continue
 		var default_prop: Array=world.starters[id]
 		var saved: Dictionary=data.get("starter_layout",{}).get(id,{})
 		var pos: Vector3=position_of(saved.origin) if saved.has("origin") else default_prop[1]

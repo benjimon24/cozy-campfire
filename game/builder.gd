@@ -545,6 +545,9 @@ func setup(island) -> void:
 	hint.custom_minimum_size.y = 26
 	hint.clip_text = true
 	suggest("")
+	var groups := row()
+	for title_text in ["Props","Buildings","Village"]:
+		group_buttons.append(choice(groups,title_text,set_group.bind(group_buttons.size())))
 	var shelf := GridContainer.new()
 	shelf.columns = 4
 	shelf.add_theme_constant_override("h_separation",7)
@@ -559,6 +562,7 @@ func setup(island) -> void:
 		caption.position = Vector2(0,56)
 		caption.size.x = 83
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	set_group(0)
 	var rotate := row()
 	button(rotate,"Q   Left",turn.bind(-1))
 	rotation_text = label(rotate,"0 deg",15)
@@ -620,6 +624,29 @@ func setup(island) -> void:
 	preview_material.albedo_color = Color(.9,.22,.13)
 	preview_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	hide()
+
+# The menu shows one shelf at a time. Pictures are drawn when a shelf first opens.
+var group_buttons: Array[Button] = []
+var group := 0
+var pictured := {}
+
+func group_of(id: String) -> int:
+	return world.VILLAGE.ITEMS[id].group if world.VILLAGE.ITEMS.has(id) else 0
+
+func set_group(index: int) -> void:
+	group = index
+	for i in group_buttons.size():group_buttons[i].button_pressed=i==index
+	for id in tiles:tiles[id].visible=group_of(id)==index
+	if opened:picture_shelf()
+	panel.reset_size()
+
+func picture_shelf() -> void:
+	for id in tiles:
+		if pictured.has(id) or group_of(id)!=group:continue
+		pictured[id]=true
+		thumbnail(id,tiles[id])
+		# One village model per frame keeps the menu from stalling.
+		if group!=0:await get_tree().process_frame
 
 func thumbnail(id: String,b: Button) -> void:
 	var view := SubViewport.new()
@@ -718,6 +745,7 @@ func select(id: String,options := {}) -> void:
 	entry.text = spec.get("phrase","")
 	suggest(entry.text)
 	key = id
+	if group_of(id)!=group:set_group(group_of(id))
 	for k in tiles:
 		tiles[k].button_pressed = k==("SandFort" if spec.get("tree_form","")=="SandFort" else key)
 	if ghost:
@@ -725,6 +753,7 @@ func select(id: String,options := {}) -> void:
 	ghost = world.visual(key,spec)
 	world.add_child(ghost)
 	for m in ghost.find_children("*","MeshInstance3D",true,false):
+		if m.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:m.hide()
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ghost.visible = false
 	var bounds: Vector3 = world.footprint(key,spec)
@@ -752,9 +781,7 @@ func toggle() -> void:
 	if opened:prior_lod=get_viewport().mesh_lod_threshold
 	get_viewport().mesh_lod_threshold=0. if opened else prior_lod
 	if opened:
-		if not ghost:
-			for id in tiles:
-				thumbnail(id,tiles[id])
+		picture_shelf()
 		recenter()
 		set_page(0)
 		select(key,spec)
@@ -930,7 +957,7 @@ func _physics_process(_delta: float) -> void:
 		grid.mesh.size=Vector2.ONE*step*10.
 	grid.position=p+Vector3.UP*.057
 	grid.visible=snap and showing
-	outline.position=p+Vector3.UP*.078
+	outline.position=world.middle(p,key,yaw,spec)+Vector3.UP*.078
 	outline.rotation.y=yaw
 	outline.visible=showing or (selected!=null and not dragging)
 	ghost.visible=showing

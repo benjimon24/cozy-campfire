@@ -7,6 +7,10 @@ var camera
 func _initialize():
 	run.call_deferred()
 
+func prop(kind:String):
+	for obj in world.get_node("Objects").get_children():
+		if obj.get_meta("kind")==kind:return obj
+
 func frames(n):
 	for i in n:await physics_frame
 
@@ -101,5 +105,34 @@ func run():
 			look(shop+Vector3(4.4,4.2,15.5),shop+Vector3(3.8,2.3,0),36.)
 			await frames(8)
 			photo("Shops"+row[0])
+	# Lantern Lane at dusk, from the angles in the study.
+	settings.choose("time",1)
+	settings.choose("weather",0)
+	settings.choose("season",1)
+	await frames(200)
+	# The hall, cherry and garden trees stand between these cameras and the homes.
+	var front:=[prop("townhall"),prop("peach_stall")]
+	for item in camera.obstacles:
+		if item.tree and item.anchor.global_position.z> -19. and item.anchor.global_position.x>80.:front.append(item.anchor)
+	for item in front:if item:item.hide()
+	# The lamp at the foot of the lane stands right in front of the lens.
+	for lamp in world.get_node("Objects").get_children():
+		if lamp.get_meta("kind","")=="lantern" and lamp.position.x<92. and lamp.position.z< -16.:lamp.hide()
+	var lane:=[["RabbitHome",3,Vector3(-3.6,2.7,12.),Vector3(-.1,2.35,.6),31.],["LavenderHome",4,Vector3(-5.,3.9,11.4),Vector3(.9,2.3,.4),33.],["PipHome",5,Vector3(-3.4,2.6,12.6),Vector3(.7,2.4,.8),33.],["HilltopHome",6,Vector3(6.6,4.2,11.6),Vector3(0,2.2,.4),31.]]
+	for row in lane:
+		var home:Vector3=Layout.BUILDINGS[row[1]][1]
+		look(home+row[2],home+row[3],row[4])
+		await frames(8)
+		photo(row[0])
+	look(Vector3(98.4,5.6,-9.),Vector3(99.4,3.1,-23.),58.)
+	await frames(8)
+	photo("LaneStreet")
+	settings.choose("time",0)
+	await frames(200)
+	photo("LaneDay")
+	settings.choose("season",3)
+	settings.choose("weather",4)
+	await frames(200)
+	photo("LaneSnow")
 	print("PASS riverbend art capture")
 	quit()

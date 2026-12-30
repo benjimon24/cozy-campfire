@@ -18,6 +18,8 @@ Stairs cover existing paint with a timber base. Remove the stairs to reveal that
 
 ## Objects
 
-Use the Objects tab to place or edit props. Check paths after moving large objects.
+Use the Objects tab to place or edit props. It has three shelves: Props, Buildings and Village. You can also type a name, such as bakery or red maple, with the usual size and colour words. Check paths after moving large objects.
+
+Village buildings need level ground for their whole yard. Lights, chimney smoke and steps move with them. Buildings have no interiors yet. Riverbend saves made before buildings became editable load with the village in its original place.
 
 [Visual review](../references/reviews/world-editor.html)

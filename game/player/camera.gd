@@ -9,7 +9,6 @@ var sitting := 0.0
 var floor_height := 0.0
 var lens := CameraAttributesPractical.new()
 # Spots in front of tall landmarks. Step back and look up a little near them.
-var vistas:Array[Vector3]=[]
 
 var orbit=preload("res://player/orbit.gd").new()
 
@@ -42,7 +41,9 @@ func _process(delta: float) -> void:
 		floor_height = lerpf(floor_height,target.global_position.y,1.-exp(-10.*delta))
 	focus.y = .85+lerpf(floor_height,target.global_position.y,.3)
 	var tall:=0.
-	for spot in vistas:tall=maxf(tall,1.-smoothstep(3.,8.5,(center-spot).slide(Vector3.UP).length()))
+	for hall in get_tree().get_nodes_in_group("vistas"):
+		var spot: Vector3=hall.to_global(Vector3(0,0,5.5))
+		tall=maxf(tall,1.-smoothstep(3.,8.5,(center-spot).slide(Vector3.UP).length()))
 	tall*=1.-smoothstep(.42,.7,orbit.pitch)
 	focus.y+=1.35*tall
 	global_position = focus + (Vector3(0,sin(orbit.pitch)-.05*tall,cos(orbit.pitch))*11.78*orbit.distance*(1.+.2*tall)).lerp(Vector3(0,14,17),t)
@@ -114,6 +115,9 @@ class Obstacle:
 		fade = value
 		for mesh in parts:
 			mesh.transparency = smoothstep(0.,1.,fade)*.97
+			# A faded building still lights every hidden layer. Skip drawing it
+			# once clear. Its separate shadow mesh stays.
+			if close:mesh.visible = fade < 1.
 
 var obstacles: Array[Obstacle] = []
 
@@ -148,6 +152,13 @@ func register_obstacle(anchor: Node3D, meshes: Array, tree: bool) -> void:
 		return
 	obstacles.append(item)
 	anchor.tree_exiting.connect(func(): obstacles.erase(item),CONNECT_ONE_SHOT)
+
+# Fade a roof beside the lane too, before it fills half the view.
+func fade_early(anchor: Node3D) -> void:
+	for item in obstacles:
+		if item.anchor!=anchor:continue
+		item.close=true
+		item.bounds=AABB(item.bounds.position-Vector3(4,0,0),item.bounds.size+Vector3(8,0,0))
 
 func clear_fades() -> void:
 	for item in obstacles:

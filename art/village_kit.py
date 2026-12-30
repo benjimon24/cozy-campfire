@@ -5,7 +5,7 @@ Materials are named HEX_FINISH. Game code reads that name and applies paint.gdsh
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix, Quaternion
 
-PLAIN, STONE, GLOW, FELT, FRUIT, METAL, PANE, LIME, WOOL, BRASS, CARVED, CORKBOARD, WOOD, UPRIGHT, BREAD = 0, 3, 5, 7, 8, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21
+PLAIN, STONE, GLOW, FELT, FRUIT, METAL, PANE, LIME, WOOL, BRASS, CARVED, CORKBOARD, WOOD, UPRIGHT, BREAD, LAMPLIT = 0, 3, 5, 7, 8, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22
 V = Vector
 UP = V((0, 1, 0))
 
@@ -234,12 +234,12 @@ class Kit:
         self.box(V(at) + turn @ V((0, -size * .2, 0)), (size * .13, size * .5, size * .14), color, finish, size * .04, turn)
 
     # Shingle laid over a curved surface. place(u, v) gives a point for u in -1..1 across, v in 0..1 down.
-    def shingle(self, place, thick, lift, color, finish=FELT, vein=None):
-        steps = (0, .25, .5, .64, .76, .86, .93, .975, 1)
+    def shingle(self, place, thick, lift, color, finish=FELT, vein=None, tip=.3):
+        steps = (0, .25, .5, .64, .76, .86, .93, .975, 1) if tip == .3 else (0, .2, .36, .5, .6, .7, .79, .87, .93, .97, .992, 1)
         rows, normals = [], []
         for v in steps:
             half = 1 if v < .5 else max(.0, 1 - ((v - .5) / .5) ** 2.7) ** .43
-            half = max(half, .3)
+            half = max(half, tip)
             row, norm = [], []
             for j in range(7):
                 u = (j / 3 - 1) * half
@@ -254,7 +254,18 @@ class Kit:
             rows.append(row)
             normals.append(norm)
         self.slab(rows, normals, thick * .85, color, finish)
-        if vein:
+        if vein and tip == .12:
+            # Leaf veins ride just above the domed surface and run to the edge.
+            def on(u, v):
+                i = min(range(len(steps)), key=lambda k: abs(steps[k] - v))
+                n = normals[i][3]
+                dome = thick * (1 - .28 * abs(u) ** 3 - .3 * max(0, (v - .75) / .25) ** 3)
+                return place(u, v) + n * (lift * (.15 + v) + dome + .006)
+            self.tube([on(0, .04 + .9 * i / 12) for i in range(13)], .012, vein, FELT, 4)
+            for v in (.22, .36, .5, .63):
+                for s in (-1, 1):
+                    self.tube([on(s * .78 * i / 5, v + .2 * i / 5) for i in range(6)], .008, vein, FELT, 3)
+        elif vein:
             def on(u, v):
                 i = max(range(len(steps)), key=lambda k: -abs(steps[k] - v))
                 n = normals[i][3]

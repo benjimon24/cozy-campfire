@@ -1,9 +1,9 @@
-"""Build Riverbend's town hall, peach stall, square furniture and shops. Run from the project root:
+"""Build Riverbend's town hall, peach stall, square furniture, shops and homes. Run from the project root:
 
 blender -b --factory-startup --python-exit-code 1 -P art/village.py
 
 This replaces art/Village.blend and its models. Export hand edits with art/export.py instead.
-Reference: references/drafts/village/02-town-hall-square.png and 03-market-and-shops.png.
+Reference: references/drafts/village/02-town-hall-square.png, 03-market-and-shops.png and 04-lantern-lane.png.
 """
 import bpy, math, sys
 from pathlib import Path
@@ -458,12 +458,12 @@ def steps(k, floor):
             k.beam(place(a, high(a) - .05), place(b, high(b) - .05), .17, .46, k.pick(ROCK), CARVED, .06, .01, V((1, 0, 0)))
 
 
-for part in ("village_stall.py", "village_fountain.py", "village_square.py", "village_shops.py"):
+for part in ("village_stall.py", "village_fountain.py", "village_square.py", "village_shops.py", "village_homes.py"):
     exec(compile((HERE / part).read_text(), part, "exec"))
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain), ("flower_cart", flower_cart), ("notice_board", notice_board), ("bakery", bakery), ("tailor", tailor)):
+    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain), ("flower_cart", flower_cart), ("notice_board", notice_board), ("bakery", bakery), ("tailor", tailor), ("rabbit_home", rabbit_home), ("lavender_home", lavender_home), ("pip_home", pip_home), ("maple", maple), ("hilltop_home", hilltop_home), ("carrot_bed", carrot_bed), ("mailbox", mailbox), ("lavender_planter", lavender_planter), ("washing_line", washing_line), ("tea_set", tea_set), ("flower_barrel", flower_barrel)):
         group = bpy.data.collections.new(name)
         bpy.context.scene.collection.children.link(group)
         print("FACES", name, build().finish(group))

@@ -24,7 +24,7 @@ The builder emits shoreline points and obstacle rectangles in Blender XY. Godot 
 
 ## Riverbend village
 
-Village.blend holds the town hall, peach stall, fountain, flower cart, notice board, bakery and tailor, one top-level collection each. Export hand edits with the first command below. The second rebuilds the source and the models from village.py, village_stall.py, village_fountain.py, village_square.py and village_shops.py, and replaces manual edits. Shared shapes live in village_kit.py.
+Village.blend holds the town hall, peach stall, fountain, flower cart, notice board, bakery, tailor, four homes, maple and six yard pieces, one top-level collection each. Export hand edits with the first command below. The second rebuilds the source and the models from village.py, village_stall.py, village_fountain.py, village_square.py, village_shops.py and village_homes.py, and replaces manual edits. Shared shapes live in village_kit.py.
 
 ```
 blender -b art/Village.blend --python-exit-code 1 -P art/export.py

@@ -1,7 +1,8 @@
 extends RefCounted
 
 # Archetype, canonical name and aliases. Longest noun phrase wins.
-const NOUNS := {
+const VILLAGE := preload("res://riverbend/kit.gd")
+static var NOUNS := with_village({
 	"orchard":["plant","orchard tree","tree","apple tree","orange tree","orchard"],
 	"cherry":["plant","cherry tree","blossom tree","cherry","sakura"],
 	"flowers":["plant","flowers","flower","daisies","flower patch"],
@@ -17,7 +18,7 @@ const NOUNS := {
 	"ball":["ball","soccer ball","ball","football","kickball"],
 	"goal":["goal_target","soccer net","net","goalpost","goal","soccer goal"],
 	"apple":["food","apple","fruit"],
-	"guitar":["instrument","guitar","instrument","acoustic guitar"]}
+	"guitar":["instrument","guitar","instrument","acoustic guitar"]})
 const WORDS := {
 	"giant":["huge","big","colossal","massive","enormous"],
 	"tiny":["mini","little","small"],
@@ -30,6 +31,10 @@ const WORDS := {
 	"golden":["gold","gilded"],
 	"blue":["azure","sky"]}
 const TINT := {"fiery":"ff7633","frozen":"80e9ff","spooky":"ad7ef8","pink":"ff91bd","golden":"ffd34c","blue":"53acfa","steam":"deded8"}
+
+static func with_village(base: Dictionary) -> Dictionary:
+	for key in VILLAGE.ITEMS:base[key]=VILLAGE.ITEMS[key].words
+	return base
 
 static func parse(text: String) -> Dictionary:
 	var phrase := " ".join(text.to_lower().strip_edges().replace("_"," ").split(" ",false))
