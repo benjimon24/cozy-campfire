@@ -144,6 +144,19 @@ func run():
 		var screen:Vector2=root.get_visible_rect().size
 		check(Rect2(Vector2.ZERO,screen).grow(-12.).has_point(view),"Clock is off screen from %s, at %s of %s"%[spot,view,screen])
 
+	# The hall stands between the lens and the lane behind it.
+	var hall=world.find_child("Town hall",true,false).find_children("*","MeshInstance3D",true,false)[0]
+	for x in [89.,93.,97.,101.]:
+		for pitch in [.285,.7]:
+			player.position=Vector3(x,1.55,-19)
+			camera.orbit.pitch=pitch
+			await frames(60)
+			check(hall.transparency>.9,"Town hall hides the lane at %s, pitch %s"%[x,pitch])
+	camera.orbit.pitch=.285
+	player.position=Vector3(98.6,.05,-3.2)
+	await frames(60)
+	check(hall.transparency==0.,"Town hall fades from the square")
+
 	# The village must stay a loop when either hill route is removed.
 	var lane:=Vector3(100,1.5,-19)
 	var full:Dictionary=works.snapshot()

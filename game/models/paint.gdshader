@@ -53,6 +53,27 @@ void fragment(){
 		c*=vec3(.87,.92,1.)*mix(.59,1.,smoothstep(-.61,-.22,p.y));
 	}else if(finish==4){
 		value+=.27*wash+.20*strokes;
+	}else if(finish==7){
+		// Felt. Short fibres lie in two directions over a soft mottle.
+		float lie=dab(uv*vec2(140.,26.)+wash*3.)-.5;
+		float cross_lie=dab(uv*vec2(31.,125.)-wash*2.)-.5;
+		value=1.+.22*wash+.2*lie+.2*cross_lie+.08*grain;
+	}else if(finish==8){
+		// Fruit. The blush is painted on the vertices.
+		c=COLOR.rgb;
+		value=1.+.08*wash+.07*grain;
+	}else if(finish==9){
+		// Upright timber.
+		float across=p.x*.8+p.z;
+		float ring=across*75.+3.*dab(vec2(across*4.,p.y*2.3));
+		value=1.+.2*wash+.12*sin(ring)+.09*sin(ring*2.3)+.3*(dab(vec2(across*44.,p.y*3.))-.5);
+		c*=vec3(1.,.94,.86);
+	}else if(finish==10){
+		value=1.+.1*wash+.05*grain;
+	}else if(finish==12){
+		// Hand-laid plaster: broad warm mottling and shallow trowel marks.
+		float trowel=dab(uv*vec2(5.,9.)+wash*2.)-.5;
+		value=1.+.16*wash+.13*trowel+.1*strokes+.07*grain;
 	}
 	float green=smoothstep(.015,.13,c.g-max(c.r,c.b));
 	float plant=max(float(foliage),green*float(finish==4));
@@ -73,6 +94,12 @@ void fragment(){
 	float snow=season_mix.w*cover*(1.-float(finish==5));
 	vec3 painted=c*value*(1.-.21*weather_mix.x);
 	ALBEDO=mix(painted,vec3(.88,.94,1.)*(.95+.11*grain),snow); if(finish==5){EMISSION=vec3(1.96,.68,.095);}
+	// Village windows glow amber without washing out their bars.
+	if(finish==11){ALBEDO=vec3(.42,.17,.03);EMISSION=vec3(.8,.29,.03)*(.62+.5*dab(p.xy*vec2(2.6,2.1)));}
+	// Light bounced off the lawn and paving warms shaded plaster, cloth and goods.
+	if(finish==12 || finish==7 || finish==8){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
+	if(finish==10){EMISSION=painted*vec3(.3,.17,.05)*(1.-snow);}
 	ROUGHNESS=mix(.87,.37,weather_mix.x*(1.-snow));
 	SPECULAR=.23;
+	if(finish==10){ROUGHNESS=.5;SPECULAR=.42;}
 }

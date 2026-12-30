@@ -1,6 +1,6 @@
 # Cozy Campfire roadmap
 
-**Current focus — Riverbend buildings.** All five terrain art passes are playable. The Riverbend layout works as plain blocks and its routes pass. The next step is final art for the town hall, stalls, shops and homes. “Playable” describes the local Godot build. It does not imply release or final art approval.
+**Current focus — Riverbend buildings.** All five terrain art passes are playable. The Riverbend layout is walkable and its routes pass. The town hall and peach stall are modelled. The other buildings are still plain blocks. “Playable” describes the local Godot build. It does not imply release or final art approval.
 
 ## Where the game stands
 
@@ -25,7 +25,8 @@
 The layout is playable in its own scene, game/riverbend/riverbend.tscn. Open it in Godot and press F6. It keeps separate saves and leaves the main island unchanged. [Review board](../references/reviews/riverbend.html).
 
 - **Checked.** The clock tower shows from the bridge and square. Festival space stays open beside the offset fountain. Streets are 3 m wide and the ramps and lane 3.6 m. Rabbit reaches every door and stall. The loop survives losing either hill route, undo and reload.
-- **Next.** Replace the blocks with modelled buildings, following the [four village studies](../references/drafts/village/README.md). Start with the town hall and one market stall.
+- **Playable.** Town hall and peach stall, modelled from the [village studies](../references/drafts/village/README.md). [Art review](../references/reviews/riverbend-art.html).
+- **Next.** Replace the remaining blocks: flower cart, notice board, fountain, shops and homes. Repave the square in pinkish stone.
 - **Open.** The new bank lacks foam and rocks, the square has a ragged edge, and the horizon bend warps deep buildings. No cart exists yet, so only widths were checked.
 
 The studies are proposals. Additional biome studies are concepts, not playable districts.

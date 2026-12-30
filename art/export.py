@@ -15,6 +15,10 @@ if key == "panda":
     helper = source.parent / "pip_export.py"
     exec(compile(helper.read_text(),str(helper),"exec"))
     export_pip(output)
+elif key == "village":
+    helper = source.parent / "village_export.py"
+    exec(compile(helper.read_text(),str(helper),"exec"))
+    export_village(output.parent / "riverbend")
 elif key == "rabbit":
     helper = source.parent / "rabbit_export.py"
     exec(compile(helper.read_text(),str(helper),"exec"))

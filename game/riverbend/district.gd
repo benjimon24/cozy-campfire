@@ -12,7 +12,7 @@ const FESTIVAL:=Vector3(101.2,0,-.6)
 const FESTIVAL_RADIUS:=4.6
 # name, position, footprint, wall height, roof height, wall, roof, door offset
 const BUILDINGS:=[
-	["Town hall",Vector3(97,0,-12.6),Vector2(11,5.5),3.6,2.7,"efe0c2","7f9d63",Vector3(0,0,2.75)],
+	["Town hall",Vector3(97,0,-12.6),Vector2(11,5.5),3.2,2.4,"efe0c2","7f9d63",Vector3(0,0,4.1)],
 	["Bakery",Vector3(118.2,0,-6.6),Vector2(6,5),3.1,2.3,"f0cf8b","c9775a",Vector3(0,0,2.5)],
 	["Tailor",Vector3(126.2,0,-6.6),Vector2(6,5),3.1,2.5,"9fc0bb","6d9474",Vector3(0,0,2.5)],
 	["Rabbit's home",Vector3(90.6,1.5,-22.7),Vector2(5,4.4),2.5,2.1,"efe3cc","7d9b6a",Vector3(0,0,2.2)],
@@ -183,7 +183,49 @@ func solid(title:String,at:Vector3,size:Vector3)->StaticBody3D:
 	body.add_child(shape)
 	return body
 
+const AWNING:=["ffe4c2","e85a45"]
+
+# Finished art from art/Village.blend. Material names read HEX_FINISH.
+func model(parent:Node3D,title:String)->Array:
+	var scene:Node3D=load("res://models/riverbend/%s.glb"%title).instantiate()
+	parent.add_child(scene)
+	var meshes:=scene.find_children("*","MeshInstance3D",true,false)
+	for node in meshes:
+		var code:PackedStringArray=node.mesh.surface_get_material(0).resource_name.split("_")
+		node.material_override=paint(code[0],int(code[1]))
+		# Goods under the awning stay sunlit, as in the study.
+		if code[0] in AWNING:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return meshes
+
+func barrier(body:StaticBody3D,at:Vector3,size:Vector3,tilt:=0.):
+	var shape:=CollisionShape3D.new()
+	shape.shape=BoxShape3D.new()
+	shape.shape.size=size
+	shape.position=at
+	shape.rotation.x=tilt
+	body.add_child(shape)
+
+func town_hall(row:Array,camera):
+	var body:=solid(row[0],row[1],Vector3(row[2].x,row[3],row[2].y))
+	barrier(body,Vector3(0,1.6,2.75),Vector3(4.6,3.2,.9))
+	# A ramp under the front steps, with a cheek wall and urn on each side.
+	barrier(body,Vector3(0,.2,4.02),Vector3(3.3,.12,1.72),atan2(.6,1.55))
+	for s in [-1,1]:
+		barrier(body,Vector3(s*1.86,.33,3.95),Vector3(.4,.66,1.4))
+		barrier(body,Vector3(s*2.5,.6,3.9),Vector3(.8,1.2,.8))
+		var glow:=OmniLight3D.new()
+		glow.position=Vector3(s*2.02,2.4,3.75)
+		glow.light_color=Color("ffb45c")
+		glow.light_energy=1.1
+		glow.omni_range=3.4
+		body.add_child(glow)
+	camera.register_obstacle(body,model(body,"townhall"),false)
+	fade_early(camera)
+
 func house(row:Array,camera):
+	if row[0]=="Town hall":
+		town_hall(row,camera)
+		return
 	var foot:Vector2=row[2]
 	var body:=solid(row[0],row[1],Vector3(foot.x,row[3],foot.y))
 	piece(body,block(Vector3(foot.x,row[3],foot.y)),Vector3.UP*row[3]*.5,row[5])
@@ -195,28 +237,25 @@ func house(row:Array,camera):
 	piece(body,roof,Vector3.UP*(row[3]+row[4]*.5),row[6]).rotation.y=PI*.5
 	piece(body,block(Vector3(1.5,2.1,.14)),row[7]+Vector3.UP*1.05,"d1705e")
 	if row[0]=="Bakery":piece(body,block(Vector3(.14,2.1,1.3)),SIDE_DOOR-row[1]+Vector3.UP*1.05,"d1705e")
-	if row[0]=="Town hall":
-		piece(body,block(Vector3(2.6,5.4,2.2)),Vector3(0,row[3]+2.,2.05),row[5])
-		var dome:=SphereMesh.new()
-		dome.radius=1.12
-		dome.height=2.4
-		piece(body,dome,Vector3(0,row[3]+4.8,2.05),"b8794f")
-		var face:=CylinderMesh.new()
-		face.top_radius=.92
-		face.bottom_radius=.92
-		face.height=.12
-		piece(body,face,CLOCK-row[1],"fff6dc").rotation.x=PI*.5
 	camera.register_obstacle(body,body.find_children("*","MeshInstance3D",true,false),false)
-	# Fade a roof beside the lane too, before it fills half the view.
-	camera.obstacles.back().close=true
-	var bounds: AABB=camera.obstacles.back().bounds
-	camera.obstacles.back().bounds=AABB(bounds.position-Vector3(4,0,0),bounds.size+Vector3(8,0,0))
-const CLOCK:=Vector3(97,7.1,-9.35)
+	fade_early(camera)
+
+# Fade a roof beside the lane too, before it fills half the view.
+func fade_early(camera):
+	var item=camera.obstacles.back()
+	item.close=true
+	item.bounds=AABB(item.bounds.position-Vector3(4,0,0),item.bounds.size+Vector3(8,0,0))
+
+const CLOCK:=Vector3(97,4.42,-9.2)
 
 func furnish(world):
 	var camera=world.get_node("Camera")
 	for row in BUILDINGS:house(row,camera)
-	for row in STALLS:
+	var peach:=solid(STALLS[0][0],STALLS[0][1],Vector3(3.4,1.,1.7))
+	barrier(peach,Vector3(-1.4,.3,1.),Vector3(1.4,.6,.7))
+	barrier(peach,Vector3(1.72,.3,.82),Vector3(.6,.6,.6))
+	camera.register_obstacle(peach,model(peach,"peach_stall"),false)
+	for row in STALLS.slice(1):
 		var cart:=solid(row[0],row[1],Vector3(2.8,1.,1.5))
 		piece(cart,block(Vector3(2.8,.9,1.5)),Vector3.UP*.45,"b58455",1)
 		for x in [-1.25,1.25]:

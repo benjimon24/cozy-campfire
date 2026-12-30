@@ -22,6 +22,17 @@ blender -b --factory-startup --python-exit-code 1 -P art/build.py
 
 The builder emits shoreline points and obstacle rectangles in Blender XY. Godot maps them to X and negative Z. Manual mesh export preserves the existing layout file. When moving solid features, update their layout entries too. Bridge collision and the gaps in the bank barriers live in game/river.gd. Keep them aligned when moving the crossing. The distant waterfall plateau is scenery.
 
+## Riverbend village
+
+Village.blend holds the town hall and peach stall, one top-level collection each. Export hand edits with the first command below. The second rebuilds the source and both models from village.py and village_stall.py, and replaces manual edits. Shared shapes live in village_kit.py.
+
+```
+blender -b art/Village.blend --python-exit-code 1 -P art/export.py
+blender -b --factory-startup --python-exit-code 1 -P art/village.py
+```
+
+Material names read HEX_FINISH. The number selects a finish in game/models/paint.gdshader. The models go to game/models/riverbend/.
+
 ## Verify
 
 ```
