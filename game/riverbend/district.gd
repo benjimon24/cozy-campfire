@@ -231,6 +231,9 @@ func replant():
 	if is_instance_valid(wildlife.beds):due=.6
 
 func _process(dt:float):
+	# The raised camera sees the most and the farthest, so distant shapes simplify sooner.
+	var camera=river.get_parent().get_node_or_null("Camera")
+	if camera and camera.get("orbit"):get_viewport().mesh_lod_threshold=lerpf(1.,2.6,smoothstep(.35,.65,camera.orbit.pitch))
 	if due<0.:return
 	due-=dt
 	if due<0.:plant()
@@ -261,7 +264,7 @@ func furnish(world):
 	clear_air(world)
 	# Nothing past the far shore needs a shadow. A shorter range also sharpens near ones.
 	world.get_node("Sun").directional_shadow_max_distance=60.
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	fit_window()
 	get_viewport().size_changed.connect(fit_window)
 	var planks:=Node3D.new()

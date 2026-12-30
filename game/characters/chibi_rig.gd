@@ -4,7 +4,7 @@ extends Skeleton3D
 const SOURCE = {"rabbit":preload("res://models/rabbit.glb"),"pip":preload("res://models/kit/panda.glb")}
 # Riverbend villagers use Pip's pivots. Their clothes belong to the figure, so
 # they skip the wardrobe that Rabbit and Pip share.
-const FOLK = ["squirrel","sheep","dog","fox"]
+const FOLK = ["squirrel","sheep","dog","fox","raccoon","cat","bear"]
 const FINISH = {"fur":0,"fleece":0,"weave":1,"thread":1,"knit":2,"leather":3,"eye":4,"satin":5,"glint":6,"metal":7,"velvet":8}
 const SLOTS = {"Shirt":"shirt","Sleeve":"shirt","Overalls":"suit","Trousers":"bottom","Vest":"vest","Shoes":"shoes","Pack":"back","Scarf":"neck"}
 const ITEMS = {"shirt":["rabbit","pip"],"bottom":["pip"],"vest":["pip",""],"suit":["rabbit",""],"shoes":["rabbit",""],"back":["rabbit",""],"neck":["rabbit","pip",""]}

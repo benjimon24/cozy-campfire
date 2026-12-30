@@ -11,7 +11,8 @@ void vertex(){
 	else VERTEX=roll_ground(VERTEX,MODEL_MATRIX);
 }
 void fragment(){
-	vec3 n=normalize(lie);
+	// Opposed corners can cancel to nothing. A zero length here would flash white.
+	vec3 n=dot(lie,lie)>1e-8 ? normalize(lie) : VIEW;
 	NORMAL=n;
 	float rim=pow(1.-clamp(dot(n,VIEW),0.,1.),3.);
 	ALBEDO=COLOR.rgb;

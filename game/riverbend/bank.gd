@@ -40,8 +40,9 @@ func build(ring:Array[Vector3],surface:Material,rocks:Array):
 		var scene:Node3D=load("res://models/riverbend/%s.glb"%key[0]).instantiate()
 		for part in scene.find_children("*","MeshInstance3D",true,false):
 			var code:PackedStringArray=part.mesh.surface_get_material(0).resource_name.split("_")
-			if code[0]=="shadow":continue
-			scatter(part.mesh,KIT.paint(code[0],int(code[1])),stones[key],code[1]=="23")
+			# Each stone ships with one thinned copy that casts for all its parts.
+			if code[0]=="shadow":scatter(part.mesh,KIT.paint("ffffff"),stones[key],GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+			else:scatter(part.mesh,KIT.paint(code[0],int(code[1])),stones[key],GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 		scene.free()
 	var turf:={}
 	var count:=roundi(length/SPAN)
@@ -51,7 +52,11 @@ func build(ring:Array[Vector3],surface:Material,rocks:Array):
 		var basis:=Basis(UP.cross(spot[1]),UP,spot[1]).scaled(Vector3(1.04*length/count,1.,1.))
 		add(turf,[rng.randi()%3,quarter(spot[1])],Transform3D(basis,Vector3(spot[0].x,.03,spot[0].z)))
 	var fringes:=[]
-	for i in 3:fringes.append(fringe(70+i))
+	# A second copy with a fifth of the blades, each wider, casts the shade.
+	var shades:=[]
+	for i in 3:
+		fringes.append(fringe(70+i))
+		shades.append(fringe(70+i,136,1.9))
 	# Daisy clumps sit just inside the lip, a few metres apart.
 	var clumps:=[]
 	for i in 4:clumps.append(clump(90+i))
@@ -64,8 +69,10 @@ func build(ring:Array[Vector3],surface:Material,rocks:Array):
 		if rocks.any(func(r):return Vector2(r[1]-spot[0].x,r[2]-spot[0].z).length()<1.5):continue
 		var size:=rng.randf_range(1.8,2.5)
 		add(beds,[rng.randi()%4,quarter(spot[1])],Transform3D(Basis(UP,rng.randf_range(-.6,.6)).scaled(Vector3.ONE*size),spot[0]-spot[1]*rng.randf_range(-.02,.26)+UP*.05))
-	for key in beds:scatter(clumps[key[0]],surface,beds[key],true)
-	for key in turf:scatter(fringes[key[0]],surface,turf[key],true)
+	for key in beds:scatter(clumps[key[0]],surface,beds[key],GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	for key in turf:
+		scatter(fringes[key[0]],surface,turf[key],GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		scatter(shades[key[0]],surface,turf[key],GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 
 func add(table:Dictionary,key:Array,where:Transform3D):
 	if not table.has(key):table[key]=[]
@@ -84,7 +91,7 @@ func along(ring:Array[Vector3],distance:float)->Array:
 		distance-=span
 	return along(ring,distance)
 
-func scatter(mesh:Mesh,material:Material,spots:Array,shadow:bool):
+func scatter(mesh:Mesh,material:Material,spots:Array,shadow:GeometryInstance3D.ShadowCastingSetting):
 	var many:=MultiMesh.new()
 	many.transform_format=MultiMesh.TRANSFORM_3D
 	many.mesh=mesh
@@ -94,7 +101,7 @@ func scatter(mesh:Mesh,material:Material,spots:Array,shadow:bool):
 	node.multimesh=many
 	node.material_override=material
 	node.extra_cull_margin=4.
-	if not shadow:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.cast_shadow=shadow
 	add_child(node)
 
 # One metre of turf that rolls over the edge, under a pile of short fat blades.
@@ -102,7 +109,7 @@ func scatter(mesh:Mesh,material:Material,spots:Array,shadow:bool):
 func hang(x:float,phase:float)->float:
 	return .17+.08*sin(TAU*x)+.05*sin(TAU*2.*x+1.3)+.04*phase*sin(PI*(x+.5))
 
-func fringe(seed:int)->ArrayMesh:
+func fringe(seed:int,blades:=680,broad:=1.)->ArrayMesh:
 	meadow.rng.seed=seed
 	var phase:=meadow.rng.randf_range(-1.,1.)
 	var st:=SurfaceTool.new()
@@ -118,7 +125,7 @@ func fringe(seed:int)->ArrayMesh:
 				st.set_uv2(Vector2(.1,0))
 				st.set_normal(quad[j][1])
 				st.add_vertex(quad[j][0])
-	for i in 680:
+	for i in blades:
 		var x:=meadow.rng.randf_range(-.5,.5)
 		var t:=lerpf(-.06,1.,meadow.rng.randf())
 		var root:=roll(x,t,phase)
@@ -129,7 +136,7 @@ func fringe(seed:int)->ArrayMesh:
 		var size:=meadow.rng.randf_range(.07,.13)
 		# The pile darkens as it turns under the lip.
 		meadow.shade=lerpf(.95,.05,smoothstep(.35,.95,t))
-		meadow.leaf(root[0]-n*.012,down*size,(n+Vector3.UP*.3).normalized(),size*.21,17)
+		meadow.leaf(root[0]-n*.012,down*size,(n+Vector3.UP*.3).normalized(),size*.21*broad,17)
 	meadow.shade=1.
 	meadow.st=null
 	return st.commit()

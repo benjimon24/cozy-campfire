@@ -1,6 +1,10 @@
 extends CanvasLayer
 
 const UI=preload("res://bag.gd")
+const BUBBLE=preload("res://speech_bubble.gd")
+# Laid out for a 720 pixel tall window, with the lettering size of each part.
+const CARD=Vector2(720,204)
+const PARTS={"title":[Rect2(32,14,656,36),27],"words":[Rect2(32,54,656,82),27],"leave":[Rect2(352,146,160,44),20],"forward":[Rect2(524,146,164,44),20]}
 @onready var world=get_parent()
 @onready var player=world.get_node("Player")
 var npc
@@ -8,6 +12,8 @@ var card=Panel.new()
 var title=Label.new()
 var words=Label.new()
 var forward
+var leave
+var resized=-1.
 var page=0
 var lines=[]
 var wait=0.
@@ -18,14 +24,17 @@ func _ready():
 	var shield=Control.new()
 	add_child(shield)
 	shield.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	UI.place(shield,card,Rect2(0,0,654,155))
+	UI.place(shield,card,Rect2(Vector2.ZERO,CARD))
 	card.add_theme_stylebox_override("panel",UI.paper("fff5df",32,"ecce9d"))
-	UI.place(card,title,Rect2(26,11,600,30),21)
+	UI.place(card,title,PARTS.title[0])
 	title.add_theme_color_override("font_color",Color("226957"))
-	UI.place(card,words,Rect2(26,45,604,54),19)
+	UI.place(card,words,PARTS.words[0])
 	words.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	UI.button(card,"Esc   Goodbye",Rect2(310,104,150,38),finish)
-	forward=UI.button(card,"E   Next",Rect2(470,104,155,38),advance)
+	leave=UI.button(card,"Esc   Goodbye",PARTS.leave[0],finish)
+	forward=UI.button(card,"E   Next",PARTS.forward[0],advance)
+	for part in [title,words,leave,forward]:part.add_theme_font_override("font",BUBBLE.lettering())
+	words.add_theme_color_override("font_color",BUBBLE.INK)
+	words.add_theme_constant_override("line_spacing",0)
 
 func begin(other):
 	npc=other
@@ -59,6 +68,17 @@ func begin(other):
 	words.text=lines[0]
 	forward.text="E   Next"
 	show()
+
+# Sizes every part for the window. Scaling the finished card would blur its lettering.
+func fit(unit:float):
+	if is_equal_approx(resized,unit):return
+	resized=unit
+	card.size=CARD*unit
+	for part in PARTS:
+		var node=get(part)
+		node.add_theme_font_size_override("font_size",roundi(PARTS[part][1]*unit))
+		node.position=PARTS[part][0].position*unit
+		node.size=PARTS[part][0].size*unit
 
 func animate_line():
 	if npc.rig:npc.rig.hear_line()
@@ -100,8 +120,8 @@ func _physics_process(dt):
 		finish()
 		return
 	var size=get_viewport().get_visible_rect().size
-	card.scale=Vector2.ONE*minf(1.,minf((size.x-28.)/654.,size.y/580.))
-	card.position=Vector2((size.x-654.*card.scale.x)*.5,size.y-155.*card.scale.y-17.)
+	fit(minf((size.x-28.)/CARD.x,size.y/720.))
+	card.position=Vector2((size.x-card.size.x)*.5,size.y-card.size.y-17.*resized)
 	npc.clock+=dt
 	if npc.rig:npc.Motion.pose_character(npc.rig,dt,npc.clock,npc.stride,0.,npc.seat_amount)
 	wait=maxf(0.,wait-dt)

@@ -140,10 +140,14 @@ func portraits(cast:Array):
 	hold(barley,Vector3(106.5,0,-5.9),Vector3(104.4,0,-3.5))
 	hold(goldie,Vector3(109.6,0,-6.5),Vector3(108.2,0,-2.))
 	hold(rowan,Vector3(101.4,0,-5.),Vector3(103.4,0,-1.))
+	hold(world.get_node("Bruno"),Vector3(117.9,0,-2.3),Vector3(117.6,0,2.))
+	hold(world.get_node("Juniper"),Vector3(119.35,0,-1.9),Vector3(118.4,0,2.))
+	hold(world.get_node("Fennel"),Vector3(116.4,0,-1.8),Vector3(117.4,0,2.))
 	for npc in cast:
 		npc.rig.set_expression("happy")
 		pose(npc,1.)
 	await look("Market",Vector3(105.4,2.3,1.8),Vector3(105.4,.95,-7.),40.)
+	await look("Bakery",Vector3(118.5,1.7,2.7),Vector3(117.9,1.0,-3.),46.)
 	hold(rowan,Vector3(97.6,0,1.2),Vector3(98.6,0,6.))
 	rowan.rig.play_action("guitar",60.)
 	rowan.strum=59.

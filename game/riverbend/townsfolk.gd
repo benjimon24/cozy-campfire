@@ -41,6 +41,33 @@ const PEOPLE:=[
 		"greetings":["Hey there! I'm Rowan. I've been writing a song.","Got a favourite tune?"],
 		"talk":["The square has a good echo by the fountain. Try clapping once.","I'm short one verse. It needs a word that rhymes with campfire."],
 		"chat":"Heard my new tune?","reply":"Play it again later!","lines":{}},
+	{"id":"raccoon","name":"Fennel","start":Vector3(89.3,0,-5.4),
+		"stops":[
+			{"at":Vector3(89.3,0,-5.4),"look":Vector3(87.3,0,-6.4),"act":"reach","line":"This lamp needs a new wick."},
+			{"at":Vector3(97.,0,-4.9),"look":Vector3(97.,0,-12.6),"act":"read","line":"Two minutes slow. Hmm."},
+			{"at":Vector3(115.6,0,1.6),"look":Vector3(119.8,0,1.7),"act":"sniff","line":"That wheel wants grease."},
+			{"at":Vector3(97.2,0,4.6),"look":Vector3(94,0,3.4),"act":"reach","line":"Pump's running nicely!"}],
+		"greetings":["Oh, hello! I'm Fennel. If it squeaks, I fix it.","Mind the toolbox! Well, the pouch."],
+		"talk":["I wind the town hall clock every morning. It still runs two minutes slow.","I keep every spare screw. One day they'll add up to something."],
+		"chat":"Anything need fixing?","reply":"I'll take a look!","lines":{}},
+	{"id":"cat","name":"Juniper","start":Vector3(108.2,0,-5.5),
+		"stops":[
+			{"at":Vector3(108.2,0,-5.5),"look":Vector3(108.3,0,-8.2),"act":"reach","line":"There. Perfect!"},
+			{"at":Vector3(99.44,1.5,-19.2),"look":Vector3(99.44,1.5,-20.98),"act":"sniff","line":"Drink up, lavender."},
+			{"at":Vector3(97.3,0,2.8),"look":Vector3(94,0,3.4),"act":"sniff","line":"These daisies planted themselves."},
+			{"at":Vector3(110.6,0,-1.6),"look":Vector3(110.6,0,4.),"act":"Stretch","line":"A nap in the sun, maybe."}],
+		"greetings":["Hello! I'm Juniper. Come and smell the sunflowers.","Back for more flowers?"],
+		"talk":["Sunflowers turn to follow the light. So do I, mostly.","I leave a flower on every doorstep in Lantern Lane. Nobody knows it's me."],
+		"chat":"A daisy for you!","reply":"You smell like flour!","lines":{}},
+	{"id":"bear","name":"Bruno","start":Vector3(118.4,0,-3.9),
+		"stops":[
+			{"at":Vector3(118.4,0,-3.9),"look":Vector3(118.2,0,-6.6),"act":"reach","line":"Fresh loaves! Still warm!"},
+			{"at":Vector3(104.4,0,-5.4),"look":Vector3(104.8,0,-8.2),"act":"sniff","line":"These would make a fine pie."},
+			{"at":Vector3(119.4,0,-.4),"look":Vector3(119.8,0,1.7),"act":"reach","line":"More flour, just in time."},
+			{"at":Vector3(103.4,0,1.6),"look":Vector3(103.4,0,6.),"act":"Stretch","line":"Up since four. Worth it."}],
+		"greetings":["Good morning! I'm Bruno. The bakery's mine.","You're just in time. The buns are out!"],
+		"talk":["The secret is to leave the dough alone. That's the hardest part.","I grew this sprig myself. It lives in my hat now."],
+		"chat":"I saved you a bun!","reply":"Come by for tea!","lines":{}},
 ]
 var stop := -1
 var look := Vector3.ZERO

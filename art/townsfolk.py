@@ -42,6 +42,16 @@ palette.update({
   'top':('52688c','weave'),'fold':('435676','weave'),'scarf':('c9493c','weave'),'crease':('a93a32','weave'),'twill':('756d4c','weave'),'hem':('857c59','weave'),'leaf':('f3dcae','weave')},
  'fox':{'fur':('d2642d','fur'),'muzzle':('fbe6cd','fur'),'ear':('fbe6cd','fur'),'tip':('4a3029','fur'),'pale':('fbe9d4','fur'),'paw':('5f4034','fur'),
   'top':('a9463a','weave'),'fold':('8f3a30','weave'),'trim':('e3bd72','weave'),'fringe':('8a9553','knit'),'twill':('6f6358','weave'),'hem':('94653f','weave'),'spruce':('b87431','leather'),'neck':('482a1e','leather'),'strap':('5e3a28','leather')},
+ 'raccoon':{'fur':('958e97','fur'),'dark':('524c56','fur'),'pale':('ecd3c0','fur'),'muzzle':('f3dcc8','fur'),'ear':('e6bd94','fur'),'paw':('524c54','fur'),
+  'top':('7b5239','leather'),'fold':('5f3d2b','leather'),'pouch':('b97f49','leather'),'strap':('6b432c','leather'),'brass':('cf8a33','satin'),'glass':('8fa3b4','eye'),'shine':('eef4f6','glint'),
+  'scarf':('4a6c9c','weave'),'crease':('3d5a86','weave'),'twill':('7c7a80','weave'),'hem':('8a878c','weave'),'leaf':('f5dfb6','weave'),'nose':('352623','satin')},
+ 'cat':{'fur':('a9c9b4','fur'),'stripe':('4b8a87','fur'),'whisker':('1c120d','leather'),'muzzle':('b2cdba','fur'),'ear':('f59a92','fur'),'paw':('a9c9b4','fur'),
+  'twill':('77527c','weave'),'hem':('bd98a4','weave'),'fold':('54385c','weave'),'button':('e9ab50','satin'),
+  'scarf':('7f4274','weave'),'crease':('6b3664','weave'),'leaf':('f0c566','weave'),'nose':('d9705f','satin')},
+ 'bear':{'fur':('6b7089','fur'),'muzzle':('f6dcb8','fur'),'ear':('f3a987','fur'),'paw':('666b84','fur'),
+  'cap':('7a4a30','weave'),'check':('b98254','weave'),'fold':('66402a','weave'),'leaf':('8aa83c','weave'),'vein':('a9c25c','weave'),
+  'top':('c98a3e','weave'),'strap':('3f2821','leather'),'brow':('2c1c19','velvet'),'brass':('d49038','satin'),'twill':('80573d','weave'),'hem':('9a6b4b','weave'),
+  'scarf':('7c8b46','knit'),'crease':('69783c','knit'),'cloth':('6a7a40','weave'),'gold':('e0a840','weave')},
 }[who])
 mats={}
 def mat(k):
@@ -76,7 +86,7 @@ def torso(a,t,lift=0.):
     return V((sin(a)*w,cos(a)*d+.025*(1-.6*(cos(a)<0)),.444+.52*t))
 
 # Head masses. Width, cheek fullness and depth set each species apart.
-WIDE,JOWL,DEEP={'squirrel':(.545,.08,.46),'sheep':(.470,.05,.43),'dog':(.50,.07,.455),'fox':(.545,.13,.455)}[who]
+WIDE,JOWL,DEEP={'squirrel':(.545,.08,.46),'sheep':(.470,.05,.43),'dog':(.50,.07,.455),'fox':(.545,.13,.455),'raccoon':(.555,.12,.455),'cat':(.545,.08,.455),'bear':(.530,.08,.460)}[who]
 def section(z):
     h=(z-1.437)/.407
     u=max(.00001,1.-abs(h)**(2.46 if h<0 else 2.06))
@@ -125,20 +135,51 @@ def paint(lon,z,fray):
         dye=blend(dye,brown,gauss((angle-.33)/.065)*smooth((z-1.50)/.06)*.85)
         dye=blend(dye,cream,smooth((.27-angle+.05*fray)/.09)*smooth((z-1.36)/.1))
         dye=blend(dye,cream,smooth((1.38-z+.06*fray+.04*np.cos(angle*3)  )/.15)*smooth((1.55-angle)/.3))
+    elif who=='raccoon':
+        grey,light,dark,cream=tones('7d7883','99929c','4d4852','f1dccb')
+        dye=blend(np.broadcast_to(grey,(*z.shape,3)).copy(),light,gauss((z-1.40)/.16))
+        dye=blend(dye,dark,gauss(lon/.17)*smooth((z-1.46)/.12)*.8)
+        # The mask slants down past each eye, inside a cream band.
+        mid=1.440-.27*(angle-.36)
+        ring=((angle-.60)/.49)**2+((z-mid)/.134)**2
+        over=smooth((2.45-ring+.22*fray)/.35)*smooth((angle-(.09+.35*np.clip(z-1.50,0,1))+.012*fray)/.05)
+        low=smooth((1.345-.10*angle-z+.03*fray)/.05)*smooth((1.45-angle+.05*fray)/.15)
+        dye=blend(dye,cream,np.maximum(over,low))
+        dye=blend(dye,dark,smooth((1.05-ring+.12*fray)/.20))
+    elif who=='cat':
+        mint,pale,teal=tones('a2bfae','c1d6c8','4c8182')
+        dye=blend(np.broadcast_to(mint,(*z.shape,3)).copy(),pale,lit*.8)
+        h=np.clip((z-1.437)/.407,-1,1)
+        across=.545*np.sqrt(1-h*h)*np.sin(lon)
+        near=np.cos(lon)>0
+        for x,low in ((0.,1.680),(.165,1.665)):
+            start=np.where(near,low,1.60)
+            wide=.052*smooth((z-start)/.05)**.5
+            dye=blend(dye,teal,smooth((wide-np.abs(np.abs(across)-x)+.004*fray)/.010)*smooth((z-start)/.012))
+        for z0,a0,w in ((1.455,1.24,.25),(1.345,1.19,.23)):
+            d=((angle-a0)/w)**2+((z-z0-.05*(angle-a0))/.036)**2
+            dye=blend(dye,teal,smooth((1.05-d+.12*fray)/.25))
+        dye=blush(dye,lon,z,(.68,1.325),'f59a94',.19,.075)
+    elif who=='bear':
+        slate,light=tones('656a84','7f849c')
+        dye=blend(np.broadcast_to(slate,(*z.shape,3)).copy(),light,lit)
+        dye=blush(dye,lon,z,(.70,1.320),'f58d84',.19,.075)
     else:
         rust,orange,cream=tones('b9572b','d97038','f5d5b0')
         dye=blend(np.broadcast_to(rust,(*z.shape,3)).copy(),orange,lit)
         edge=1.295+.075*smooth((angle-.30)/.5)-.36*smooth((angle-1.15)/.5)
         dye=blend(dye,cream,smooth((edge-z+.035*fray)/.05))
     return dye
-make_coat(face,paint,{'squirrel':5,'sheep':6,'dog':7,'fox':8}[who])
+make_coat(face,paint,{'squirrel':5,'sheep':6,'dog':7,'fox':8,'raccoon':9,'cat':10,'bear':11}[who])
 face_parts(front,'muzzle')
 for s in (-1,1):
     eye=front(s*.183,1.424,-.005)
     oval('Eye | socket',eye,(.062,.026,.082),'iris',(0,-.046*s,-.32*s),16)
     oval('Eye | polished bead',eye+V((s*.003,.008,0)),(.059,.039,.077),'licorice',(0,-.046*s,-.32*s),20)
     oval('Eye | pin light',eye+V((.008,.044,.03)),(.008,.005,.009),'light',n=8)
-    tube('Brow | curved felt',lambda t:front(s*(.15+.10*t),1.60+.024*sin(pi*t)-.03*t,.009),lambda t:.004+.009*rr(t),'brow',12,7)
+    if who in ('raccoon','cat'):continue
+    if who=='bear':tube('Brow | curved felt',lambda t:front(s*(.135+.125*t),1.565+.026*sin(pi*t)-.03*t,.016),lambda t:.005+.012*rr(t),'brow',12,8)
+    else:tube('Brow | curved felt',lambda t:front(s*(.15+.10*t),1.60+.024*sin(pi*t)-.03*t,.009),lambda t:.004+.009*rr(t),'brow',12,7)
 
 def cup_ear(s,at,wide,high,turn,rim,inner,tip=None,point=.0,thick=1.):
     """Cupped ear with a rolled rim. point sharpens the top."""
@@ -184,7 +225,7 @@ def legs(cuff=True,bare=False):
         loft('Trouser leg '+side,[(z,w,d,s*(.171+.021*(.5-z)),.012) for z,w,d in leg],'twill',shape=.84,n=24)
         x=s*.18
         if cuff:
-            high=.31 if who=='fox' else .255
+            high={'fox':.31,'bear':.300}.get(who,.255)
             loft('Trousers | turned hem',[(z,w,d,x,.012) for z,w,d in [(.187,.131,.141),(.189,.174,.182),(.206,.182,.188),(high-.012,.182,.192),(high,.160,.176)]],'hem',shape=.82,n=24)
         loft('Boot | upper',[(z,w,d,s*.182,y) for z,w,d,y in [(0,.129,.145,.062),(.009,.149,.162,.07),(.041,.157,.172,.077),(.107,.155,.167,.067),(.16,.135,.147,.023),(.181,.121,.118,.007),(.249,.107,.097,-.006)]],'boot',shape=.84,n=24)
         loft('Boot | welt',[(z,w,d,x,.073) for z,w,d in [(0,.139,.161),(.008,.159,.179),(.028,.162,.181),(.040,.156,.174)]],'welt',shape=.84,n=24)
@@ -237,6 +278,11 @@ def sprig(at,size,color='leaf',petals=3):
         base=0 if abs(d)<2 else -size*.45
         long=size*(1.15 if d==0 else .95)
         tube('Sprig | leaf',lambda t:at(sin(turn)*long*t,base+cos(turn)*long*t),lambda t:(.007,.002+size*.25*rr(t)**1.5),color,9,8)
+def leafy(at,size,color,pairs=1):
+    """Slim embroidered sprig: one top leaf and pairs of side leaves."""
+    tube('Sprig | stem',lambda t:at(0,-size*((.85 if pairs==1 else 1.05)*(1-t))),.0065,color,9,5)
+    for turn,base,long in [(0,0,1.)]+[(k*(.72+.12*i),-size*(.30+.42*i),.88-.10*i) for i in range(pairs) for k in (-1,1)]:
+        tube('Sprig | leaf',lambda t:at(sin(turn)*size*long*(.10+t),base+cos(turn)*size*long*(.10+t)),lambda t:(.007,.002+size*.250*rr(t)**1.3),color,10,8)
 def button(at,r=.036,color='gold'):
     oval('Button | rim',at,(r,.014,r),'oak',n=14)
     oval('Button | face',V(at)+V((0,.011,0)),(r*.78,.010,r*.78),color,n=12)
@@ -402,6 +448,209 @@ elif who=='dog':
     path=curve([(0,-.17,.42),(.13,-.46,.36),(.30,-.68,.46),(.42,-.80,.68),(.46,-.86,.93)])
     tube('Brush | feathered plume',path,lambda t:(.080+.110*sin(pi*min(1,.10+t*.82)))*sqrt(max(.004,1-t**4)),lambda i,j:'tail' if i<25 else 'pale',34,20,normal=(1,0,0))
     lap('Brush | lock',path,lambda t:(.080+.110*sin(pi*min(1,.10+t*.82)))*sqrt(max(.004,1-t**4)),.79,.11,'pale',22,.036)
+elif who=='raccoon':
+    part='Head'
+    for s in (-1,1):
+        cup_ear(s,(.380,-.05,1.80),.182,.205,.42,'dark','ear',point=.04)
+        # Cheek ruffs flick out in two layers, grey over cream.
+        for i in range(4):
+            path=curve([(s*.40,.10-.035*(i%2),1.40-.042*i),(s*(.575-.012*i),.055-.05*(i%2),1.335-.044*i),(s*(.760-.052*i),-.02*(i%2),1.322-.056*i)])
+            tube('Ruff | cheek flick',path,lambda t:(.004+.062*(1-t)**.8,.004+.105*(1-t)**.8),'fur' if i<2 else 'pale',12,10)
+    # Goggles pushed up on a leather band that runs down behind the ears.
+    # Every point rides the skull, so the band lies flat all the way round.
+    def band(a,k,h):
+        z=1.505+.195*cos(a)
+        p=skull(a,z+.052*k)
+        n=(skull(a+.02,z)-skull(a-.02,z)).cross(skull(a,z+.02)-skull(a,z-.02)).normalized()
+        return p+(n if n.dot(V((p.x,p.y,0)))>0 else -n)*h
+    surface('Goggles | leather band',[[band(-TAU*j/80,k,h) for j in range(80)] for k,h in ((-1,-.012),(-1,.010),(-.86,.021),(0,.024),(.86,.021),(1,.010),(1,-.012))],'strap',caps=False)
+    for s in (-1,1):
+        n=V((s*.20,.66,.74)).normalized()
+        c=front(s*.215,1.690)+n*.066
+        x=n.cross(V((0,0,1))).normalized();y=x.cross(n)
+        def at(r,a,h):return c+(x*cos(a)+y*sin(a))*r+n*h
+        # Brass housing: a stepped cup, a rounded rim, then dark glass.
+        surface('Goggles | brass cup',[[at(r,-TAU*j/36,h) for j in range(36)] for r,h in [(.120,-.075),(.150,-.070),(.152,-.010),(.166,.0),(.170,.035),(.160,.056),(.136,.060),(.118,.050),(.112,.022)]],'brass',caps=False)
+        surface('Goggles | glass',[[at(r,-TAU*j/28,h) for j in range(28)] for r,h in [(.116,.024),(.080,.034),(.004,.040)]],'glass',caps=False)
+        tube('Goggles | glint',lambda t:at(.080,pi*(.35+.32*t),.040),lambda t:(.003,.003+.010*rr(t)),'shine',10,6)
+        tube('Goggles | leather tab',lambda t:at(.150+.105*t,pi if s<0 else 0,-.012-.055*t),(.016,.046),'tan',6,10)
+    tube('Goggles | bridge',lambda t:front(-.07+.14*t,1.735)+V((0,.060+.018*sin(pi*t),.030)),(.030,.018),'strap',10,8)
+    legs();arms()
+    part='Body'
+    seat()
+    jacket('Shirt | body','wool',.0,1.02,.006)
+    for k in (-3,-2,2,3):tube('Shirt | seam',lambda t:torso(k*.30,.25+.62*t,.010),.0045,'rib',10,5,level=0)
+    def bib(u,v,lift=0.):
+        # Leather apron, wide enough to wrap the hips. v runs up from the hem.
+        a=u/.37
+        t=-.27+v/.52
+        return torso(a,max(-.02,t),.038+lift+.13*max(0,-t)*(1-.5*min(1,u*u*5)))+V((0,0,min(0,t+.02)*.52))
+    def half(v):return mix([(0,.56),(.17,.55),(.30,.52),(.345,.49)],v)
+    thick(surface('Apron | leather',[[bib((j/14-1)*half(.345*i/12),.345*i/12) for j in range(29)] for i in range(13)],'top',False,False,rev=True),.026)
+    stitches('Apron | hem',lambda t:bib(.53*(2*t-1),.024,.005),34,.0046)
+    stitches('Apron | top seam',lambda t:bib(.465*(2*t-1),.322,.005),30,.0046)
+    for k in (-1,1):stitches('Apron | side seam',lambda t:bib(k*(half(.31*t+.02)-.024),.31*t+.02,.005),14,.0046)
+    ring('Apron | waist tie',.13,.022,(.024,.010),'top')
+    # Round-bottomed front pocket carries the leaf.
+    def edge(t):return bib(-.02+.155*cos(pi+pi*t),.235-.165*sin(pi*t)**.7,.010)
+    tube('Apron | pocket edge',edge,.0085,'fold',28,6)
+    tube('Apron | pocket lip',lambda t:bib(-.175+.31*t,.240-.012*sin(pi*t),.012),.010,'fold',16,6)
+    leafy(lambda u,v:bib(-.02+u,.165+v,.012),.125,'leaf')
+    for s in (-1,1):
+        tube('Apron | shoulder strap',curve([(s*.205,.318,.665),(s*.212,.312,.76),(s*.215,.275,.87),(s*.25,.02,.95),(s*.18,-.262,.85),(s*.12,-.318,.68),(s*.08,-.33,.50)]),(.013,.044),'tan',28,9)
+        p=V((s*.208,.334,.715))
+        tube('Apron | buckle',lambda t:p+V((.064*spow(cos(TAU*t),.42),.010,.066*spow(sin(TAU*t),.42))),.014,'brass',24,7,loop=True)
+        oval('Apron | buckled strap',p+V((0,-.004,0)),(.056,.012,.060),'pouch',power=.4,n=14)
+        tube('Apron | buckle pin',lambda t:p+V((0,.018,.055-.11*t)),.007,'brass',5,6)
+        oval('Apron | strap end',(s*.206,.338,.640),(.048,.014,.040),'tan',power=.6,n=12)
+    r=Euler((.05,0,-.52)).to_matrix();c=V((.285,.325,.455))
+    oval('Pouch | leather',c,(.125,.075,.112),'tan',(.05,0,-.52),power=.36,n=20)
+    oval('Pouch | flap',c+r@V((0,.018,.050)),(.134,.072,.066),'pouch',(.05,0,-.52),power=.42,n=20)
+    tube('Pouch | flap edge',lambda t:c+r@V((-.118+.236*t,.092,.030-.038*sin(pi*t))),.007,'fold',14,6)
+    oval('Pouch | stud',c+r@V((0,.098,-.004)),(.020,.014,.020),'brass',n=10)
+    kerchief(knot=False)
+    def drape(u,v):
+        # A folded square, its corner hanging a little to one side.
+        w=1-v**1.15
+        x=u*.265*w+.035*v
+        return V((x,.292-.30*x*x+.062*sin(pi*min(1,v*.75+.12))+.012*cos(u*5)*w,.955-.315*v-.030*(1-u*u)*w))
+    thick(surface('Neckerchief | corner',[[drape(j/8-1,i/10*.985) for j in range(17)] for i in range(11)],'scarf',False,False),.020)
+    for k in (-1,1):stitches('Neckerchief | stitched edge',lambda t:drape(k*.80,.06+.80*t)+V((0,.006,0)),11,.0034)
+    stitches('Neckerchief | stitched fold',lambda t:drape(-.50+1.0*t,.34+.22*(1-abs(2*t-1)))+V((0,.006,0)),11,.0034)
+    part='Tail'
+    path=curve([(.02,-.17,.42),(.16,-.42,.30),(.40,-.62,.38),(.60,-.70,.60),(.66,-.70,.86),(.60,-.68,1.02)])
+    size=lambda t:(.100+.160*sin(pi*min(1,.06+t*.60))**.8)*sqrt(max(.004,1-t**9))
+    rings=[.17,.31,.45,.60,.75]
+    def dye(i,j):
+        t=(i+.5)/60
+        return 'dark' if sum(t>r for r in rings)%2 else 'fur'
+    tube('Brush | ringed plume',path,size,dye,60,28,normal=(1,0,0))
+elif who=='cat':
+    part='Head'
+    for s in (-1,1):
+        cup_ear(s,(.340,-.03,1.872),.232,.318,.25,'fur','ear',point=.66)
+        for i in range(3):tuft('Ear | inner tuft',[(s*(.215+.04*i),.085,1.70),(s*(.235+.045*i),.12,1.755+.012*i),(s*(.27+.05*i),.115,1.82-.018*i)],.034,'ear')
+        for i in range(3):
+            a=front(s*.395,1.395-.052*i,.004)
+            b=a+V((s*.27,.03,.045-.075*i))
+            tube('Whisker | felt',lambda t:a.lerp(b,t)+V((0,.012*sin(pi*t),.012*sin(pi*t))),lambda t:.0120-.005*t**3,'whisker',9,7)
+    # Rolled shorts over bare paws.
+    for s,side in [(-1,'L'),(1,'R')]:
+        part='Boot'+side
+        loft('Shorts leg '+side,[(z,w,d,s*x,.012) for z,w,d,x in [(.225,.170,.190,.215),(.235,.214,.262,.215),(.29,.216,.272,.210),(.37,.210,.270,.205),(.43,.195,.255,.200),(.46,.172,.186,.172),(.514,.109,.133,.170)]],'twill',shape=.88,n=26)
+        def hem(p,a,i):
+            k=1+.022*cos(12*a)
+            return V((s*.216+(p.x-s*.216)*k,.012+(p.y-.012)*k,p.z))
+        loft('Shorts | rolled hem',[(z,w,d,s*.216,.012) for z,w,d in [(.188,.160,.205),(.182,.208,.268),(.202,.230,.292),(.258,.234,.298),(.298,.226,.288),(.306,.190,.240)]],'hem',shape=.88,n=40,warp=hem)
+        loft('Paw | ankle',[(z,w,d,s*.182,.005) for z,w,d in [(.04,.105,.105),(.12,.112,.112),(.24,.108,.108)]],'paw',n=20)
+        loft('Paw | foot',[(z,w,d,s*.184,y) for z,w,d,y in [(0,.112,.125,.055),(.012,.140,.158,.062),(.055,.150,.170,.068),(.105,.140,.155,.055),(.150,.112,.115,.020),(.170,.060,.060,.005)]],'paw',shape=.92,n=24)
+        for k in (-1,0,1):oval('Paw | toe',(s*.184+.078*k,.196-.022*abs(k),.052),(.050,.050,.052),'paw',n=14)
+    arms()
+    part='Body'
+    seat()
+    jacket('Shirt | body','wool',.0,1.02,.006)
+    for k in (-3,-2,2,3):tube('Shirt | seam',lambda t:torso(k*.30,.25+.62*t,.010),.0045,'rib',10,5,level=0)
+    # One garment: it runs down the outside of each leg and arches between them.
+    def low(a):return .292+.140*bell(sin(a)/.42)
+    # Waist wraps all the way round. The bib rises at the front only.
+    def cloth(a,z,lift=0.):return torso(a,max(-.02,(z-.444)/.52),.034+.13*max(0,.44-z)+lift)+V((0,0,min(0,(z-.4336))))
+    def top(a):return .615+.078*smooth(np.float64((.78-abs(a))/.16))
+    def wrap(j,i):
+        a=atan2(sin(TAU*j/72),cos(TAU*j/72))
+        return cloth(a,low(a)+(top(a)-low(a))*i/12)
+    thick(surface('Overalls | bib and waist',[[wrap(-j,i) for j in range(72)] for i in range(13)],'twill',caps=False),.018)
+    stitches('Overalls | bib seam',lambda t:cloth(.60*(1-2*t),.668,.006),15,.0046)
+    for k in (-1,1):stitches('Overalls | pocket seam',lambda t:cloth(k*(.62+.50*t),.575-.115*sin(pi*.5*t)**1.4,.006),11,.0046)
+    for k in (-1,1):stitches('Overalls | outer seam',lambda t:cloth(k*1.45,.31+.28*t,.006),12,.0046)
+    leafy(lambda u,v:cloth(u/.37,.575+v,.010),.130,'leaf',2)
+    for s in (-1,1):
+        tube('Overalls | shoulder strap',curve([(s*.200,.325,.655),(s*.212,.318,.76),(s*.225,.275,.87),(s*.25,.02,.95),(s*.18,-.262,.85),(s*.12,-.318,.68),(s*.08,-.33,.54)]),(.014,.046),'twill',28,9)
+        p=V((s*.208,.352,.705))
+        oval('Button | rim',p,(.066,.020,.066),'gold',n=20)
+        oval('Button | well',p+V((0,.013,0)),(.046,.012,.046),'button',n=18)
+        tube('Button | raised edge',lambda t:p+V((.054*cos(TAU*t),.014,.054*sin(TAU*t))),.010,'gold',24,7,loop=True)
+        for a in range(4):oval('Button | hole',p+V((.017*cos(pi*(a+.5)/2),.025,.017*sin(pi*(a+.5)/2))),(.008,.006,.008),'oak',n=6,level=0)
+    kerchief(knot=False)
+    # Soft cowl fold resting on the bib.
+    for k,(low,w) in enumerate(((.835,.215),(.880,.255))):
+        tube('Neckerchief | cowl',lambda t:V((w*(2*t-1),.225+.140*sin(pi*t)**.7,.955-(.955-low)*sin(pi*t))),lambda t:(.030+.022*rr(t),.030+.028*rr(t)),'crease' if k else 'scarf',22,10)
+    part='Tail'
+    path=curve([(.02,-.10,.44),(.16,-.36,.27),(.38,-.48,.32),(.50,-.52,.56),(.56,-.54,.84),(.70,-.56,1.03),(.90,-.58,1.05)])
+    size=lambda t:(.085+.062*min(1,t*1.5))*sqrt(max(.004,1-t**9))
+    rings=[.20,.29,.41,.50,.61,.70,.80,.88]
+    def dye(i,j):
+        t=(i+.5)/80
+        return 'stripe' if sum(t>r for r in rings)%2 else 'fur'
+    tube('Tail | striped',path,size,dye,80,22,normal=(1,0,0))
+elif who=='bear':
+    part='Head'
+    for s in (-1,1):
+        cup_ear(s,(.470,-.06,1.735),.190,.200,.55,'fur','ear')
+    # Checked newsboy cap, tipped to one side, with a sprig on top.
+    tip=Euler((-.13,-.12,0)).to_matrix();c=V((-.02,.045,1.722))
+    def crown(a,t,lift=0.):
+        r=mix([(0,.300),(.12,.365),(.34,.395),(.60,.345),(.82,.21),(1,.015)],t)+lift
+        z=mix([(0,0),(.12,.018),(.34,.115),(.60,.215),(.82,.256),(1,.260)],t)+lift
+        r*=1+.026*cos(8*a)*sin(pi*min(1,t*1.1))
+        return c+tip@V((sin(a)*r,cos(a)*r*.95+.03*t,z))
+    surface('Cap | crown',[[crown(-j*TAU/64,i/14) for j in range(64)] for i in range(15)],'cap')
+    for j in range(12):tube('Cap | check',lambda t:crown(TAU*(j+.5)/12,.06+.86*t,.002),.0055,'check',12,5,level=0)
+    for t in (.20,.42,.62,.80):tube('Cap | check',lambda u:crown(TAU*u,t,.002),.0055,'check',64,5,(0,0,1),level=0,loop=True)
+    tube('Cap | band',lambda t:crown(TAU*t,0),(.024,.020),'fold',48,8,(0,0,1),loop=True)
+    def peak(u,v,lift=0.):
+        a=u*1.42
+        r=.255+.205*v*max(0,cos(u*pi/2))**.8
+        return c+tip@V((sin(a)*r,cos(a)*r*.98+.02,.040+lift-.050*v-.045*v*v-.085*u*u))
+    thick(surface('Cap | peak',[[peak(j/12-1,i/6) for j in range(25)] for i in range(7)],'cap',False,False),.034)
+    for k in range(-2,3):tube('Cap | peak check',lambda t:peak(k*.24,.12+.86*t*cos(k*.35),.005),.0055,'check',8,5,level=0)
+    tube('Cap | peak check',lambda t:peak(1.6*t-.8,.62,.005),.0055,'check',20,5,level=0)
+    stitches('Cap | peak seam',lambda t:peak(1.5*t-.75,.88,.005),16,.0038)
+    top=c+tip@V((0,.03,.260))
+    oval('Cap | crown button',top,(.036,.036,.020),'fold',n=12)
+    for end,wide in ((V((.17,.05,.235)),.070),(V((-.20,.07,.165)),.074)):
+        b=top+end
+        tube('Leaf | blade',lambda t:top.lerp(b,t)+V((0,.03*sin(pi*t),.02*sin(pi*t))),lambda t:(.007+.004*rr(t),.004+wide*rr(t)**1.25),'leaf',14,10)
+        tube('Leaf | rib',lambda t:top.lerp(b,.04+.86*t)+V((0,.044*sin(pi*t),.02*sin(pi*t))),.005,'vein',9,5)
+    legs();arms()
+    part='Body'
+    seat()
+    jacket('Shirt | body','wool',.0,1.02,.006)
+    tube('Shirt | placket',lambda t:torso(0,.10+.82*t,.012),(.008,.040),'wool',14,8)
+    for t in (.34,.55,.76):button(torso(0,t,.022),.034,'oak')
+    # Open waistcoat: two fronts joined behind.
+    def vest(a,t,lift=0.):return torso(a,t,.034+lift)
+    def panel(j,i):
+        k=i/12
+        a=.42+.12*max(0,k-.62)/.38+(TAU-.84-.24*max(0,k-.62)/.38)*j/60
+        return vest(a,.15+.09*bell((min(a,TAU-a)-.42)/.13)+(.75-.09*bell((min(a,TAU-a)-.42)/.13))*k)
+    thick(surface('Waistcoat | wool',[[panel(60-j,i) for j in range(61)] for i in range(13)],'top',False,False),.022)
+    for k in (-1,1):
+        stitches('Waistcoat | front seam',lambda t:vest(k*.50,.26+.42*t,.006),10,.0042)
+        stitches('Waistcoat | hem',lambda t:vest(k*(.66+.62*t),.190,.006),9,.0042)
+        for t,r in ((.64,.044),(.44,.020),(.31,.020)):button(vest(k*.60,t,.012),r,'boot')
+    ring('Belt | leather',.03,.040,(.040,.014),'strap')
+    p=torso(-.10,.03,.056)
+    tube('Belt | buckle',lambda t:p+V((.066*spow(cos(TAU*t),.42),.006,.060*spow(sin(TAU*t),.42))),.014,'brass',24,7,loop=True)
+    tube('Belt | pin',lambda t:p+V((.05-.10*t,.016,0)),.007,'brass',5,6)
+    for a in (-1.15,-.55,.42,1.05):
+        q=torso(a,.03,.056);oval('Belt | loop',q,(.026,.018,.062),'tan',(0,0,-a),power=.55,n=12)
+    # Plaited scarf with a side knot. The long end sweeps out behind.
+    for k in range(3):
+        tube('Scarf | plait',lambda t:V(((.325+.028*cos(TAU*(4*t+k/3)))*sin(TAU*t),(.262+.028*cos(TAU*(4*t+k/3)))*cos(TAU*t)+.018,.950+.034*sin(TAU*(4*t+k/3))-.022*cos(TAU*t))),(.050,.050),'scarf' if k else 'crease',84,9,(0,0,1),loop=True)
+    oval('Scarf | knot',(-.135,.355,.910),(.095,.066,.100),'scarf',(.1,.25,.1),n=16)
+    tube('Scarf | knot fold',lambda t:V((-.185+.095*t,.405+.022*sin(pi*t),.985-.13*t)),lambda t:.012+.012*rr(t),'crease',9,7)
+    def trail(u,t,lift=0.):
+        # u crosses the cloth, t runs from the neck to the fringe.
+        a=V((.20,-.12,.985)).lerp(V((.80,-.42,.545)),t);b=V((.08,-.26,.90)).lerp(V((.27,-.50,.190)),t)
+        return a.lerp(b,u)+V((.03*sin(pi*t),.030*sin(9*u+2*t)*t+lift*3.2,.050*sin(pi*t)))
+    thick(surface('Scarf | long end',[[trail(j/18,i/14) for j in range(19)] for i in range(15)],'cloth',False,False),.024)
+    for t in (.80,.86):tube('Scarf | woven band',lambda u:trail(.02+.96*u,t,.011),.0085,'gold',22,6)
+    for j in range(13):
+        q=trail((j+.5)/13,.99);d=(trail((j+.5)/13,1)-trail((j+.5)/13,.92)).normalized()
+        tube('Scarf | fringe',lambda t:q+d*.085*t,lambda t:.020-.004*t,'cloth' if j%2 else 'crease',4,7)
+    leafy(lambda u,v:trail(.34+u/.70,.58-v/.72,.013),.140,'gold',2)
+    part='Tail'
+    oval('Tail | bob',(0,-.345,.47),(.115,.105,.110),'fur',n=18)
 else:
     part='Head'
     for s in (-1,1):

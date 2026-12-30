@@ -58,7 +58,7 @@ func run() -> void:
 	cat.model.rotation.y=PI/2.
 	fox.chat(cat)
 	for v in [fox,cat]:
-		v.bubble_label.text=v.message.text
+		v.bubble.text=v.message.text
 		v.bubble.show()
 	cam.position=Vector3(28.9,1.9,2.2)
 	cam.look_at(Vector3(28.9,1.33,-1.6))

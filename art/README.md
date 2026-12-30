@@ -98,7 +98,7 @@ The new Fox.blend, Bear.blend, Cat.blend and Owl.blend models are based on the c
 
 ## Riverbend townsfolk
 
-Tilly, Marigold, Barley and Rowan live in art/folk. Rebuild one with `blender -b --factory-startup --python-exit-code 1 -P art/townsfolk.py -- squirrel` (or sheep, dog, fox). A rebuild overwrites hand edits. To keep hand edits, save the .blend and run art/export.py on it. figurine.py holds the shapes shared with Pip and felt_coat.py paints the heads.
+Tilly, Marigold, Barley, Rowan, Fennel, Juniper and Bruno live in art/folk. Rebuild one with `blender -b --factory-startup --python-exit-code 1 -P art/townsfolk.py -- squirrel` (or sheep, dog, fox, raccoon, cat, bear). A rebuild overwrites hand edits. To keep hand edits, save the .blend and run art/export.py on it. figurine.py holds the shapes shared with Pip and felt_coat.py paints the heads.
 
 Each figure keeps Pip's pivots, part names and mouth targets, so chibi_rig.gd and motion.gd need no changes. To add one, give it a palette, head masses, a coat and clothes in townsfolk.py, list it in FOLK in chibi_rig.gd, and add a person with stops to game/riverbend/townsfolk.gd. game/tests/riverbend_folk.gd checks every stop.
 

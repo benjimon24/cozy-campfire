@@ -28,9 +28,7 @@ var clock := 0.
 var stride := 0.
 var patience := 0.
 var message := Label3D.new()
-var speech := SubViewport.new()
-var bubble := Sprite3D.new()
-var bubble_label := Label.new()
+var bubble := preload("res://speech_bubble.gd").new()
 var seat: Node3D
 var seat_timer := 0.
 var seat_amount := 0.
@@ -68,40 +66,8 @@ func _ready() -> void:
 	message.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(message)
 	message.hide()
-	speech.size = Vector2i(480,156)
-	speech.transparent_bg = true
-	speech.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(speech)
-	var paper := Panel.new()
-	paper.size = Vector2(480,132)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("fff5d9")
-	style.border_color = Color("9b6a45")
-	style.set_border_width_all(4)
-	style.set_corner_radius_all(28)
-	paper.add_theme_stylebox_override("panel",style)
-	var tail := Polygon2D.new()
-	tail.polygon = PackedVector2Array([Vector2(210,126),Vector2(267,126),Vector2(235,153)])
-	tail.color = Color("9b6a45")
-	speech.add_child(tail)
-	var fill := Polygon2D.new()
-	fill.polygon = PackedVector2Array([Vector2(215,125),Vector2(260,125),Vector2(235,146)])
-	fill.color = Color("fff5d9")
-	speech.add_child(fill)
-	speech.add_child(paper)
-	bubble_label.position = Vector2(20,12)
-	bubble_label.size = Vector2(440,108)
-	bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bubble_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bubble_label.add_theme_font_size_override("font_size",35)
-	bubble_label.add_theme_color_override("font_color",Color("483121"))
-	paper.add_child(bubble_label)
-	bubble.texture = speech.get_texture()
-	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	bubble.pixel_size = .0042
-	bubble.position.y = 2.15
-	bubble.shaded = false
+	bubble.position.y = 1.86
+	bubble.listener = player
 	bubble.hide()
 	add_child(bubble)
 	if handles_pip_props():
@@ -437,10 +403,9 @@ func _physics_process(delta: float) -> void:
 	warm()
 	hello = maxf(0,hello-delta)
 	var step := Vector3.ZERO
-	bubble_label.text = message.text
+	bubble.text = message.text
 	bubble.visible = message.text != ""
-	speech.render_target_update_mode = SubViewport.UPDATE_ALWAYS if bubble.visible else SubViewport.UPDATE_DISABLED
-	bubble.position.y=2.15+seat_amount*(.7 if routine=="Terrace walk" else .0)
+	bubble.position.y=1.86+seat_amount*(.7 if routine=="Terrace walk" else .0)
 	if is_instance_valid(seat):
 		seat_timer -= delta
 		seat_amount = move_toward(seat_amount,1. if seat_timer>0. else 0.,delta*2.22)

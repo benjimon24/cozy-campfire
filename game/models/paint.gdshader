@@ -84,7 +84,7 @@ void fragment(){
 		vec3 r1=cross(sy,NORMAL),r2=cross(NORMAL,sx);
 		float det=dot(sx,r1);
 		float high=.005*(1.-smoothstep(.006,.02,length(sx)+length(sy)));
-		NORMAL=normalize(abs(det)*NORMAL-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2)*high);
+		NORMAL=normalize(max(abs(det),1e-12)*NORMAL-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2)*high);
 	}else if(finish==18){
 		// Pressed cork: pale and dark crumbs packed at two sizes.
 		vec2 face=vec2(p.x+p.z,p.y);
@@ -112,7 +112,7 @@ void fragment(){
 		vec3 r1=cross(sy,NORMAL),r2=cross(NORMAL,sx);
 		float det=dot(sx,r1);
 		float high=.022*(1.-smoothstep(.008,.03,length(sx)+length(sy)));
-		NORMAL=normalize(abs(det)*NORMAL-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2)*high);
+		NORMAL=normalize(max(abs(det),1e-12)*NORMAL-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2)*high);
 		c=mix(c,vec3(.36,.19,.10),.28*smoothstep(.74,.9,dab(face*17.+31.)));
 		value*=mix(.42,1.08,COLOR.r)*mix(.86,1.22,smoothstep(.2,.9,normalize(n).y));
 		float moss=smoothstep(.64,.92,normalize(n).y*.62+.55*dab(p.xz*3.3+17.)+.12*strokes)*smoothstep(-.30,-.02,p.y);
@@ -137,7 +137,7 @@ void fragment(){
 		float det=dot(sx,r1);
 		float high=.016*(1.-smoothstep(.006,.02,length(sx)+length(sy)));
 		vec3 slope=sign(det)*(dFdx(loft)*r1+dFdy(loft)*r2)*high;
-		NORMAL=normalize(abs(det)*NORMAL-slope);
+		NORMAL=normalize(max(abs(det),1e-12)*NORMAL-slope);
 	}else if(finish==8){
 		// Fruit. The blush is painted on the vertices.
 		c=COLOR.rgb;

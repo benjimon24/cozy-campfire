@@ -48,7 +48,7 @@ func choose() -> void:
 		return
 	interest=null
 	message.text=""
-	bubble.position.y=2.15
+	bubble.position.y=1.86
 	patience=0.
 	route+=1
 	var settings = get_parent().get_node("WorldSettings")
@@ -140,7 +140,6 @@ func chat(other: Node3D) -> void:
 
 func receive_chat(other: Node3D) -> void:
 	activity="Chatting"
-	bubble.position.y=2.75
 	last_partner=other
 	social_cooldown=14.
 	pause=3.
