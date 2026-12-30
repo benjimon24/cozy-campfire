@@ -202,7 +202,7 @@ def export_character(path,pivots,bunny):
             # Keep the eyes, nose and mouth clear.
             def clear(p):
                 z=p.z+pivot[2]
-                return p.y>.30 and (abs(p.x)<.27 and 1.10<z<1.60)
+                return p.y>.30 and (abs(p.x)<scene.get('bare_face',.27) and 1.10<z<1.60)
             nap=add_pile(role,coords,faces,None,kinds,indices,sample,sum(map(ord,key+role)),clear if role=='Head' else None)
             if nap:
                 base=len(coords)

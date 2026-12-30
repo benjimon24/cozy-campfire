@@ -4,7 +4,17 @@ extends Skeleton3D
 const SOURCE = {"rabbit":preload("res://models/rabbit.glb"),"pip":preload("res://models/kit/panda.glb")}
 # Riverbend villagers use Pip's pivots. Their clothes belong to the figure, so
 # they skip the wardrobe that Rabbit and Pip share.
-const FOLK = ["squirrel","sheep","dog","fox","raccoon","cat","bear"]
+const FOLK = ["squirrel","sheep","dog","fox","raccoon","cat","bear","bird","penguin","owl"]
+# The bird is built at the shared size, then shrunk whole.
+const STATURE = {"bird":.82}
+const Expressions = preload("res://characters/expressions.gd")
+# Palm from the shoulder with the arm at rest, for paws that reach a target.
+const PALM = {"rabbit":Vector3(.194,-.267,-.098),"bird":Vector3(.10,-.30,.0),"penguin":Vector3(.195,-.44,-.03),"owl":Vector3(.165,-.52,-.04)}
+# These faces have no brows at rest. Felt ones appear for strong feelings.
+const BROWLESS = ["raccoon","cat","bird","penguin","owl"]
+const EYE_SIZE = {"bird":1.18,"owl":1.12,"penguin":1.04}
+# Top of the head, where symbols gather.
+const CROWN = {"rabbit":1.84,"penguin":2.02,"sheep":1.96,"dog":1.98,"bear":1.98}
 const FINISH = {"fur":0,"fleece":0,"weave":1,"thread":1,"knit":2,"leather":3,"eye":4,"satin":5,"glint":6,"metal":7,"velvet":8}
 const SLOTS = {"Shirt":"shirt","Sleeve":"shirt","Overalls":"suit","Trousers":"bottom","Vest":"vest","Shoes":"shoes","Pack":"back","Scarf":"neck"}
 const ITEMS = {"shirt":["rabbit","pip"],"bottom":["pip"],"vest":["pip",""],"suit":["rabbit",""],"shoes":["rabbit",""],"back":["rabbit",""],"neck":["rabbit","pip",""]}
@@ -24,6 +34,12 @@ var face := PackedFloat32Array([1.,-.015,0.,1.,0.,0.])
 var action := ""
 var action_time := 0.
 var duration := 0.
+## Everything the current expression asks of the body, filled in by motion.gd.
+var act := {}
+var acting := 0.
+var stage := Transform3D.IDENTITY
+var head_pose := Transform3D.IDENTITY
+var marks := preload("res://characters/felt_marks.gd").new()
 var habits := preload("res://characters/mannerisms.gd").new()
 var time := 0.
 var friend: Node3D
@@ -98,6 +114,7 @@ func install(model: Node3D, kind: String) -> void:
 	species=kind
 	var original := model.get_children()
 	name="ChibiBaseRig"
+	model.scale=Vector3.ONE*STATURE.get(kind,1.)
 	model.add_child(self)
 	for mesh in original:
 		var key := String(mesh.name).get_slice("Slot",0)
@@ -111,6 +128,9 @@ func install(model: Node3D, kind: String) -> void:
 	var bunny := species=="rabbit"
 	var h := 1.03 if bunny else .96
 	eye_center=Vector3(0,1.515,-.44) if bunny else Vector3(.02,1.445,-.44)
+	if species in FOLK:
+		for mesh in original:
+			if String(mesh.name).ends_with("SlotEyes"):eye_center.y=(mesh.position+mesh.get_aabb().get_center()).y
 	joint("Root","",Vector3.ZERO)
 	joint("Hips","Root",Vector3.UP*(.43 if bunny else .37))
 	joint("Spine","Hips",Vector3.UP*h*.6)
@@ -131,6 +151,7 @@ func install(model: Node3D, kind: String) -> void:
 		joint("Brow"+side,"Head",Vector3(.216*s,1.7,-.38) if bunny else Vector3(.192*s+.02,1.623,-.37))
 	for mesh in original:
 		bind_piece(mesh,species)
+	marks.setup(self)
 	if species in FOLK:
 		apply_pose(0.)
 		return
@@ -264,32 +285,39 @@ func refresh() -> void:
 	for item in parts:
 		if item.get_meta("role")=="Feet":item.visible=worn.shoes==""
 
-# Eye height, brow lift, brow slope, closed mouth, frown, round mouth.
-const REACTIONS={
-	"Cheer":"excited","Giggle":"laughing","Wonder":"curious","Gasp":"surprised",
-	"Blush":"embarrassed","Sigh":"sad","Doze":"content","Pout":"angry",
-	"Resolve":"determined","Worry":"worried","Wave":"happy","Stretch":"sleepy"
-}
+const REACTIONS=Expressions.FACE
 
 func react(kind:String):
 	if not REACTIONS.has(kind):return
 	habits.cue=kind
 	action=kind
-	action_time=1.8
+	action_time=Expressions.SPAN[kind]
 	duration=action_time
 	set_expression(REACTIONS[kind],duration)
 
+# Walking away ends an expression early instead of sliding along in the pose.
+func settle_down():
+	if action_time<=.25 or not REACTIONS.has(action):return
+	action_time=.25
+	remaining=minf(remaining,.25)
+
 func reaction_weight()->float:
 	if action_time<=0. or not REACTIONS.has(action):return 0.
-	return smoothstep(0.,.35,minf(duration-action_time,action_time))
+	var quick:=.13 if action in ["Gasp","Idea","Sneeze"] else .30
+	return smoothstep(0.,quick,duration-action_time)*smoothstep(0.,.35,action_time)
 
+# Eye height, brow lift, brow slope, closed mouth, frown, round mouth.
 const FACES = {
-	"curious":[1.12,.026,-.17,.2,0.,.52],"content":[.08,-.01,-.1,.36,0.,0.],
+	"loving":[1.,.02,-.12,0.,0.,0.],"proud":[1.,.03,.10,.55,0.,0.],"delighted":[1.24,.045,-.08,0.,0.,0.],"singing":[1.,.03,-.12,0.,0.,.5],
+	"crying":[1.,.012,-.62,0.,.95,.40],"gloomy":[.42,-.03,-.42,0.,1.,0.],"sorry":[1.,.0,-.42,1.,.0,0.],"thinking":[.92,.022,.10,.75,.3,.0],
+	"dizzy":[1.,.01,-.3,0.,.0,.7],"flustered":[1.,.03,-.35,0.,.35,.55],"scared":[1.22,.035,-.48,0.,.75,.45],"furious":[.72,-.045,.82,0.,1.,0.],
+	"sly":[.46,-.028,.34,.55,0.,0.],"stern":[.80,-.03,.35,.2,.9,0.],"asleep":[1.,-.03,.0,.80,0.,.25],"yawning":[1.,.035,-.1,0.,0.,1.],"sneezing":[1.,.03,-.3,0.,.0,.9],
+	"curious":[1.12,.026,-.17,.2,0.,.52],"content":[1.,-.004,-.1,.62,0.,0.],
 	"determined":[.87,-.018,.32,1.,0.,0.],"worried":[.96,.014,-.45,0.,.48,.43],
 	"happy":[1.,0.,0.,0.,0.,0.], "neutral":[1.,-.015,0.,1.,0.,0.],
 	"surprised":[1.19,.038,0.,0.,0.,1.], "sleepy":[.23,-.035,.1,1.,0.,0.],
 	"sad":[.8,-.018,-.36,0.,1.,0.], "angry":[.69,-.036,.48,0.,1.,0.],
-	"excited":[1.1,.029,.06,0.,0.,0.], "laughing":[.08,.013,-.15,0.,0.,0.],
+	"excited":[1.1,.029,.06,0.,0.,0.], "laughing":[1.,.020,-.10,0.,0.,0.],
 	"embarrassed":[.59,-.018,-.2,.65,0.,0.]
 }
 
@@ -311,18 +339,29 @@ func play_action(value: String, seconds := .85) -> bool:
 func gesture(arm: Node3D, right: bool) -> void:
 	if action_time<=0.:return
 	var amount := sin(PI*clampf(action_time/duration,0.,1.))
-	var mix_weight=reaction_weight()
-	if mix_weight>0.:
-		var side=1. if right else -1.
-		var target=Vector3.ZERO
-		match action:
-			"Cheer","Stretch":target.z=side*(2.36+.21*sin(time*12.) if action=="Cheer" else 2.84)
-			"Wave":target.z=2.+.36*sin(time*14.) if right else 0.
-			"Giggle","Blush","Gasp","Worry":target.x=2.12+.16*sin(time*14.)
-			"Wonder":target.x=1.97 if right else .32
-			"Pout","Resolve":target.z=side*.79
-			"Doze","Sigh":target.x=.49
-		arm.rotation=arm.rotation.lerp(target,mix_weight)
+	if acting>0.:
+		var side:="r" if right else "l"
+		var sign_x:=1. if right else -1.
+		var turn:Vector3=act["arm_"+side]
+		var free:=Basis.from_euler(Vector3(turn.x,turn.y*sign_x,turn.z*sign_x))
+		var goal:Vector3=act.get("reach_"+side,Vector3.INF)
+		var stretch:float=act.get("long",1.)
+		if goal!=Vector3.INF:
+			# Point the palm at its target, with the shoulder eased forward.
+			goal.x*=sign_x
+			if species=="rabbit":goal.y+=.055
+			var chest:Transform3D=delta_from("Coat" if species=="rabbit" else "Body")
+			var rest:Vector3=PALM.get(species,Vector3(.168,-.30,-.12))
+			rest.x*=sign_x
+			var closing:float=act.get("closing",1.)
+			var shift:=Vector3(-.05*sign_x,0,-.10)*closing
+			var line:Vector3=chest*goal-(arm.position+chest.basis*shift)
+			var aimed:=Basis(Quaternion(rest.normalized(),line.normalized()))
+			stretch=lerpf(1.,clampf(line.length()/rest.length(),.82,1.30),closing)
+			arm.position+=chest.basis*shift*acting
+			free=(chest.basis*free).orthonormalized().slerp(aimed,closing) if closing<1. else aimed
+		arm.basis=arm.basis.orthonormalized().slerp(free,acting)
+		arm.set_meta("stretch",lerpf(1.,stretch,acting))
 	elif action=="angle" and right:
 		arm.rotation.x=1.43+.72*(1.-smoothstep(0.,.55,duration-action_time))+.05*sin(time*5.)
 	elif action=="wave" and right:
@@ -354,22 +393,32 @@ func apply_pose(dt: float) -> void:
 		if remaining<=0.:set_expression("neutral")
 	for i in face.size():
 		face[i]=lerpf(face[i],habits.facial(i,FACES[expression][i]),1.-exp(-17.*dt))
-	if in_chat:
+	# A feeling shown while talking keeps its own mouth.
+	if in_chat and acting<.2:
 		face[3]=1.-speech
 		face[4]=0.
 		face[5]=speech*.22
+	elif expression=="singing":
+		face[3]=.55*pow(maxf(0.,sin(time*7.)),2.)
+		face[5]=.35+.35*sin(time*4.3)
 	for i in 3:
 		mouth.set_blend_shape_value(mouth.find_blend_shape_by_name(["Closed","Frown","Round"][i]),face[i+3])
 	var bunny := species=="rabbit"
 	var torso := delta_from("Coat" if bunny else "Body")
 	var head := delta_from("Head")
 	var blink: float=drivers.Eyes.scale.y if bunny else eyelids(time)
+	# Wide eyes stay open, so a fright never lands on a blink.
+	blink=lerpf(blink,1.,smoothstep(1.03,1.1,face[0]))
 	var offset := {"Root":Transform3D.IDENTITY,"Hips":torso,"Chest":torso,"Spine":torso,"Head":head,
 		"Back":delta_from("Satchel") if bunny else torso,"Tail":torso if bunny else delta_from("Tail")}
 	for side in ["L","R"]:
 		offset["Arm"+side]=delta_from(("Arm" if bunny else "Paw")+side)
 		offset["Leg"+side]=delta_from("Boot"+side)
 		offset["Ear"+side]=delta_from("Ear"+side) if bunny else head
+	# Hops, spins and squash move the whole figure about its feet.
+	for id in offset:offset[id]=stage*offset[id]
+	head_pose=offset.Head
+	marks.tick(dt)
 	# Convert the driver transforms to local bone poses, cancelling inherited motion once.
 	for i in get_bone_count():
 		var id := String(get_bone_name(i))
@@ -383,13 +432,14 @@ func apply_pose(dt: float) -> void:
 			pose=Transform3D(Basis.IDENTITY,-parent_origin)*inherited.affine_inverse()*world*Transform3D(Basis.IDENTITY,joints[id])
 		if id=="Eyes":
 			pose.origin.x+=tilt*(.026 if in_chat else -.022)
-			pose.basis=Basis.from_scale(Vector3(1.085,blink*face[0]*(1.09-.12*interest),1.))
+			var lids:float=smoothstep(.2,.7,marks.lids)
+			pose.basis=Basis.from_scale(Vector3(1.085,lerpf(blink*face[0]*(1.09-.12*interest),.03,lids),lerpf(1.,.25,lids)))
 		if id.begins_with("Brow"):
 			pose.origin.y+=face[1]+interest*(.034 if id=="BrowL" else .012)+speech*.01
 			pose.origin.z+=face[1]*.58
 			pose.basis=Basis(Vector3.BACK,face[2]*(-1. if id=="BrowL" else 1.))
 		if id.begins_with("Ear"):
-			pose.basis=pose.basis*Basis(Vector3.BACK,(face[1]*5.+interest*(.15 if id=="EarL" else -.05)+.12*pow(maxf(0.,sin(time*3.1+(1.2 if bunny else .0))),16.))*(-1. if id=="EarL" else 1.))
+			pose.basis=pose.basis*Basis(Vector3.BACK,(acting*float(act.get("ears",0.))*-1.+face[1]*5.+interest*(.15 if id=="EarL" else -.05)+.12*pow(maxf(0.,sin(time*3.1+(1.2 if bunny else .0))),16.))*(-1. if id=="EarL" else 1.))
 		set_bone_pose(i,pose)
 
 

@@ -7,6 +7,10 @@ const REPLY := {
 	"Pout":"encourage","Worry":"encourage","Sigh":"encourage","Doze":"sleepy_nod",
 	"castle":"applause","pearl":"delight","sway":"dance_along","groom":"chuckle",
 	"sniff":"curious","listen":"curious","flake":"delight","warm":"sleepy_nod",
+	"Happy":"wave_back","Love":"delight","Proud":"applause","Delight":"delight","Cozy":"sleepy_nod","Sing":"dance_along",
+	"Cry":"encourage","Gloom":"encourage","Sorry":"encourage","Idea":"delight","Think":"curious","Dizzy":"encourage","Fluster":"chuckle","Scared":"curious",
+	"Fume":"encourage","Mischief":"curious","Refuse":"curious","Bow":"wave_back","Clap":"wave_back","Agree":"sleepy_nod","Hug":"delight","Yawn":"copy_stretch","Sneeze":"encourage",
+	"Sway":"dance_along","Bop":"dance_along","Twirl":"dance_along","Jig":"dance_along","Wiggle":"dance_along",
 	"peek_up":"curious","admire":"curious","catch":"delight","drops":"chuckle"
 }
 var wait := 0.

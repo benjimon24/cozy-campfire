@@ -27,7 +27,8 @@ func run():
 	for rig in [p.get_node("Model").rig,pip.rig]:
 		assert(rig.expression=="neutral")
 		rig.react("Giggle")
-	await frames(137)
+	# The smile must close again soon after the giggle ends.
+	await frames(int(preload("res://characters/expressions.gd").SPAN.Giggle*60.)+29)
 	for rig in [p.get_node("Model").rig,pip.rig]:assert(rig.face[3]>.96)
 	p.position=Vector3(10,.03,0)
 	pip.position=Vector3(11.53,.03,0)

@@ -1,4 +1,5 @@
 extends RefCounted
+const Expressions:=preload("res://characters/expressions.gd")
 ## Input is continuous. Locomotion and seat ownership stay with the caller.
 ## World translation (including Pip's approach to a log) belongs to gameplay.
 static func step_angles(step: float, sprint: float, seat: float, bunny: bool) -> Vector2:
@@ -50,15 +51,24 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 	if rig.action=="read":nod-=.29*beat
 	if rig.action=="guitar":roll+=.09*beat*sin(elapsed*9.)
 	if rig.action=="reach":lean-=.116*beat
-	match rig.action:
-		"Cheer":rise+=reaction*.164*absf(sin(elapsed*8.))
-		"Giggle":nod+=reaction*.12*sin(elapsed*17.)
-		"Blush","Sigh","Doze":nod-=reaction*.39
-		"Wonder","Worry":roll+=reaction*(.27 if rig.action=="Wonder" else .14*sin(elapsed*8.))
-		"Stretch","Gasp":nod+=reaction*.29
-		"Resolve","Pout":lean-=reaction*.22
-	var pitch := Basis(Vector3.UP,.092*walk-.34*twist)*Basis(Vector3.BACK,roll*.51)*Basis(Vector3.RIGHT,lean)
-	var head: Basis=Basis(Vector3.UP,-.42*twist)*rig.attention(delta,weight)*Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,nod+lean*.32+.06*air_mix+.26*paddle_mix)
+	# The expression in play, faded in and out by its weight.
+	var act:Dictionary=Expressions.pose(rig.action,rig.duration-rig.action_time,rig.duration) if reaction>0. else {}
+	rig.act=act
+	rig.acting=reaction
+	var gaze:=0.
+	var body_turn:=0.
+	rig.stage=Transform3D.IDENTITY
+	if reaction>0.:
+		rise+=act.rise*reaction
+		lean+=act.lean*reaction
+		nod+=(act.nod-act.lean*.32)*reaction
+		roll+=act.roll*reaction
+		gaze=act.turn*reaction
+		body_turn=act.twist*reaction
+		var plump:float=act.squash*reaction
+		rig.stage=Transform3D(Basis(Vector3.UP,act.spin*(1. if reaction>.5 else 0.)).scaled_local(Vector3(1.-plump*.5,1.+plump,1.-plump*.5)),Vector3(act.side,act.hop,0.)*reaction)
+	var pitch := Basis(Vector3.UP,.092*walk-.34*twist+body_turn)*Basis(Vector3.BACK,roll*.51)*Basis(Vector3.RIGHT,lean)
+	var head: Basis=Basis(Vector3.UP,-.42*twist+gaze)*rig.attention(delta,weight)*Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,nod+lean*.32+.06*air_mix+.26*paddle_mix)
 	var shift:=Vector3(-cos(stride)*(.033*walking+.022*skip),rise,.13*deep)
 	var neck_pos := hips+pitch*(neck-hips)+shift
 	for part in rig.drivers.values():
@@ -89,6 +99,9 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 		if sign_x==1:
 			var kick_t=1.-shoot
 			foot.rotation.x += 1.32*sin(PI*smoothstep(.06,1.,kick_t))-.31*sin(PI*smoothstep(0.,.22,kick_t))
+		if reaction>0.:
+			foot.position.y+=act["step_"+side.to_lower()]*reaction
+			foot.rotation.x+=act["kick_"+side.to_lower()]*reaction
 		var arm := rig.drivers[("Arm" if bunny else "Paw")+side] as Node3D
 		var flap: float = sign_x*sin(stride-.7)*ground+.33*sin(elapsed*19.)
 		var trail := -1.78+.42*flap
@@ -98,8 +111,9 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 		spread += sign_x*(.24*hop-paddle_mix*(.82+.62*cos(stroke)))
 		var reach := Basis(Vector3.FORWARD, -sign_x*2.03)*Basis(Vector3.RIGHT,.32)
 		arm.basis = (Basis(Vector3.BACK,sign_x*.125*skip)*Basis(Vector3.UP,spread)*Basis(Vector3.RIGHT,lift)).slerp(reach,kick)
+		arm.set_meta("stretch",1.)
 		rig.gesture(arm,sign_x==1)
-		arm.scale = Vector3(1.,1.+.24*sprint+.29*kick,1.)
+		arm.scale = Vector3(1.,1.+.24*sprint+.29*kick,1.)*float(arm.get_meta("stretch"))
 		var hold:float=state.get("grip_l" if sign_x==-1 else "grip_r",grip)
 		var palm_target:Vector3=state.get("target",Vector3.ZERO)+Vector3(state.get("spread",.21)*sign_x,.016+.035*deep,.06)
 		if bunny and rig.action=="guitar" and rig.action_time>0.:
@@ -124,6 +138,7 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 	else:
 		rig.drivers.Head.rotation.z+=.023*sin(elapsed*2.6)
 		rig.drivers.Tail.rotation.y=.31*sin(elapsed*2.5)
+		if reaction>0.:rig.drivers.Tail.rotation.y+=act.wag*.34*sin(elapsed*13.)*reaction
 	rig.habits.tick(rig,delta,state.get("idle",false) and weight<.02 and pose<.01)
 	rig.habits.perform(rig)
 	rig.apply_pose(delta)

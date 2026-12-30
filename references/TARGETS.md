@@ -95,5 +95,4 @@ Do not use the current game as the target for these. Compare with the art.
 
 - Figures carry sparse loose fibres. The sheet shows dense, matted felt on fur and cloth.
 - Heads are a little narrower than the sheet, and trousers are boxier.
-- The bear, cat, raccoon, bird, penguin and owl are not in the shared rig yet.
 - The Riverbend bank is lower than the studies because both islands share one water level.

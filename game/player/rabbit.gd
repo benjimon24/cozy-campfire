@@ -42,6 +42,7 @@ func _process(delta: float) -> void:
 	if not body.is_physics_processing():speed=2.6 if body.get("door_walk") else 0.
 	var walk: float = body.get("walk_speed")
 	var run: float = body.get("run_speed")
+	if speed>.5 or airborne or wet or climbing:rig.settle_down()
 	weight = move_toward(weight,clampf(speed/walk,0,1),delta*10.)
 	run_mix = move_toward(run_mix,smoothstep(walk,run,speed),delta*6.)
 	air_mix = move_toward(air_mix,float(airborne),delta*10.)

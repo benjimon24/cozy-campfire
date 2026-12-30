@@ -63,9 +63,8 @@ func begin(other):
 	else:
 		lines.append("I'm thinking of taking a walk to Shell Cove. Follow the bridges east if you want to join me.")
 	page=0
-	animate_line()
 	wait=.26
-	words.text=lines[0]
+	say(lines[0])
 	forward.text="E   Next"
 	show()
 
@@ -79,6 +78,16 @@ func fit(unit:float):
 		node.add_theme_font_size_override("font_size",roundi(PARTS[part][1]*unit))
 		node.position=PARTS[part][0].position*unit
 		node.size=PARTS[part][0].size*unit
+
+# A line may open with the feeling behind it, as in "[Idea]Listen to this!"
+func say(line:String):
+	var feeling:=""
+	if line.begins_with("["):
+		feeling=line.get_slice("]",0).substr(1)
+		line=line.substr(feeling.length()+2)
+	words.text=line
+	animate_line()
+	if feeling!="" and npc.rig:npc.rig.react(feeling)
 
 func animate_line():
 	if npc.rig:npc.rig.hear_line()
@@ -105,9 +114,8 @@ func advance():
 		finish()
 		return
 	wait=.16
-	words.text=lines[page]
+	say(lines[page])
 	if page==lines.size()-1:forward.text="E   Goodbye"
-	animate_line()
 
 func _input(event):
 	if visible and event is InputEventKey and event.pressed and not event.echo:

@@ -2,6 +2,7 @@ extends "res://objects/villager.gd"
 ## Riverbend villagers. Each walks a round of stops in the village, greets
 ## neighbours on the way and sleeps on their feet by a favourite spot at night.
 ## They share Pip's walking grid, so the village is scanned once.
+const Moods:=preload("res://riverbend/moods.gd")
 const HOMEWARD:=22.
 const PEOPLE:=[
 	{"id":"squirrel","name":"Tilly","start":Vector3(102.9,0,-6.6),
@@ -11,7 +12,7 @@ const PEOPLE:=[
 			{"at":Vector3(109.2,0,-6.2),"look":Vector3(108.3,0,-8.2),"act":"sniff","line":"What a lovely bunch!"},
 			{"at":Vector3(96.6,0,4.4),"look":Vector3(94,0,3.4),"act":"","line":"A quick rest by the water."}],
 		"greetings":["Hello! I'm Tilly. The peaches came in this morning!","Back again? Take your pick!"],
-		"talk":["I pack the round ones at the bottom so they don't roll away. It never works.","Smell one before you choose. A good peach tells you it's ready."],
+		"talk":["[Giggle]I pack the round ones at the bottom so they don't roll away. It never works.","[Agree]Smell one before you choose. A good peach tells you it's ready."],
 		"chat":"Saved you a peach!","reply":"Ooh, thank you!","lines":{}},
 	{"id":"sheep","name":"Marigold","start":Vector3(124.2,0,-2.6),
 		"stops":[
@@ -20,7 +21,7 @@ const PEOPLE:=[
 			{"at":Vector3(107.3,0,-6.1),"look":Vector3(108.3,0,-8.2),"act":"","line":"That yellow would suit a scarf."},
 			{"at":Vector3(121.6,0,1.2),"look":Vector3(121.6,0,6.),"act":"Stretch","line":"Such a good breeze."}],
 		"greetings":["Hello, dear! I'm Marigold. I sew at the tailor's.","Is that a loose thread? Hold still."],
-		"talk":["I dyed this dress with flowers from the garden beds. Three tries to get the yellow right!","Bring me anything with a hole in it. I like a patch with a story."],
+		"talk":["[Proud]I dyed this dress with flowers from the garden beds. Three tries to get the yellow right!","[Love]Bring me anything with a hole in it. I like a patch with a story."],
 		"chat":"That colour suits you!","reply":"You're too kind!","lines":{}},
 	{"id":"dog","name":"Barley","start":Vector3(117.9,0,1.),
 		"stops":[
@@ -30,7 +31,7 @@ const PEOPLE:=[
 			{"at":Vector3(98.4,0,-6.6),"look":Vector3(97,0,-12.6),"act":"Wave","line":"Letters for the town hall!"},
 			{"at":Vector3(94.,1.5,-19.),"look":Vector3(94.82,1.5,-20.72),"act":"reach","line":"You've got mail!"}],
 		"greetings":["Hi hi! I'm Barley! I deliver everything!","Can't stop! Well, maybe for a minute."],
-		"talk":["Bread first, then letters, then peaches. If I do peaches first I get sticky letters.","Lantern Lane is the best part of my round. Everyone's always home."],
+		"talk":["[Dizzy]Bread first, then letters, then peaches. If I do peaches first I get sticky letters.","[Cheer]Lantern Lane is the best part of my round. Everyone's always home."],
 		"chat":"Delivery for you!","reply":"Right on time!","lines":{}},
 	{"id":"fox","name":"Rowan","start":Vector3(97.6,0,1.2),
 		"stops":[
@@ -39,7 +40,7 @@ const PEOPLE:=[
 			{"at":Vector3(100.6,0,-5.9),"look":Vector3(101.2,0,-2.),"act":"guitar","line":"Here's a new one!"},
 			{"at":Vector3(112.6,0,1.6),"look":Vector3(112.6,0,6.),"act":"guitar","line":"A tune for the road."}],
 		"greetings":["Hey there! I'm Rowan. I've been writing a song.","Got a favourite tune?"],
-		"talk":["The square has a good echo by the fountain. Try clapping once.","I'm short one verse. It needs a word that rhymes with campfire."],
+		"talk":["[Clap]The square has a good echo by the fountain. Try clapping once.","[Think]I'm short one verse. It needs a word that rhymes with campfire."],
 		"chat":"Heard my new tune?","reply":"Play it again later!","lines":{}},
 	{"id":"raccoon","name":"Fennel","start":Vector3(89.3,0,-5.4),
 		"stops":[
@@ -48,7 +49,7 @@ const PEOPLE:=[
 			{"at":Vector3(115.6,0,1.6),"look":Vector3(119.8,0,1.7),"act":"sniff","line":"That wheel wants grease."},
 			{"at":Vector3(97.2,0,4.6),"look":Vector3(94,0,3.4),"act":"reach","line":"Pump's running nicely!"}],
 		"greetings":["Oh, hello! I'm Fennel. If it squeaks, I fix it.","Mind the toolbox! Well, the pouch."],
-		"talk":["I wind the town hall clock every morning. It still runs two minutes slow.","I keep every spare screw. One day they'll add up to something."],
+		"talk":["[Sigh]I wind the town hall clock every morning. It still runs two minutes slow.","[Idea]I keep every spare screw. One day they'll add up to something."],
 		"chat":"Anything need fixing?","reply":"I'll take a look!","lines":{}},
 	{"id":"cat","name":"Juniper","start":Vector3(108.2,0,-5.5),
 		"stops":[
@@ -57,7 +58,7 @@ const PEOPLE:=[
 			{"at":Vector3(97.3,0,2.8),"look":Vector3(94,0,3.4),"act":"sniff","line":"These daisies planted themselves."},
 			{"at":Vector3(110.6,0,-1.6),"look":Vector3(110.6,0,4.),"act":"Stretch","line":"A nap in the sun, maybe."}],
 		"greetings":["Hello! I'm Juniper. Come and smell the sunflowers.","Back for more flowers?"],
-		"talk":["Sunflowers turn to follow the light. So do I, mostly.","I leave a flower on every doorstep in Lantern Lane. Nobody knows it's me."],
+		"talk":["[Cozy]Sunflowers turn to follow the light. So do I, mostly.","[Mischief]I leave a flower on every doorstep in Lantern Lane. Nobody knows it's me."],
 		"chat":"A daisy for you!","reply":"You smell like flour!","lines":{}},
 	{"id":"bear","name":"Bruno","start":Vector3(118.4,0,-3.9),
 		"stops":[
@@ -66,8 +67,35 @@ const PEOPLE:=[
 			{"at":Vector3(119.4,0,-.4),"look":Vector3(119.8,0,1.7),"act":"reach","line":"More flour, just in time."},
 			{"at":Vector3(103.4,0,1.6),"look":Vector3(103.4,0,6.),"act":"Stretch","line":"Up since four. Worth it."}],
 		"greetings":["Good morning! I'm Bruno. The bakery's mine.","You're just in time. The buns are out!"],
-		"talk":["The secret is to leave the dough alone. That's the hardest part.","I grew this sprig myself. It lives in my hat now."],
+		"talk":["[Refuse]The secret is to leave the dough alone. That's the hardest part.","[Proud]I grew this sprig myself. It lives in my hat now."],
 		"chat":"I saved you a bun!","reply":"Come by for tea!","lines":{}},
+	{"id":"bird","name":"Wren","start":Vector3(101.6,0,-3.6),
+		"stops":[
+			{"at":Vector3(101.6,0,-3.6),"look":Vector3(101.2,0,0.),"act":"Sing","line":"Good morning, Riverbend!"},
+			{"at":Vector3(91.,0,-4.2),"look":Vector3(92,0,-6.2),"act":"read","line":"News! There's fresh news!"},
+			{"at":Vector3(112.2,0,-3.4),"look":Vector3(112.2,0,2.),"act":"Twirl","line":"What a day for it!"},
+			{"at":Vector3(96.4,0,1.2),"look":Vector3(94,0,3.4),"act":"Delight","line":"Bath time soon!"}],
+		"greetings":["Oh! Hello! I'm Wren. I sing the morning in.","You're up! I'm so glad you're up!"],
+		"talk":["[Sing]I know a song for every kind of weather. The rain one is mostly splashing.","[Delight]I read the notice board out loud, in case anyone's in a hurry."],
+		"chat":"Did you hear the news?","reply":"No! Really?","lines":{}},
+	{"id":"penguin","name":"Pebble","start":Vector3(107.2,0,1.4),
+		"stops":[
+			{"at":Vector3(107.2,0,1.4),"look":Vector3(107.2,0,6.),"act":"Happy","line":"River's nice and cold today."},
+			{"at":Vector3(110.4,0,-5.6),"look":Vector3(108.3,0,-8.2),"act":"sniff","line":"Do these like shade?"},
+			{"at":Vector3(103.2,0,-6.),"look":Vector3(104.8,0,-8.2),"act":"reach","line":"I grew those!"},
+			{"at":Vector3(90.6,0,1.),"look":Vector3(94,0,3.4),"act":"Cozy","line":"A cool spot. Lovely."}],
+		"greetings":["Oh, um, hello. I'm Pebble. I look after the garden beds.","Hello again. Mind the seedlings."],
+		"talk":["[Blush]The hat keeps the sun off. The daisy is just because I like it.","[Proud]Everything on the peach stall started as a pip in my pocket."],
+		"chat":"Try this radish!","reply":"Oh! Thank you.","lines":{}},
+	{"id":"owl","name":"Atlas","start":Vector3(99.6,0,-7.4),
+		"stops":[
+			{"at":Vector3(99.6,0,-7.4),"look":Vector3(97,0,-12.6),"act":"read","line":"Built facing south. Good."},
+			{"at":Vector3(104.6,0,1.8),"look":Vector3(104.6,0,6.),"act":"Think","line":"The river bends twice here."},
+			{"at":Vector3(106.2,1.5,-19.4),"look":Vector3(106.9,1.5,-24.2),"act":"read","line":"Forty steps to Pip's door."},
+			{"at":Vector3(92.2,0,-2.),"look":Vector3(86.,0,0.),"act":"Idea","line":"The bridge! That's the middle of the map!"}],
+		"greetings":["Good day. I'm Atlas. I'm drawing a map of everything.","Ah! Which way did you come from?"],
+		"talk":["[Think]My compass points north, unless Fennel has been fixing it.","[Idea]I leave one corner of every map blank. That's where you go next."],
+		"chat":"Which way is the bakery?","reply":"I'll mark it down.","lines":{}},
 ]
 var stop := -1
 var look := Vector3.ZERO
@@ -75,6 +103,10 @@ var guide: Node3D
 var guitar: MeshInstance3D
 var slung: Transform3D
 var strum := 0.
+var encore := 0.
+var mood
+## A place to face while acting. INF when there is none.
+var regard := Vector3.INF
 
 static func populate(world) -> void:
 	for person in PEOPLE:
@@ -91,6 +123,7 @@ static func populate(world) -> void:
 func _ready() -> void:
 	pattern=profile.id
 	territory="bend"
+	mood=Moods.new(self)
 	guide=get_node_or_null("../Panda")
 	# Use the grid Pip already keeps up to date.
 	if guide and guide.fields.has("bend"):fields.bend=guide.fields.bend
@@ -122,6 +155,7 @@ func hour() -> float:
 
 func choose() -> void:
 	message.text=""
+	regard=Vector3.INF
 	interest=null
 	patience=0.
 	activity="Resting" if hour()>=HOMEWARD or hour()<5.5 else "Rounds"
@@ -158,11 +192,15 @@ func arrived() -> void:
 		if player.position.distance_to(position)<11.:get_parent().games.tune([293.66,369.99,440.,493.88,440.,369.99])
 	elif rig.REACTIONS.has(act):rig.react(act)
 	elif act!="":rig.play_action(act,1.7)
+	# Often a feeling follows the errand.
+	if act!="guitar" and mood.rng.randf()<.62:mood.plan(mood.idle(),2.6)
 
 func greet() -> void:
 	super.greet()
 	strum=0.
-	rig.play_action("wave",hello)
+	mood.pending=""
+	regard=Vector3.INF
+	rig.react(mood.hello())
 
 func listen(item: Node3D) -> void:
 	if position.distance_to(item.position)<8.:
@@ -177,8 +215,12 @@ func meet() -> void:
 		if other.has_method("receive_chat") and other.strum>0.:continue
 		if is_instance_valid(other.seat):continue
 		chat(other)
-		rig.play_action("wave",1.6)
-		if other.rig:other.rig.react("Giggle")
+		rig.react(mood.temper.chat)
+		mood.feel(.08)
+		if other.get("mood"):
+			other.mood.plan(other.mood.temper.reply,.7,position)
+			other.mood.feel(.08)
+		elif other.rig:other.rig.react("Giggle")
 		return
 
 func _physics_process(delta: float) -> void:
@@ -187,9 +229,16 @@ func _physics_process(delta: float) -> void:
 		bubble.hide()
 		return
 	strum=maxf(0.,strum-delta)
+	mood.tick(delta)
+	# A tune gathers dancers for as long as it lasts.
+	encore=maxf(0.,encore-delta)
+	if strum>2. and encore<=0.:
+		encore=3.4
+		Moods.share(get_parent(),"music",self)
 	if pause<=0.:meet()
 	super._physics_process(delta)
-	if pause>0. and hello<=0. and not is_instance_valid(interest) and player.position.distance_to(position)>=2.:
+	if pause>0. and hello<=0. and regard!=Vector3.INF:face(regard-position,delta)
+	elif pause>0. and hello<=0. and not is_instance_valid(interest) and player.position.distance_to(position)>=2.:
 		face(look-position,delta*.6)
 	if guitar:
 		var held:=smoothstep(0.,.4,minf(strum,rig.duration-rig.action_time) if rig.action=="guitar" and rig.action_time>0. else 0.)

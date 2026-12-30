@@ -162,33 +162,39 @@ func _physics_process(delta: float) -> void:
 
 var reactions:CanvasLayer
 func _ready():
-	reactions=CanvasLayer.new()
+	reactions=preload("res://expression_menu.gd").new()
 	reactions.name="Reactions"
 	add_child(reactions)
-	reactions.hide()
-	var panel=PanelContainer.new()
-	reactions.add_child(panel)
-	var grid=GridContainer.new()
-	grid.columns=4
-	panel.add_child(grid)
-	for kind in $Model.rig.REACTIONS:
-		var b=Button.new()
-		b.text=kind
-		b.custom_minimum_size=Vector2(103,44)
-		b.pressed.connect(react.bind(kind))
-		grid.add_child(b)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_MINSIZE)
-	panel.grow_horizontal=Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical=Control.GROW_DIRECTION_BOTH
+	reactions.chosen.connect(react)
 
 func react(kind:String):
 	reactions.hide()
+	show_face()
 	$Model.rig.react(kind)
+	# Neighbours in Riverbend see it and answer in their own way.
+	if is_inside_tree():preload("res://riverbend/moods.gd").share(get_parent(),kind,self)
+
+# Turn to the camera, leaning toward the nearest neighbour, so both can see.
+func show_face():
+	var eye:=get_viewport().get_camera_3d()
+	if seated or swimming or climbing or eye==null:return
+	var to:Vector3=(eye.global_position-global_position).slide(Vector3.UP)
+	if to.length()<.1:return
+	var yaw:=atan2(-to.x,-to.z)
+	var near:=3.2
+	for other in get_tree().get_nodes_in_group("villagers"):
+		var gap:Vector3=(other.global_position-global_position).slide(Vector3.UP)
+		if gap.length()<near and other.is_visible_in_tree():
+			near=gap.length()
+			yaw=atan2(-to.x,-to.z)+clampf(angle_difference(atan2(-to.x,-to.z),atan2(-gap.x,-gap.z)),-.62,.62)
+	facing=Vector3(-sin(yaw),0,-cos(yaw))
+	var body:Node3D=$Model
+	var turn:=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	turn.tween_property(body,"rotation:y",body.rotation.y+angle_difference(body.rotation.y,yaw),.2)
 
 func _unhandled_key_input(event):
 	if event.pressed and not event.echo:
 		if event.keycode==KEY_R and not $Model.busy() and not $"../Builder".opened and not get_parent().get("entering"):
 			reactions.visible=not reactions.visible
 		elif event.keycode in [KEY_ESCAPE,KEY_CTRL,KEY_E]:reactions.hide()
-
-
+		elif reactions.visible and reactions.press(event.keycode):get_viewport().set_input_as_handled()

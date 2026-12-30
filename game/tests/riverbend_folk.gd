@@ -144,6 +144,8 @@ func portraits(cast:Array):
 	hold(world.get_node("Juniper"),Vector3(119.35,0,-1.9),Vector3(118.4,0,2.))
 	hold(world.get_node("Fennel"),Vector3(116.4,0,-1.8),Vector3(117.4,0,2.))
 	for npc in cast:
+		# End last night's doze, or its symbol lingers.
+		npc.rig.action_time=0.
 		npc.rig.set_expression("happy")
 		pose(npc,1.)
 	await look("Market",Vector3(105.4,2.3,1.8),Vector3(105.4,.95,-7.),40.)

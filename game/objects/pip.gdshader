@@ -2,6 +2,8 @@ shader_type spatial;
 // GLB vertex dyes are linear. Microtexture is evaluated in each pivot's
 // local space so it travels with the feet, sleeves, head and tail.
 uniform int finish = 0;
+// Replaces the vertex dye when its alpha is above zero.
+uniform vec4 redye : source_color = vec4(0.);
 varying vec3 local;
 #include "res://models/bend.gdshaderinc"
 void vertex() { local = VERTEX;  VERTEX=roll_ground(VERTEX,MODEL_MATRIX);
@@ -12,7 +14,7 @@ float speck(vec2 x) {
 	return fract((v.x + v.y) * v.z) - .5;
 }
 void fragment() {
-	vec3 dye = COLOR.rgb;
+	vec3 dye = mix(COLOR.rgb,redye.rgb,redye.a);
 	vec2 cloth = local.xy + vec2(.63,.81)*local.z;
 	float detail = 1. - smoothstep(.003,.012,length(fwidth(cloth)));
 	float rim = pow(1. - clamp(dot(NORMAL,VIEW),0.,1.),3.);

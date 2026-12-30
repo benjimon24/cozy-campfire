@@ -34,6 +34,8 @@ Keep mouths closed at rest. Move the eyes toward a target before the head, ease 
 
 Use mannerisms.gd for low-priority idle acting. Rabbit investigates quickly with ears and nose. Pip takes his time, warms paws, grooms or sways. Read actual prop and weather state. An extinguished fire ends warming. Release the pose immediately on locomotion or explicit interaction. Keep pauses and suppress consecutive repeats.
 
+Expressions live in game/characters/expressions.gd and villager moods in game/riverbend/moods.gd. Read docs/EXPRESSIONS.md before adding or changing one, and add new ones there for every figure.
+
 Use social.gd for reactions to another actor. Publish a cue at the event, for example collecting the fish rather than casting. Check distance, facing, physics visibility, availability and cooldown before and after the delay. Acknowledge before responding. Prioritize deliberate actions over casual cues. Responses never emit new cues. Pip’s pause should preserve the route. Never drive Rabbit’s controls for a reaction.
 
 ## Verify

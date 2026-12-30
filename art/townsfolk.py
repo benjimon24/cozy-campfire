@@ -16,9 +16,11 @@ who=sys.argv[sys.argv.index('--')+1]
 root=Path(__file__).resolve().parents[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
+FEATHERED=who in ('bird','penguin','owl')
 pivots={'Head':(0,0,.96),'Body':(0,0,0),'Tail':(0,-.17,.419)}
 for s,side in [(-1,'L'),(1,'R')]:
-    pivots['Paw'+side]=(s*.322,0,.793)
+    # Wings hinge at the side of the body, which is wider than a furred one.
+    pivots['Paw'+side]=(s*{'bird':.50,'penguin':.36,'owl':.42}.get(who,.322),0,.86 if FEATHERED else .793)
     pivots['Boot'+side]=(s*.173,0,.37)
 groups={}
 for k in pivots:
@@ -52,6 +54,13 @@ palette.update({
   'cap':('7a4a30','weave'),'check':('b98254','weave'),'fold':('66402a','weave'),'leaf':('8aa83c','weave'),'vein':('a9c25c','weave'),
   'top':('c98a3e','weave'),'strap':('3f2821','leather'),'brow':('2c1c19','velvet'),'brass':('d49038','satin'),'twill':('80573d','weave'),'hem':('9a6b4b','weave'),
   'scarf':('7c8b46','knit'),'crease':('69783c','knit'),'cloth':('6a7a40','weave'),'gold':('e0a840','weave')},
+ 'bird':{'fur':('6b86ae','fur'),'wing':('88a2c4','fur'),'tip':('f1e0d0','fur'),'beak':('f2ad30','velvet'),'tongue':('e8786a','satin'),'leg':('7a4c38','leather'),
+  'scarf':('c9472f','weave'),'crease':('9c3425','weave'),'petal':('fdf0dc','weave'),'heart':('ee7a2a','weave')},
+ 'penguin':{'fur':('4d5479','fur'),'pale':('f5e4d6','fur'),'beak':('f2ad30','velvet'),'tongue':('e8786a','satin'),'foot':('f2a51f','fur'),
+  'straw':('dcb477','weave'),'reed':('c99a58','weave'),'cane':('a5743c','weave'),'band':('43597f','weave'),'leaf':('f3dcae','weave'),'petal':('fbf1e6','weave'),'heart':('f2a51f','weave'),
+  'twill':('59667f','weave'),'fold':('465169','weave'),'shirt':('f3dcba','knit'),'gold':('dc9c37','satin'),'button':('eab255','satin'),'scarf':('e0705c','knit'),'crease':('cc5c4a','knit')},
+ 'owl':{'fur':('6e5246','fur'),'amber':('a87850','fur'),'tawny':('b98658','fur'),'down':('fbeedd','fur'),'beak':('f2ad30','velvet'),'tongue':('e8786a','satin'),'foot':('eea423','leather'),'claw':('4b352c','satin'),
+  'cape':('4c6a42','weave'),'fold':('435c38','weave'),'gold':('e2a63c','weave'),'brass':('d8952f','satin'),'dial':('f8e6c4','weave'),'point':('a8692f','leather'),'bag':('9a6a49','leather'),'flap':('a87452','leather'),'hide':('6b4532','leather')},
 }[who])
 mats={}
 def mat(k):
@@ -86,7 +95,8 @@ def torso(a,t,lift=0.):
     return V((sin(a)*w,cos(a)*d+.025*(1-.6*(cos(a)<0)),.444+.52*t))
 
 # Head masses. Width, cheek fullness and depth set each species apart.
-WIDE,JOWL,DEEP={'squirrel':(.545,.08,.46),'sheep':(.470,.05,.43),'dog':(.50,.07,.455),'fox':(.545,.13,.455),'raccoon':(.555,.12,.455),'cat':(.545,.08,.455),'bear':(.530,.08,.460)}[who]
+WIDE,JOWL,DEEP={'squirrel':(.545,.08,.46),'sheep':(.470,.05,.43),'dog':(.50,.07,.455),'fox':(.545,.13,.455),'raccoon':(.555,.12,.455),'cat':(.545,.08,.455),'bear':(.530,.08,.460),
+ 'bird':(.605,.07,.510),'penguin':(.545,.05,.475),'owl':(.595,.06,.480)}[who]
 def section(z):
     h=(z-1.437)/.407
     u=max(.00001,1.-abs(h)**(2.46 if h<0 else 2.06))
@@ -170,14 +180,19 @@ def paint(lon,z,fray):
         edge=1.295+.075*smooth((angle-.30)/.5)-.36*smooth((angle-1.15)/.5)
         dye=blend(dye,cream,smooth((edge-z+.035*fray)/.05))
     return dye
-make_coat(face,paint,{'squirrel':5,'sheep':6,'dog':7,'fox':8,'raccoon':9,'cat':10,'bear':11}[who])
-face_parts(front,'muzzle')
+def front_at(a,z,lift=0.):
+    p=skull(a,z);p.y+=lift
+    return p
+if FEATHERED:exec(compile((root/'art/feathered.py').read_text().split('\nif who==')[0],'feathered.py','exec'))
+make_coat(face,feathered_coat if FEATHERED else paint,{'squirrel':5,'sheep':6,'dog':7,'fox':8,'raccoon':9,'cat':10,'bear':11,'bird':12,'penguin':13,'owl':14}[who])
+if not FEATHERED:face_parts(front,'muzzle')
+APART,BEAD={'bird':(.235,1.20),'penguin':(.225,1.),'owl':(.240,1.12)}.get(who,(.183,1.))
 for s in (-1,1):
-    eye=front(s*.183,1.424,-.005)
-    oval('Eye | socket',eye,(.062,.026,.082),'iris',(0,-.046*s,-.32*s),16)
-    oval('Eye | polished bead',eye+V((s*.003,.008,0)),(.059,.039,.077),'licorice',(0,-.046*s,-.32*s),20)
+    eye=front(s*APART,1.424,-.005)
+    oval('Eye | socket',eye,(.062*BEAD,.026,.082*BEAD),'iris',(0,-.046*s,-.32*s),16)
+    oval('Eye | polished bead',eye+V((s*.003,.008,0)),(.059*BEAD,.039,.077*BEAD),'licorice',(0,-.046*s,-.32*s),20)
     oval('Eye | pin light',eye+V((.008,.044,.03)),(.008,.005,.009),'light',n=8)
-    if who in ('raccoon','cat'):continue
+    if who in ('raccoon','cat') or FEATHERED:continue
     if who=='bear':tube('Brow | curved felt',lambda t:front(s*(.135+.125*t),1.565+.026*sin(pi*t)-.03*t,.016),lambda t:.005+.012*rr(t),'brow',12,8)
     else:tube('Brow | curved felt',lambda t:front(s*(.15+.10*t),1.60+.024*sin(pi*t)-.03*t,.009),lambda t:.004+.009*rr(t),'brow',12,7)
 
@@ -293,7 +308,9 @@ def cross_strap(s,wide=.034,color='hide',pts=None):
     tube('Belt | leather',path,(wide,.013),color,56,8,(0,0,1),loop=True)
     return path
 
-if who=='squirrel':
+if FEATHERED:
+    exec(compile('if who=='+(root/'art/feathered.py').read_text().split('\nif who==',1)[1],'feathered.py','exec'))
+elif who=='squirrel':
     part='Head'
     for s in (-1,1):
         cup_ear(s,(.335,-.02,1.815),.158,.205,.34,'fur','ear',point=.18)
@@ -722,6 +739,10 @@ tilt=Euler((.049,0,-.049)).to_matrix()
 for ob in groups['Head'].objects:
     c=V((0,0,.477))
     for v in ob.data.vertices:v.co=c+tilt@(v.co-c)
+if FEATHERED:
+    import json
+    sc['pivots']=json.dumps(pivots)
+    sc['bare_face']=.40
 (root/'art/folk').mkdir(exist_ok=True)
 (root/'game/models/folk').mkdir(parents=True,exist_ok=True)
 bpy.context.preferences.filepaths.save_version=0
