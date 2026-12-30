@@ -5,6 +5,8 @@ const UP:=Vector3.UP
 var rng:=RandomNumberGenerator.new()
 var st:SurfaceTool
 var dye:=.5
+# Below 1 a blade is drawn in the darker greens of its range.
+var shade:=1.
 var kind:=17
 var faces:=0
 
@@ -37,7 +39,7 @@ func face(a:Vector3,b:Vector3,c:Vector3,n:Vector3,ta:float,tb:float,tc:float):
 
 func leaf(base:Vector3,delta:Vector3,normal:Vector3,width:float,id:int):
 	kind=id
-	dye=rng.randf()
+	dye=rng.randf()*shade
 	var side:=delta.cross(normal).normalized()*width
 	if id==18:
 		# Broad folded leaf with a raised central vein and bowed sides.

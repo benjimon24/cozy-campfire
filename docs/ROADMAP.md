@@ -27,7 +27,7 @@ The layout is playable in its own scene, game/riverbend/riverbend.tscn. Open it 
 - **Checked.** The clock tower shows from the bridge and square. Festival space stays open beside the offset fountain. Streets are 3 m wide and the ramps and lane 3.6 m. Rabbit reaches every door and stall. The loop survives losing either hill route, undo and reload.
 - **Playable.** Town hall, peach stall, flower cart, notice board, bakery, tailor, four Lantern Lane homes, squirrel fountain and ring-laid square, modelled from the [village studies](../references/drafts/village/README.md). [Art review](../references/reviews/riverbend-art.html).
 - **Editable.** Every village building and prop is in the spawn menu and can be moved, turned, copied, deleted, undone and saved. See the [editor guide](WORLD-EDITOR.md#objects).
-- **Dressed.** The bank has rocks, foam and overhanging turf. Lamps, fences, flower beds, carts, signs, bunting and bushes line the streets. The signs and harvest wagon are proposed designs. [Shore and street review](../references/reviews/riverbend-street.html).
+- **Dressed.** The bank has rocks, foam and overhanging turf. Lamps, fences, flower beds, carts, signs, bunting and bushes line the streets. The user approved the signpost, lane sign and harvest wagon on 2026-12-30. An arched timber bridge crosses the channel, with room to swim beneath it, and shoals of fish circle near the banks. [Shore and street review](../references/reviews/riverbend-street.html).
 - **Next.** Not chosen.
 - **Open.** The horizon bend warps deep buildings. Carts do not move, so only widths were checked. The ramps and lane are now 2.6 m clear at their narrowest. At 1080p the square and shops measured over 16.7 ms on a busy machine and need timing again on a quiet one.
 

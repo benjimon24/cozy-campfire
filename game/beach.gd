@@ -204,6 +204,8 @@ func breakers():
 	var waves=MeshInstance3D.new()
 	var finish=ShaderMaterial.new()
 	finish.shader=preload("res://models/roller.gdshader")
+	# Rollers fade before the sheltered channel under the Riverbend bridge.
+	if get_parent().get("riverbend"):finish.set_shader_parameter("lee",76.)
 	surface.set_material(finish)
 	waves.mesh=surface.commit()
 	waves.custom_aabb=AABB(Vector3(35,-24,-17),Vector3(49,26,34))

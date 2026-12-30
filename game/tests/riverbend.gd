@@ -1,7 +1,7 @@
 extends SceneTree
 ## Layout checks for the Riverbend prototype. Render to capture the four views.
 const Layout=preload("res://riverbend/district.gd")
-const LOOP:=[Vector3(79,0,0),Vector3(90,0,0),Vector3(101,0,-3),Vector3(112,0,0),Vector3(119,0,0),Vector3(112,0,-1),Vector3(112,1.5,-14.5),Vector3(112,1.5,-19),Vector3(104,1.5,-19),Vector3(89,1.5,-19),Vector3(89,1.5,-13),Vector3(89,0,-7),Vector3(89,0,0)]
+const LOOP:=[Vector3(79,1.0785,0),Vector3(81,1.25,0),Vector3(90,0,0),Vector3(101,0,-3),Vector3(112,0,0),Vector3(119,0,0),Vector3(112,0,-1),Vector3(112,1.5,-14.5),Vector3(112,1.5,-19),Vector3(104,1.5,-19),Vector3(89,1.5,-19),Vector3(89,1.5,-13),Vector3(89,0,-7),Vector3(89,0,0)]
 # Cart and two passing walkers need 2.6 m. The stairs are for walkers only.
 const CART:=[Vector3(79,0,0),Vector3(90,0,0),Vector3(101,0,-3),Vector3(112,0,0),Vector3(119,0,0),Vector3(127,0,0)]
 const CART_UP:=[Vector3(112,0,0),Vector3(112,1.5,-14.5),Vector3(112,1.5,-19),Vector3(89,1.5,-19)]
@@ -101,6 +101,8 @@ func run():
 	await frames(8)
 	check(not works.decode(works.snapshot()).is_empty(),"Terrain layout is not a valid save")
 
+	# Waypoints on the bridge sit on its arched deck.
+	for i in LOOP.size():if LOOP[i].x<86.:check(absf(works.height(LOOP[i])-LOOP[i].y)<.02,"The bridge waypoint is off the deck")
 	for points in [LOOP]:
 		player.position=Vector3(74.6,.05,0)
 		await frames(4)
@@ -110,6 +112,19 @@ func run():
 				player.position=goal+Vector3.UP*.05
 				await frames(4)
 	for key in ["north","south","east","west"]:Input.action_release(key)
+	player.position=Vector3(74.6,.05,0)
+	await frames(4)
+
+	# The arch leaves room to swim from one side to the other.
+	player.position=Vector3(81.5,-1.3,4.2)
+	await frames(20)
+	Input.action_press("north")
+	for i in 420:
+		await physics_frame
+		if player.position.z< -3.5:break
+	Input.action_release("north")
+	check(player.position.z< -3.4 and player.position.y<0.,"Rabbit cannot swim under the bridge, stopped at %s"%player.position)
+	player.swimming=false
 	player.position=Vector3(74.6,.05,0)
 	await frames(4)
 

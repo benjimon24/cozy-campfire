@@ -25,6 +25,7 @@ const KIT:=preload("res://riverbend/kit.gd")
 const STAIRS:=[[Vector2i(88,-9),4],[Vector2i(116,-22),5]]
 const RAMPS:=[[Vector2i(110,-10),0],[Vector2i(112,-10),0]]
 var river
+var wildlife:=preload("res://riverbend/wildlife.gd").new()
 
 static func levels()->Dictionary:
 	var tiers:={}
@@ -94,15 +95,39 @@ func shore(owner_river):
 	add_child(dressing)
 	dressing.build(lip,river.works.surface,ROCKS)
 	river.get_node("Water").get_active_material(0).set_shader_parameter("village",Vector4(CENTER.x,CENTER.y,HALF.x,HALF.y))
-	var span:=BRIDGE.y-BRIDGE.x
-	var mid:=(BRIDGE.x+BRIDGE.y)*.5
-	river.barrier(Vector3(mid,-1.5,0),Vector3(span,3.,3.1))
-	for side in [-1,1]:river.barrier(Vector3(mid,2.,side*1.62),Vector3(span-1.,4.,.24))
+	arch()
 	# Contain swimmers around the new shore, open to the cove at the crossing.
 	river.barrier(Vector3(81,0,-21),Vector3(1,8,18))
 	river.barrier(Vector3(109,0,-31),Vector3(57,8,1))
 	river.barrier(Vector3(109,0,14.5),Vector3(57,8,1))
 	river.barrier(Vector3(138,0,-8),Vector3(1,8,46))
+
+# Height of the arched deck. art/village_bridge.py follows the same curve.
+const CREST:=1.25
+func deck(x:float)->float:
+	var t:=(x-(BRIDGE.x+BRIDGE.y)*.5)/((BRIDGE.y-BRIDGE.x)*.5)
+	return CREST*maxf(0.,1.-t*t)
+
+# Walkable planks and tall invisible rails, cut into short spans along the curve.
+# The water underneath stays open.
+func arch():
+	var body:=StaticBody3D.new()
+	add_child(body)
+	var count:=20
+	for i in count:
+		var a:=lerpf(BRIDGE.x-.05,BRIDGE.y+.05,i/float(count))
+		var b:=lerpf(BRIDGE.x-.05,BRIDGE.y+.05,(i+1.)/count)
+		for part in [[-1.6,1.6,-.3,0.],[-1.74,-1.5,-.3,3.6],[1.5,1.74,-.3,3.6]]:
+			if part[3]>0. and (i==0 or i==count-1):continue
+			var shape:=ConvexPolygonShape3D.new()
+			var corners:=PackedVector3Array()
+			for x in [a,b]:
+				for z in [part[0],part[1]]:
+					for y in [part[2],part[3]]:corners.append(Vector3(x,deck(x)+y,z))
+			shape.points=corners
+			var node:=CollisionShape3D.new()
+			node.shape=shape
+			body.add_child(node)
 
 func on_bridge(p:Vector3,reach:float)->bool:
 	return absf(p.z)+reach<1.46 and p.x>=BRIDGE.x-.6 and p.x<=BRIDGE.y+.6
@@ -153,23 +178,6 @@ func paving(p:Vector3)->int:
 	if p.x>119. and p.x<126.5 and p.z> -22. and p.z< -20. and (p.z> -21. or p.x<121. or p.x>125.):return 3
 	return 0
 
-func piece(parent:Node3D,mesh:Mesh,at:Vector3,color:String,finish:=0)->MeshInstance3D:
-	var node:=MeshInstance3D.new()
-	node.mesh=mesh
-	node.position=at
-	node.material_override=KIT.paint(color,finish)
-	parent.add_child(node)
-	return node
-
-# Split boxes and gables into short spans so the curved view bends them evenly.
-func block(size:Vector3)->BoxMesh:
-	var mesh:=BoxMesh.new()
-	mesh.size=size
-	mesh.subdivide_width=int(size.x)
-	mesh.subdivide_depth=int(size.z)
-	mesh.subdivide_height=int(size.y)
-	return mesh
-
 # name, x, z, turn. Kept clear of the bridge and of open bank where Rabbit climbs out.
 const ROCKS:=[["boulder",85.3,2.7,.3],["tall_boulder",84.7,-2.6,1.1],["river_rocks",84.,4.6,.2],["boulder",86.2,7.,-.5],["lily_pads",83.4,6.6,.6],["tall_boulder",88.6,9.7,2.],["river_rocks",90.6,11.6,1.],["boulder",93.6,11.7,.1],["lily_pads",92.2,12.9,2.2],["tall_boulder",97.6,12.2,.4],["boulder",102.4,12.4,-.2],["river_rocks",105.2,12.9,.4],["lily_pads",99.8,12.9,4.],["boulder",112.6,12.3,.5],["tall_boulder",119.4,12.1,1.7],["river_rocks",116.,12.9,2.6],["boulder",127.2,11.2,-.7],["tall_boulder",84.6,-9.4,.8],["boulder",84.4,-14.,1.4]]
 
@@ -199,15 +207,33 @@ const CLOCK:=Vector3(97,4.42,-9.2)
 const BOARD:=Vector3(92,0,-6.2)
 const FOUNTAIN:=Vector3(94,0,3.4)
 
-# Lighting is paid per pixel. Large windows draw the village at about 1280 x 720
+# Lighting is paid per pixel. Large windows draw the village at about 1200 x 675
 # and sharpen it up to size. Menus and speech keep the full resolution.
-const PIXELS:=1280.*720.
+const PIXELS:=1200.*675.
 func fit_window():
 	var view:=get_viewport()
 	var size:=Vector2(get_window().size)
 	view.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR
 	view.fsr_sharpness=.7
 	view.scaling_3d_scale=clampf(sqrt(PIXELS/maxf(size.x*size.y,1.)),.5,1.)
+
+# Loose grass and flowers on open lawn, clear of paving and buildings.
+func plant():
+	var clear:=[]
+	for row in BUILDINGS+STALLS:clear.append([row[1]+KIT.ITEMS[row[2]].at,Vector2(KIT.ITEMS[row[2]].size.x,KIT.ITEMS[row[2]].size.z)*.5+Vector2.ONE*.1])
+	clear.append([FOUNTAIN,Vector2(3.,3.)])
+	for row in STREET:clear.append([Vector3(row[1],0,row[2]),Vector2(.7,.5)])
+	wildlife.lawn(river,clear)
+
+# Reshaped or repaved ground gets fresh tufts once the player pauses.
+var due:=-1.
+func replant():
+	if is_instance_valid(wildlife.beds):due=.6
+
+func _process(dt:float):
+	if due<0.:return
+	due-=dt
+	if due<0.:plant()
 
 # The village studies show crisp midday air. Keep this grade off the main island.
 func clear_air(world):
@@ -238,13 +264,14 @@ func furnish(world):
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 	fit_window()
 	get_viewport().size_changed.connect(fit_window)
-	var deck:=Node3D.new()
-	add_child(deck)
-	for i in 27:
-		piece(deck,block(Vector3(.37,.14,3.1)),Vector3(BRIDGE.x+.2+i*.4,-.03,0),"b77e56" if i%2 else "c08a60",1)
-	for side in [-1,1]:
-		for i in 6:piece(deck,block(Vector3(.24,1.1,.24)),Vector3(BRIDGE.x+.6+i*1.92,.5,side*1.62),"98522e",1)
-		piece(deck,block(Vector3(BRIDGE.y-BRIDGE.x-.9,.12,.12)),Vector3((BRIDGE.x+BRIDGE.y)*.5,.88,side*1.62),"b77e56",1)
+	var planks:=Node3D.new()
+	add_child(planks)
+	planks.add_child(preload("res://models/riverbend/bridge.glb").instantiate())
+	KIT.dress(planks,"bridge")
+	planks.position=Vector3((BRIDGE.x+BRIDGE.y)*.5,0,0)
+	add_child(wildlife)
+	wildlife.shoals()
+	plant()
 	# Named for its first spot, which saves already use.
 	world.starter(["bench",101.2,-8.,0.],"bench@100.800,-8.000")
 	for row in [["lantern",90.8,-3.2],["lantern",90.4,6.],["lantern",107.4,3.6],["lantern",91.,-16.4],["lantern",115.8,-16.6],["flowers",93.2,-9.],["flowers",102.2,-9.4],["flowers",87.6,3.4],["cherry",106.4,-13.6],["orchard",131.4,-3.]]:

@@ -178,7 +178,7 @@ def flower_pots():
     return k
 
 
-def small_leaf(k, at, toward, length, color, up, wide):
+def small_leaf(k, at, toward, length, color, up, wide, shape=((0, .3), (.4, 1), (.75, .72), (1, .06))):
     """Leaf with a third of the faces of Kit.leaf, for plants built from hundreds."""
     along = V(toward).normalized()
     side = along.cross(up)
@@ -187,7 +187,7 @@ def small_leaf(k, at, toward, length, color, up, wide):
     if out.dot(up) < 0:
         out = -out
     rows, normals = [], []
-    for t, w in ((0, .3), (.4, 1), (.75, .72), (1, .06)):
+    for t, w in shape:
         w *= length * wide
         mid = V(at) + along * length * t + out * length * .2 * math.sin(math.pi * t)
         rows.append([mid - side * w + out * w * .22, mid - out * length * .025, mid + side * w + out * w * .22])
@@ -204,15 +204,15 @@ def leafy_ball(k, c, r, count, greens, length):
         q, a = math.sqrt(max(0, 1 - y * y)), i * 2.4 + k.jig(.25)
         d = V((math.cos(a) * q, y, math.sin(a) * q))
         fall = (UP - d * d.y)
-        small_leaf(k, c + V((d.x, d.y * .94, d.z)) * r * .93 + fall * length * .4, d * k.rng.uniform(.25, .55) - fall + V((k.jig(.35), k.jig(.2), k.jig(.35))), length * k.rng.uniform(.85, 1.15), shade_of(greens[0], .82) if y < -.1 else k.pick(greens), d, .8)
+        small_leaf(k, c + V((d.x, d.y * .94, d.z)) * r * .93 + fall * length * .4, d * k.rng.uniform(.25, .55) - fall + V((k.jig(.35), k.jig(.2), k.jig(.35))), length * k.rng.uniform(.85, 1.15), shade_of(greens[0], .82) if y < -.1 else k.pick(greens), d, .56, ((0, .5), (.35, 1), (.75, .88), (1, .3)))
 
 
 def round_bush():
     """Cloud of leafy puffs with a flowering skirt."""
     k = Kit("RoundBush", 308)
-    greens = ["7fa534", "96ba42", "a9c955", "8bb03b"]
-    for c, r, n in (((-.06, .66, -.12), .33, 84), ((-.46, .42, -.06), .28, 64), ((.38, .5, -.1), .29, 68), ((.58, .22, .08), .22, 44), ((-.3, .24, .27), .25, 54), ((.14, .28, .3), .26, 56), ((-.62, .18, .14), .18, 34)):
-        leafy_ball(k, c, r, n, greens, .125)
+    greens = ["7fa534", "8fb43e", "9dc04b", "86ab39"]
+    for c, r, n in (((-.04, .4, .02), .36, 60), ((-.06, .66, -.12), .33, 84), ((-.46, .42, -.06), .28, 64), ((.38, .5, -.1), .29, 68), ((.58, .22, .08), .22, 44), ((-.3, .24, .27), .25, 54), ((.14, .28, .3), .26, 56), ((-.62, .18, .14), .18, 34)):
+        leafy_ball(k, c, r, int(n * 1.7), greens, .1)
     for x, z in ((-.54, .32), (-.3, .52), (.12, .55), (.46, .36)):
         k.leaf((x, .02, z), (k.jig(.6), .5, 1), .2, k.pick(FERN), UP, .4)
         k.daisy((x, .17 + k.jig(.03), z + .06), .12, (k.jig(.4), .6, 1))

@@ -263,6 +263,10 @@ func update_light(delta: float):
 	RenderingServer.global_shader_parameter_set("weather_mix",weather_value)
 	var gloom := weather_value.w
 	camp.set_sky(daylight)
+	var dusk:=smoothstep(.06,.34,maxf(daylight,gloom*.4))
+	for lamp in get_tree().get_nodes_in_group("street_lamps"):
+		lamp.visible=dusk>.01
+		lamp.light_energy=lamp.get_meta("energy")*dusk
 	var sun: DirectionalLight3D = world.get_node("Sun")
 	var rim: DirectionalLight3D = world.get_node("Rim")
 	sun.light_energy *= 1.-.67*gloom

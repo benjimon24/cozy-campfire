@@ -4,7 +4,7 @@ extends Node3D
 const KIT:=preload("res://riverbend/kit.gd")
 const UP:=Vector3.UP
 # Half width of each slab in art/village_shore.py.
-const SLABS:={"bank_a":.98,"bank_b":.64,"bank_c":1.18,"bank_d":.52}
+const SLABS:={"bank_a":.70,"bank_b":.50,"bank_c":.84,"bank_d":.46}
 const SPAN:=1.
 var rng:=RandomNumberGenerator.new()
 var meadow:=preload("res://terrain/meadow.gd").new()
@@ -28,7 +28,14 @@ func build(ring:Array[Vector3],surface:Material,rocks:Array):
 		cursor+=half*1.68
 		var basis:=Basis(UP.cross(spot[1]),UP,spot[1]).rotated(UP,rng.randf_range(-.16,.16)).scaled(Vector3(size,1.,size))
 		var at:Vector3=spot[0]+spot[1]*rng.randf_range(.12,.30)
+		# Upright stones stand in front of the turf. Low ones tuck beneath it.
+		if id in ["bank_a","bank_d"]:at+=spot[1]*.20
 		add(stones,[id,quarter(spot[1])],Transform3D(basis,at))
+		# Now and then a small stone steps down into the water.
+		if rng.randf()<.34:
+			var step:=along(ring,maxf(0.,cursor-half*rng.randf_range(.2,1.4)))
+			var small:=rng.randf_range(.62,.82)
+			add(stones,["bank_b",quarter(step[1])],Transform3D(basis.rotated(UP,rng.randf_range(-.7,.7)).scaled(Vector3(small,1.,small)),step[0]+step[1]*rng.randf_range(.66,.86)-UP*rng.randf_range(.02,.14)))
 	for key in stones:
 		var scene:Node3D=load("res://models/riverbend/%s.glb"%key[0]).instantiate()
 		for part in scene.find_children("*","MeshInstance3D",true,false):
@@ -52,10 +59,10 @@ func build(ring:Array[Vector3],surface:Material,rocks:Array):
 	cursor=1.2
 	while cursor<length-1.:
 		var spot:=along(ring,cursor)
-		cursor+=rng.randf_range(1.0,3.6)
-		if absf(spot[0].z)<2.6 and spot[1].x<-.5:continue
+		cursor+=rng.randf_range(.8,2.6)
+		if absf(spot[0].z)<3.2 and spot[1].x<-.5:continue
 		if rocks.any(func(r):return Vector2(r[1]-spot[0].x,r[2]-spot[0].z).length()<1.5):continue
-		var size:=rng.randf_range(1.5,2.1)
+		var size:=rng.randf_range(1.8,2.5)
 		add(beds,[rng.randi()%4,quarter(spot[1])],Transform3D(Basis(UP,rng.randf_range(-.6,.6)).scaled(Vector3.ONE*size),spot[0]-spot[1]*rng.randf_range(-.02,.26)+UP*.05))
 	for key in beds:scatter(clumps[key[0]],surface,beds[key],true)
 	for key in turf:scatter(fringes[key[0]],surface,turf[key],true)
@@ -93,7 +100,7 @@ func scatter(mesh:Mesh,material:Material,spots:Array,shadow:bool):
 # One metre of turf that rolls over the edge, under a pile of short fat blades.
 # The hanging edge repeats every metre, so any two pieces meet.
 func hang(x:float,phase:float)->float:
-	return .12+.07*sin(TAU*x)+.045*sin(TAU*2.*x+1.3)+.04*phase*sin(PI*(x+.5))
+	return .17+.08*sin(TAU*x)+.05*sin(TAU*2.*x+1.3)+.04*phase*sin(PI*(x+.5))
 
 func fringe(seed:int)->ArrayMesh:
 	meadow.rng.seed=seed
@@ -111,7 +118,7 @@ func fringe(seed:int)->ArrayMesh:
 				st.set_uv2(Vector2(.1,0))
 				st.set_normal(quad[j][1])
 				st.add_vertex(quad[j][0])
-	for i in 560:
+	for i in 680:
 		var x:=meadow.rng.randf_range(-.5,.5)
 		var t:=lerpf(-.06,1.,meadow.rng.randf())
 		var root:=roll(x,t,phase)
@@ -119,8 +126,11 @@ func fringe(seed:int)->ArrayMesh:
 		# Each blade follows the slope and lifts off it, so the pile overlaps downhill.
 		var slope:Vector3=(roll(x,t+.03,phase)[0]-root[0]).normalized()
 		var down:=(slope+n*meadow.rng.randf_range(.35,.75)+Vector3.RIGHT*meadow.rng.randf_range(-.6,.6)).normalized()
-		var size:=meadow.rng.randf_range(.075,.125)
+		var size:=meadow.rng.randf_range(.07,.13)
+		# The pile darkens as it turns under the lip.
+		meadow.shade=lerpf(.95,.05,smoothstep(.35,.95,t))
 		meadow.leaf(root[0]-n*.012,down*size,(n+Vector3.UP*.3).normalized(),size*.21,17)
+	meadow.shade=1.
 	meadow.st=null
 	return st.commit()
 
@@ -137,16 +147,16 @@ func clump(seed:int)->ArrayMesh:
 # Section through the lip, from the lawn at t = 0 to the ragged hem at t = 1.
 func roll(x:float,t:float,phase:float)->Array:
 	var low:=hang(x,phase)
-	var bulge:=.25+.04*sin(TAU*x+.6)
+	var bulge:=.30+.05*sin(TAU*x+.6)
 	var point:Vector3
 	var normal:Vector3
 	if t<.4:
 		var k:=t/.4
-		point=Vector3(x,.0+.055*sin(k*PI*.5),lerpf(-.30,.06,k))
+		point=Vector3(x,.0+.11*sin(k*PI*.5),lerpf(-.30,.06,k))
 		normal=Vector3(0,1,.25*k).normalized()
 	else:
 		var k:=(t-.4)/.6
 		var turn:=k*PI*.62
-		point=Vector3(x,.055-low*(1.-cos(turn))/(1.-cos(PI*.62)),.06+bulge*sin(turn))
+		point=Vector3(x,.11-low*(1.-cos(turn))/(1.-cos(PI*.62)),.06+bulge*sin(turn))
 		normal=Vector3(0,cos(turn),sin(turn))
 	return [point,normal]

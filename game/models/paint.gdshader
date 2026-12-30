@@ -49,12 +49,14 @@ void fragment(){
 		vec2 sand_uv=p.xz+vec2(.41,1.)*p.y;
 		value+=.39*(dab(sand_uv*94.)-.5)+.21*(dab(sand_uv*28.)-.5);
 		value-=.18*smoothstep(.71,.94,dab(sand_uv*36.));
-	}else if(finish==1 || finish==19){
+	}else if(finish==1 || finish==19 || finish==25){
 		vec2 cut=abs(n.y)>.55?p.xz:vec2(p.x+p.z,p.y);
+		// Bridge planks lie across the walk, so their grain runs along z.
+		if(finish==25)cut=abs(n.y)>.4?p.zx:vec2(p.z,p.y+p.x);
 		float ring=cut.y*65.+4.*dab(cut*vec2(1.9,4.3))+sin(cut.x*4.);
 		value+=.11*sin(ring)+.085*sin(ring*2.3)+.24*(dab(cut*vec2(3.,44.))-.5);
 		c*=vec3(1.,.94,.86);
-		if(finish==19)value=weathered(value,cut);
+		if(finish!=1)value=weathered(value,cut);
 	}else if(finish==2){
 		float moss=dab(uv*.88)+.36*wash+.19*strokes;
 		c=mix(vec3(.16,.346,.06),vec3(.45,.611,.105),smoothstep(.04,.99,moss));
@@ -101,13 +103,20 @@ void fragment(){
 		vec3 facing=abs(normalize(n));
 		vec2 face=facing.y>.7?p.xz:facing.x>facing.z?p.zy:p.xy;
 		float broad=dab(vec2(p.x+.6*p.z,p.y+.7*p.z)*2.1+3.);
-		c=mix(c*vec3(1.10,.97,.84),c*vec3(.92,.94,1.04),smoothstep(.25,.75,broad));
+		c=mix(c*vec3(1.05,.97,.89),c*vec3(.93,.95,1.02),smoothstep(.25,.75,broad));
 		float pit=dab(face*64.);
 		value=.94+.42*(dab(face*6.5)-.5)+.26*(dab(face*19.)-.5)+.22*(pit-.5);
+		// Pits and shallow chips catch the light. Fade them before they shimmer.
+		float relief=dab(face*11.)*.55+dab(face*27.+5.)*.3+pit*.15;
+		vec3 sx=dFdx(VERTEX),sy=dFdy(VERTEX);
+		vec3 r1=cross(sy,NORMAL),r2=cross(NORMAL,sx);
+		float det=dot(sx,r1);
+		float high=.022*(1.-smoothstep(.008,.03,length(sx)+length(sy)));
+		NORMAL=normalize(abs(det)*NORMAL-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2)*high);
 		c=mix(c,vec3(.36,.19,.10),.28*smoothstep(.74,.9,dab(face*17.+31.)));
 		value*=mix(.42,1.08,COLOR.r)*mix(.86,1.22,smoothstep(.2,.9,normalize(n).y));
-		float moss=smoothstep(.74,.86,normalize(n).y*.62+.55*dab(p.xz*3.3+17.)+.12*strokes)*smoothstep(-.30,-.02,p.y);
-		c=mix(c,vec3(.24,.33,.045)*(.8+.5*dab(p.xz*31.)),moss*.8);
+		float moss=smoothstep(.64,.92,normalize(n).y*.62+.55*dab(p.xz*3.3+17.)+.12*strokes)*smoothstep(-.30,-.02,p.y);
+		c=mix(c,vec3(.24,.33,.045)*(.8+.5*dab(p.xz*31.)),moss*.8*smoothstep(.42,.72,dab(p.xz*1.7+5.)));
 		// Splashed stone is darker just above the water.
 		value*=mix(.72,1.,smoothstep(-.60,-.44,p.y+.07*(dab(vec2(p.x+p.z,TIME*.15)*3.)-.5)));
 	}else if(finish==16){
@@ -172,7 +181,7 @@ void fragment(){
 	// Lantern Lane windows are brighter: yellow light with a paler heart.
 	if(finish==22){ALBEDO=vec3(.5,.3,.06);float lamp=dab(vec2(p.x+p.z,p.y)*vec2(2.6,2.2));EMISSION=mix(vec3(1.1,.46,.03),vec3(1.6,.86,.17),lamp);}
 	// Light bounced off the lawn and paving warms shaded plaster, cloth and goods.
-	if(finish==12 || finish==7 || finish==8 || finish==15 || finish==17 || finish==18 || finish==19 || finish==20 || finish==21){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
+	if(finish==12 || finish==7 || finish==8 || finish==15 || finish==17 || finish==18 || finish==19 || finish==20 || finish==21 || finish==25){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
 	if(finish==10){EMISSION=painted*vec3(.3,.17,.05)*(1.-snow);}
 	if(finish==23){EMISSION=painted*vec3(.17,.14,.12)*(1.-snow);}
 	ROUGHNESS=mix(.87,.37,weather_mix.x*(1.-snow));

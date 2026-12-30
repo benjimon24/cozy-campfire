@@ -124,7 +124,7 @@ static func dress(scene:Node3D,key:String)->void:
 			node.set_surface_override_material(0,paint("ffffff"))
 			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			continue
-		node.set_surface_override_material(0,paint(code[0],int(code[1]),ITEMS[key].get("shelter",Vector3.ZERO)))
+		node.set_surface_override_material(0,paint(code[0],int(code[1]),ITEMS.get(key,{}).get("shelter",Vector3.ZERO)))
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# The editor hides leaves by name and leaves bark in view.
 		if key in ["maple","little_pine"] and int(code[1])==20:node.name="Bark"
@@ -164,6 +164,11 @@ static func furnish(body:Node3D,key:String,factor:=1.)->void:
 		lamp.distance_fade_enabled=true
 		lamp.distance_fade_begin=17.
 		lamp.distance_fade_length=6.
+		# Street lamps only cast light once it can be seen. The glass glows all day.
+		if key in ["lamp_post","lane_sign"]:
+			lamp.set_meta("energy",glow[0])
+			lamp.add_to_group("street_lamps")
+			lamp.visible=false
 		body.add_child(lamp)
 	if ITEMS[key].has("smoke"):body.add_child(smoke(ITEMS[key].smoke*factor,factor))
 	if ITEMS[key].get("vista",false):body.add_to_group("vistas")

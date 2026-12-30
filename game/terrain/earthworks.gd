@@ -41,6 +41,7 @@ func base(k:Vector2i)->float:
 	return native(k)+float(levels.get(k,0))*RISE
 
 func height(p:Vector3)->float:
+	if river.district and river.district.on_bridge(p,-.06):return river.district.deck(p.x)
 	var k:=cell(p)
 	if spans.has(k):
 		var a:Vector2i=spans[k]
@@ -338,6 +339,7 @@ func flush(geometry:=true,later:=false):
 	if not touched.has_area():return
 	var area:=touched
 	touched=Rect2()
+	if river.district:river.district.replant()
 	if geometry:
 		for npc in get_tree().get_nodes_in_group("villagers"):npc.touch(area)
 	var beach=river.get_parent().beach
@@ -457,6 +459,8 @@ func register_rim(ring:Array[Vector3],transform_to_river:Transform3D):
 		add_margin(lip,out,a.distance_to(b))
 
 func add_margin(lip:Vector3,out:Vector3,width:float):
+	# Nothing grows through the foot of the arched bridge.
+	if river.district and absf(lip.z)<3. and absf(lip.x-river.district.BRIDGE.y)<2.:return
 	var k:=cell(lip)
 	var chunk:=Vector2i(k.x>>3,k.y>>3)
 	if not margins.has(chunk):margins[chunk]=[]

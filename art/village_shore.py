@@ -5,7 +5,7 @@ Reference: references/drafts/village/01-riverbend-village.png and references/con
 """
 SEA = -.61
 BOULDER, FOAM = 23, 24
-GRANITE = ["8b8494", "91857f", "7f7b8c", "978a8c"]
+GRANITE = ["88838c", "918678", "7b7984", "968b84"]
 
 
 def gauge(planes, p, power=13.):
@@ -43,7 +43,7 @@ def rock(k, at, size, color, sides=7, slab=False, foam=True):
             a = math.tau * i / around
             d = V((math.cos(t) * math.cos(a), math.sin(t), math.cos(t) * math.sin(a)))
             r = 1 / gauge(planes, d)
-            r *= 1 + .014 * math.sin(d.x * 7 + phase) + .012 * math.sin(d.y * 9 - phase) + .01 * math.sin(d.z * 11 + phase * 2)
+            r *= 1 + .02 * math.sin(d.x * 17 + d.y * 13 + phase) * math.sin(d.z * 15 - phase) + .014 * math.sin(d.x * 7 + phase) + .012 * math.sin(d.y * 9 - phase) + .01 * math.sin(d.z * 11 + phase * 2)
             row.append(at + heart + d * r)
         rows.append(row)
 
@@ -89,14 +89,14 @@ def rock(k, at, size, color, sides=7, slab=False, foam=True):
 
 def bank_stone(seed, wide, top, deep, color):
     k = Kit("BankStone", seed)
-    rock(k, (0, 0, -deep * .62), (wide, top, deep), color, 8, True)
+    rock(k, (0, 0, -deep * .62), (wide, top, deep), color, 7, True)
     return k
 
 
-def bank_a(): return bank_stone(201, .98, -.07, .62, GRANITE[0])
-def bank_b(): return bank_stone(202, .64, -.24, .56, GRANITE[1])
-def bank_c(): return bank_stone(203, 1.18, -.12, .64, GRANITE[2])
-def bank_d(): return bank_stone(204, .52, -.04, .52, GRANITE[3])
+def bank_a(): return bank_stone(201, .70, .04, .64, GRANITE[0])
+def bank_b(): return bank_stone(202, .50, -.22, .58, GRANITE[1])
+def bank_c(): return bank_stone(203, .84, -.07, .66, GRANITE[2])
+def bank_d(): return bank_stone(204, .46, .17, .56, GRANITE[3])
 
 
 def boulder():
