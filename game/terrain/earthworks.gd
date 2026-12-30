@@ -11,7 +11,13 @@ var links:Dictionary={}
 var spans:Dictionary={}
 var anchors:Dictionary={}
 var chunks:Dictionary={}
+# Edited cells wait here by chunk. Collision and visuals are tracked apart so
+# a brush can respond at once while the planting catches up.
 var dirty:Dictionary={}
+var unshaped:Dictionary={}
+var colliders:Dictionary={}
+var touched:=Rect2()
+const BUDGET_MS=4.
 var reason:=""
 var river
 var surface:ShaderMaterial
@@ -112,11 +118,20 @@ func index_links():
 		for k in footprint(a,turn):spans[k]=a
 
 func mark(k:Vector2i):
-	if margin_cells.has(k):changed_margins.merge(margin_cells[k])
+	if margin_cells.has(k):
+		for patch in margin_cells[k]:
+			if not changed_margins.has(patch[0]):changed_margins[patch[0]]={}
+			changed_margins[patch[0]][patch[1]]=true
+	unshaped[k]=true
+	var reach:=Rect2(k.x-1.,k.y-1.,3.,3.)
+	touched=touched.merge(reach) if touched.has_area() else reach
 	# An edit can expose a hem on the other side of a chunk boundary.
-	for offset in [Vector2i.ZERO,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i(-1,-1),Vector2i(-1,1),Vector2i(1,-1),Vector2i(1,1)]:
-		var n:Vector2i=k+offset
-		dirty[Vector2i(n.x>>3,n.y>>3)]=true
+	for z in range(-1,2):
+		for x in range(-1,2):
+			var n:=k+Vector2i(x,z)
+			var chunk:=Vector2i(n.x>>3,n.y>>3)
+			if not dirty.has(chunk):dirty[chunk]={}
+			dirty[chunk][n]=true
 
 func connect_hill(a:Vector2i,turn:int,stairs:bool,check_only:=false)->bool:
 	var h:=base(a)
@@ -207,7 +222,10 @@ func combine(value:int,mask:int,finish:int)->int:
 func paint(id:String,value:int):
 	var k:=tile_key(id)
 	var garden_cell:=not id.begins_with("t")
-	if garden_cell:river.garden.set_tile(id,value if value<MIX else 0)
+	if garden_cell:
+		river.garden.set_tile(id,value if value<MIX else 0)
+		if river.garden.tiles.has(id):drawn_tiles[id]=river.garden.tiles[id]
+		else:drawn_tiles.erase(id)
 	if value==0 or (garden_cell and value<MIX):finishes.erase(k)
 	else:finishes[k]=value
 	mark(Vector2i(k.x>>1,k.y>>1))
@@ -279,47 +297,80 @@ func decode(data:Variant)->Dictionary:
 			seen[k]=true
 	return out
 
-func restore(data:Dictionary):
-	for k in chunks:dirty[k]=true
-	for k in garden_paths:dirty[k]=true
-	# Undo may remove the last edit near a shoreline. Invalidate both
-	# old and new roots, without rebuilding the whole island's foliage.
-	for id in river.garden.tiles:
-		if river.garden.tiles[id]==3:
-			var key:=tile_key(id)
-			mark(Vector2i(key.x>>1,key.y>>1))
-	for k in levels:mark(k)
-	for a in links:
-		for k in footprint(a,links[a]%4,true):mark(k)
-	for k in finishes:mark(Vector2i(k.x>>1,k.y>>1))
-	# The original garden finish map is restored separately by town_save.
-	for k in margins:
-		if k.x>=2 and k.x<=5 and k.y<=-2:changed_margins[k]=true
+# The garden's finish map is restored separately by town_save. Compare it
+# with the tiles last drawn here so both kinds of edit refresh together.
+var drawn_tiles:={}
+
+func restore(data:Dictionary,later:=false):
+	for id in differing(drawn_tiles,river.garden.tiles):
+		var key:=tile_key(id)
+		mark(Vector2i(key.x>>1,key.y>>1))
+	drawn_tiles=river.garden.tiles.duplicate()
+	for k in differing(levels,data.levels):mark(k)
+	for k in differing(finishes,data.finishes):mark(Vector2i(k.x>>1,k.y>>1))
+	for a in differing(links,data.links):
+		for table in [links,data.links]:
+			if table.has(a):
+				for k in footprint(a,table[a]%4,true):mark(k)
 	levels=data.levels.duplicate()
 	links=data.links.duplicate()
 	finishes=data.finishes.duplicate()
 	index_links()
-	for k in levels:mark(k)
-	for a in links:
-		for k in footprint(a,links[a]%4,true):mark(k)
-	for k in finishes:mark(Vector2i(k.x>>1,k.y>>1))
-	flush()
+	flush(true,later)
 
-func flush(geometry:=true):
-	if dirty.is_empty() and changed_margins.is_empty():return
-	for chunk in dirty:
-		rebuild(chunk)
-		if garden_paths.has(chunk):refresh_path(chunk)
-	for chunk in changed_margins:refresh_margin(chunk)
-	changed_margins.clear()
-	dirty.clear()
+func differing(before:Dictionary,after:Dictionary)->Array:
+	var keys:=[]
+	for k in before:
+		if after.get(k)!=before[k]:keys.append(k)
+	for k in after:
+		if not before.has(k):keys.append(k)
+	return keys
+
+# Collision always follows immediately. Pass later while brushing to spread
+# the decorative geometry over the next few frames.
+func flush(geometry:=true,later:=false):
+	for k in unshaped:shape_cell(k)
+	unshaped.clear()
+	if not later:settle(INF)
+	if not touched.has_area():return
+	var area:=touched
+	touched=Rect2()
 	if geometry:
-		for npc in get_tree().get_nodes_in_group("villagers"):npc.dirty=true
+		for npc in get_tree().get_nodes_in_group("villagers"):npc.touch(area)
 	var beach=river.get_parent().beach
 	if is_instance_valid(beach):
 		for shell in beach.shells:
 			var painted:=tile(ink(shell.position)) if ink(shell.position)!="" else 0
 			shell.position.y=height(shell.position)+(.078 if painted else .024)
+
+func _process(_delta:float):
+	settle(BUDGET_MS)
+
+# Finish queued visuals within a time limit. A batch keeps showing its old
+# mesh until every changed piece is ready, so edits never leave a gap.
+func settle(budget:float):
+	if dirty.is_empty() and changed_margins.is_empty():return
+	var stop:=Time.get_ticks_usec()+budget*1000.
+	for chunk in dirty.keys():
+		var waiting:Dictionary=dirty[chunk]
+		for k in waiting.keys():
+			emit_cell(k)
+			waiting.erase(k)
+			if Time.get_ticks_usec()>stop:return
+		dirty.erase(chunk)
+		join_chunk(chunk)
+		if garden_paths.has(chunk):refresh_path(chunk)
+		if Time.get_ticks_usec()>stop:return
+	for chunk in changed_margins.keys():
+		var waiting:Dictionary=changed_margins[chunk]
+		for i in waiting.keys():
+			emit_margin(chunk,i)
+			waiting.erase(i)
+			if Time.get_ticks_usec()>stop:return
+		changed_margins.erase(chunk)
+		join_margin(chunk)
+		if Time.get_ticks_usec()>stop:return
+
 var st:SurfaceTool
 var body:StaticBody3D
 var count:=0
@@ -382,6 +433,9 @@ func lip_direction(point:Vector3,out:Vector3)->Vector3:
 		return delta.normalized()
 	return out
 
+const PATCHWORK:=preload("res://terrain/patchwork.gd")
+var turf:=PATCHWORK.new()
+var banks:=PATCHWORK.new()
 var meadow:=preload("res://terrain/meadow.gd").new()
 var margins:={}
 var margin_cells:={}
@@ -408,34 +462,47 @@ func add_margin(lip:Vector3,out:Vector3,width:float):
 	for x in range(k.x-1,k.x+2):
 		for z in range(k.y-1,k.y+2):
 			var cell_key:=Vector2i(x,z)
-			if not margin_cells.has(cell_key):margin_cells[cell_key]={}
-			margin_cells[cell_key][chunk]=true
+			if not margin_cells.has(cell_key):margin_cells[cell_key]=[]
+			margin_cells[cell_key].append([chunk,margins[chunk].size()-1])
 
 func plant_banks():
 	for x in 20:
 		for z in [-27.,-11.]:
 			if z==-11. and absf(x-7.5)<1.7:continue
 			add_margin(Vector3(22.5+x,1.5 if z< -19 else 0.,z),Vector3.FORWARD if z< -19 else Vector3.BACK,1.)
-	for chunk in margins:refresh_margin(chunk)
+	for chunk in margins:
+		for i in margins[chunk].size():emit_margin(chunk,i)
+		join_margin(chunk)
 
-func refresh_margin(chunk:Vector2i):
-	if foliage.has(chunk):
-		var old=foliage[chunk]
-		remove_child(old)
-		old.queue_free()
-		foliage.erase(chunk)
+func emit_margin(chunk:Vector2i,i:int):
 	var batch:=SurfaceTool.new()
 	batch.begin(Mesh.PRIMITIVE_TRIANGLES)
 	meadow.begin(batch)
-	for patch in margins[chunk]:meadow.patch(self,patch[0],patch[1],patch[2],false)
-	if meadow.faces>0:
+	var patch:Array=margins[chunk][i]
+	meadow.patch(self,patch[0],patch[1],patch[2],false)
+	meadow.st=null
+	banks.store([chunk,i],batch,meadow.faces==0)
+
+func join_margin(chunk:Vector2i):
+	var keys:=[]
+	for i in margins[chunk].size():keys.append([chunk,i])
+	swap_mesh(foliage,chunk,banks.join(keys))
+
+# Replace one decorative batch in place.
+func swap_mesh(table:Dictionary,chunk:Vector2i,mesh:ArrayMesh):
+	if mesh==null:
+		if table.has(chunk):
+			var old=table[chunk]
+			remove_child(old)
+			old.queue_free()
+			table.erase(chunk)
+		return
+	if not table.has(chunk):
 		var node:=MeshInstance3D.new()
-		batch.index()
-		node.mesh=batch.commit()
 		node.material_override=surface
 		add_child(node)
-		foliage[chunk]=node
-	meadow.st=null
+		table[chunk]=node
+	table[chunk].mesh=mesh
 
 var joinery:=preload("res://terrain/joinery.gd").new()
 var cobbles:=preload("res://terrain/cobbles.gd").new()
@@ -500,11 +567,12 @@ func sides(p:Vector3,dx:Vector3,dz:Vector3,lo:float,hi:float,finish:=7):
 	quad(p,a,b,p+dz,finish)
 	quad(p+dx,p+dx+dz,b+dx,a+dx,finish)
 
-func collider(shape:Shape3D,at:Vector3):
+func collider(shape:Shape3D,at:Vector3)->CollisionShape3D:
 	var node:=CollisionShape3D.new()
 	node.shape=shape
 	node.position=at
 	body.add_child(node)
+	return node
 
 # Soft turf return over the ramp's fieldstone edge.
 func slope_trim(start:Vector3,out:Vector3,run:Vector3):
@@ -521,13 +589,17 @@ func slope_trim(start:Vector3,out:Vector3,run:Vector3):
 			else:
 				quad(a+u,b+u,b+v,a+v,finish)
 
-func slope(p:Vector3,dx:Vector3,dz:Vector3,stairs:bool,authored:=false):
-	# Use a closed prism, including a short skirt below the lower lawn.
+# Use a closed prism, including a short skirt below the lower lawn.
+func slope_shape(p:Vector3,dx:Vector3,dz:Vector3)->CollisionShape3D:
 	var shape:=ConvexPolygonShape3D.new()
 	var up:=Vector3.UP*RISE
 	var bottom:=p-Vector3.UP*.12
 	shape.points=PackedVector3Array([bottom,bottom+dx,bottom+dz,bottom+dx+dz,p,p+dx,p+dz+up,p+dx+dz+up])
-	collider(shape,Vector3.ZERO)
+	return collider(shape,Vector3.ZERO)
+
+func slope(p:Vector3,dx:Vector3,dz:Vector3,stairs:bool,authored:=false):
+	var up:=Vector3.UP*RISE
+	var bottom:=p-Vector3.UP*.12
 	if stairs:
 		sides(bottom,dx,dz,.12,RISE+.12,27)
 		top(p-up*.059,dx,dz+up,27)
@@ -548,10 +620,14 @@ func slope(p:Vector3,dx:Vector3,dz:Vector3,stairs:bool,authored:=false):
 	for i in 12:top(p+(dz+up)*i/12.+Vector3.UP*.018,dx,(dz+up)/12.,1)
 	hem=0
 
+func new_body()->StaticBody3D:
+	var node:=StaticBody3D.new()
+	node.collision_layer=1|MASK
+	add_child(node)
+	return node
+
 func begin_chunk():
-	body=StaticBody3D.new()
-	body.collision_layer=1|MASK
-	add_child(body)
+	body=new_body()
 	st=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	count=0
@@ -623,80 +699,125 @@ func authored_slopes():
 	for chunk in garden_paths:refresh_path(chunk)
 	begin_chunk()
 	for x in [-5.,5.]:
-		slope(river.garden.ORIGIN+Vector3(x+1.5,0,4),Vector3.LEFT*3.,Vector3.FORWARD*4.,x<0,true)
+		var foot:Vector3=river.garden.ORIGIN+Vector3(x+1.5,0,4)
+		slope_shape(foot,Vector3.LEFT*3.,Vector3.FORWARD*4.)
+		slope(foot,Vector3.LEFT*3.,Vector3.FORWARD*4.,x<0,true)
 	finish_chunk()
 
-func rebuild(chunk:Vector2i):
-	if chunks.has(chunk):
-		var old=chunks[chunk]
-		remove_child(old)
+# A placed connector starts at the low outside corner of its anchor cell.
+func slope_frame(k:Vector2i)->Array:
+	var turn:int=links[k]%4
+	var dir:Vector2i=DIR[turn]
+	var right:Vector2i=DIR[(turn+1)%4]
+	var f:=Vector3(dir.x,0,dir.y)
+	var r:=Vector3(right.x,0,right.y)
+	return [Vector3(k.x+.5,base(k),k.y+.5)-(f+r)*.5,r*2.,f*3.]
+
+func shape_cell(k:Vector2i):
+	for old in colliders.get(k,[]):
+		old.get_parent().remove_child(old)
 		old.queue_free()
-		chunks.erase(chunk)
-	begin_chunk()
+	colliders.erase(k)
+	var rise:=float(levels.get(k,0))*RISE
+	if rise==0. and not links.has(k):return
+	var chunk:=Vector2i(k.x>>3,k.y>>3)
+	if not chunks.has(chunk):chunks[chunk]=new_body()
+	body=chunks[chunk]
+	var shapes:=[]
+	if rise>0.:
+		var box:=BoxShape3D.new()
+		box.size=Vector3(1.,rise,1.)
+		shapes.append(collider(box,Vector3(k.x+.5,native(k)+rise*.5,k.y+.5)))
+	if links.has(k):
+		var frame:=slope_frame(k)
+		shapes.append(slope_shape(frame[0],frame[1],frame[2]))
+	colliders[k]=shapes
+
+# Join every cached cell of an 8 m chunk into its single visible mesh.
+func join_chunk(chunk:Vector2i):
+	var keys:=[]
+	var solid:=false
 	for z in 8:
 		for x in 8:
-			hem=0
 			var k:=chunk*8+Vector2i(x,z)
-			var ground:=native(k)
-			var rise:=float(levels.get(k,0))*RISE
-			var p:=Vector3(k.x,ground,k.y)
-			if rise>0.:
-				var box:=BoxShape3D.new()
-				box.size=Vector3(1.,rise,1.)
-				collider(box,p+Vector3(.5,rise*.5,.5))
-			if links.has(k):
-				var turn:int=links[k]%4
-				var dir:Vector2i=DIR[turn]
-				var right:Vector2i=DIR[(turn+1)%4]
-				var f:=Vector3(dir.x,0,dir.y)
-				var r:=Vector3(right.x,0,right.y)
-				slope(p+Vector3(.5,rise,.5)-(f+r)*.5,r*2.,f*3.,links[k]>=4)
-			if spans.has(k):
-				# The closed timber skirt continues through raised approaches.
-				# Keep the underlying paint in the save, hidden until removal.
-				if rise==0.:continue
-				if links[spans[k]]>=4:
-					sides(p,Vector3.RIGHT,Vector3.BACK,rise,rise,27)
-					top(p+Vector3.UP*rise,Vector3.RIGHT,Vector3.BACK,27)
-					continue
-			hem_origin=p
-			if rise>0. and not spans.has(k):
-				for side in 4:
-					var neighbor:Vector2i=k+DIR[side]
-					if base(neighbor)<ground+rise and not spans.has(neighbor):
-						hem|=1<<side
-			if rise>0.:cliff(p,rise)
-			for j in 2:
-				for i in 2:
-					var key:=k*2+Vector2i(i,j)
-					var at:=p+Vector3(i*.5,rise,j*.5)
-					var finish:=int(finishes.get(key,0))
-					var garden_cell:bool=river.garden.inside(at+Vector3(.25,0,.25))
-					if garden_cell and finish==0:
-						var id:String=river.garden.cell(at+Vector3(.25,0,.25))
-						if river.garden.tiles.get(id,0)==3:finish=3
-						elif rise>0. and not river.garden.tiles.has(id) and garden_path(at+Vector3(.25,0,.25)):finish=3
-					if rise==0. and finish==0:continue
-					var offset:=.009 if rise>0. or garden_cell else .058
-					var top_at:=at+Vector3.UP*offset
-					if (finish==1 or (finish==0 and rise>0. and not garden_cell)) and not anchors.has(k):
-						meadow.begin(st)
-						meadow.pile(top_at)
-						meadow.st=null
-					var mask:=0
-					for edge in 4:
-						if sector(finish,edge)==3:mask|=1<<edge
-					if mask:cobbles.pave(st,self,top_at,mask,hem>0)
-					if finish>=MIX or hem>0:
-						for face in 4:
-							var value:=sector(finish,face) if finish>=MIX else finish
-							if value==0 and rise==0.:continue
-							triangle(top_at,face,value if value!=0 or garden_cell else 1)
-					else:
-						top(top_at,Vector3.RIGHT*.5,Vector3.BACK*.5,finish if finish>0 or garden_cell else 1)
-	finish_chunk()
+			keys.append(k)
+			solid=solid or colliders.has(k)
+	var mesh:=turf.join(keys)
+	if mesh==null and not solid:
+		if chunks.has(chunk):
+			var old=chunks[chunk]
+			remove_child(old)
+			old.queue_free()
+			chunks.erase(chunk)
+		return
+	if not chunks.has(chunk):chunks[chunk]=new_body()
+	var node:MeshInstance3D=chunks[chunk].get_node_or_null("Surface")
+	if node==null:
+		node=MeshInstance3D.new()
+		node.name="Surface"
+		node.material_override=surface
+		chunks[chunk].add_child(node)
+	node.mesh=mesh
+
+func emit_cell(k:Vector2i):
+	st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	count=0
+	draw_cell(k)
+	turf.store(k,st,count==0)
+	st=null
+	fieldstone.mesh=null
 	hem=0
-	if count>0:chunks[chunk]=body
-	else:
-		remove_child(body)
-		body.queue_free()
+
+func draw_cell(k:Vector2i):
+	hem=0
+	var ground:=native(k)
+	var rise:=float(levels.get(k,0))*RISE
+	var p:=Vector3(k.x,ground,k.y)
+	# Anchor grain and turf before any face, or it depends on drawing order.
+	hem_origin=p
+	if links.has(k):
+		var frame:=slope_frame(k)
+		slope(frame[0],frame[1],frame[2],links[k]>=4)
+	if spans.has(k):
+		# The closed timber skirt continues through raised approaches.
+		# Keep the underlying paint in the save, hidden until removal.
+		if rise==0.:return
+		if links[spans[k]]>=4:
+			sides(p,Vector3.RIGHT,Vector3.BACK,rise,rise,27)
+			top(p+Vector3.UP*rise,Vector3.RIGHT,Vector3.BACK,27)
+			return
+	if rise>0. and not spans.has(k):
+		for side in 4:
+			var neighbor:Vector2i=k+DIR[side]
+			if base(neighbor)<ground+rise and not spans.has(neighbor):
+				hem|=1<<side
+	if rise>0.:cliff(p,rise)
+	for j in 2:
+		for i in 2:
+			var key:=k*2+Vector2i(i,j)
+			var at:=p+Vector3(i*.5,rise,j*.5)
+			var finish:=int(finishes.get(key,0))
+			var garden_cell:bool=river.garden.inside(at+Vector3(.25,0,.25))
+			if garden_cell and finish==0:
+				var id:String=river.garden.cell(at+Vector3(.25,0,.25))
+				if river.garden.tiles.get(id,0)==3:finish=3
+				elif rise>0. and not river.garden.tiles.has(id) and garden_path(at+Vector3(.25,0,.25)):finish=3
+			if rise==0. and finish==0:continue
+			var offset:=.009 if rise>0. or garden_cell else .058
+			var top_at:=at+Vector3.UP*offset
+			if (finish==1 or (finish==0 and rise>0. and not garden_cell)) and not anchors.has(k):
+				meadow.begin(st)
+				meadow.pile(top_at)
+				meadow.st=null
+			var mask:=0
+			for edge in 4:
+				if sector(finish,edge)==3:mask|=1<<edge
+			if mask:cobbles.pave(st,self,top_at,mask,hem>0)
+			if finish>=MIX or hem>0:
+				for face in 4:
+					var value:=sector(finish,face) if finish>=MIX else finish
+					if value==0 and rise==0.:continue
+					triangle(top_at,face,value if value!=0 or garden_cell else 1)
+			else:
+				top(top_at,Vector3.RIGHT*.5,Vector3.BACK*.5,finish if finish>0 or garden_cell else 1)

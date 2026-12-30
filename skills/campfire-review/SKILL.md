@@ -26,4 +26,6 @@ Use the bundled [Windows PowerShell runner](scripts/check.ps1) with a trusted pr
 
 From the skill folder in PowerShell, set $root and $engine to the two paths, then run `& ./scripts/check.ps1 -Project $root -Godot $engine -Tests rig,polish,social`. Add `-Render` and pick an image-producing test such as soul, terrace or home for visual evidence. Use `-Frames` for tests needing more than 4200 frames. Confirm the log names Forward+ and inspect the actual saved files. A zero exit code alone can hide assertions, parse errors or a timeout. Some capture-only scripts have no PASS marker. Investigate warnings instead of equating them with success.
 
+On macOS or Linux use [check.sh](scripts/check.sh) instead: `scripts/check.sh PROJECT GODOT --jobs 4 smoke whole_scene`. Add `--render` for captures.
+
 If running directly, use an isolated copy, import first, set a fresh save directory, then run Godot with `--path game --fixed-fps 60 --script res://tests/NAME.gd`. Add --headless for logic checks. Never overwrite the project’s baseline images with a test run. When shipping, verify the installed files and report which changes were staged, installed or pushed.

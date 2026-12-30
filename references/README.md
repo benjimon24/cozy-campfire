@@ -62,4 +62,4 @@ These are proposals for art review. Activities in the gallery are design ideas. 
 
 ## World editor and terrain
 
-[Progress and plans](../docs/ROADMAP.md) · [Editor](reviews/world-editor.html) · [Stitched turf](reviews/stitched-turf.html) · [Island banks](reviews/island-rims.html) · [Fieldstones](reviews/fieldstone.html) · [Corners](reviews/cliff-returns.html) · [Planting](reviews/cliff-meadow.html) · [Timber and paving](reviews/timber.html)
+[Progress and plans](../docs/ROADMAP.md) · [Editor](reviews/world-editor.html) · [Stitched turf](reviews/stitched-turf.html) · [Island banks](reviews/island-rims.html) · [Fieldstones](reviews/fieldstone.html) · [Corners](reviews/cliff-returns.html) · [Planting](reviews/cliff-meadow.html) · [Timber and paving](reviews/timber.html) · [Whole scene](reviews/whole-scene.html)

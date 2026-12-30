@@ -241,11 +241,15 @@ func fits(pos: Vector3, extent := Vector2(1,.45), yaw := 0.) -> bool:
 
 func bank_fits(pos:Vector3,extent:Vector2,yaw:=0.)->bool:
 	if garden.inside(pos):return garden.fits(pos,extent,yaw)
-	for bank in banks:
+	var reach:=extent.length()
+	for i in banks.size():
+		var bank:=banks[i]
+		if not bank_bounds(i).grow(reach).has_point(Vector2(pos.x,-pos.z)):continue
 		var valid := true
 		for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 			if not Geometry2D.is_point_in_polygon(Vector2(pos.x,-pos.z)+(corner*extent).rotated(yaw),bank):
 				valid = false
+				break
 		if valid:
 			return true
 	return false
@@ -300,8 +304,21 @@ func paint_object(root: Node) -> void:
 
 
 
+var bounds_cache:Array[Rect2]=[]
+func bank_bounds(i:int)->Rect2:
+	while bounds_cache.size()<banks.size():
+		var bank:=banks[bounds_cache.size()]
+		var box:=Rect2(bank[0],Vector2.ZERO)
+		for p in bank:box=box.expand(p)
+		bounds_cache.append(box)
+	return bounds_cache[i]
+
 func walkable(pos: Vector3, extent: Vector2) -> bool:
-	if not works.support(pos,extent,0.,true):return false
+	return works.support(pos,extent,0.,true) and open_ground(pos,extent)
+
+# Shores, bridges and the garden never move. Navigation caches this answer
+# and only repeats the support test when the player reshapes the land.
+func open_ground(pos: Vector3, extent: Vector2) -> bool:
 	if pos.z< -7. and garden.walk(pos,maxf(extent.x,extent.y)):return true
 	if garden.inside(pos):return false
 	if absf(pos.z)+extent.y < .89 and pos.x>=36. and pos.x<=44.4:return true

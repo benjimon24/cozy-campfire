@@ -70,7 +70,7 @@ func draw_path(at:Vector3):
 		if before!=after:
 			stroke[id]=before
 			works.paint(id,after)
-	works.flush(false)
+	works.flush(false,true)
 
 var object_panel:VBoxContainer
 var menu_root:VBoxContainer
@@ -179,7 +179,7 @@ func undo_land(cmd:Dictionary)->bool:
 		if not works.clear(k):
 			notice(works.reason)
 			return false
-	works.restore(cmd.before)
+	works.restore(cmd.before,true)
 	return true
 
 func earth(k:Vector2i,preview:bool)->bool:
@@ -250,7 +250,7 @@ func terrain_input(mouse:Vector2,over:bool):
 					var key:=start+Vector2i(x,z)-Vector2i.ONE*int(n==3)
 					if not visited.has(key):earth(key,false)
 		last_brush=at
-		works.flush()
+		works.flush(true,true)
 	if over:last_brush=Vector3.INF
 	status.text=TOOLS[tool]+"  ·  "+str(point.y).pad_decimals(1)+" m" if ok or over or visited.has(k) else works.reason
 	if released:finish_stroke()
@@ -264,7 +264,7 @@ func finish_stroke(cancel:=false):
 	var works=world.get_node("River").works
 	if land_start!=null:
 		if not visited.is_empty():
-			if cancel:works.restore(land_start)
+			if cancel:works.restore(land_start,true)
 			else:
 				world.history.append({"op":"land","before":land_start,"cells":visited.keys()})
 				if world.history.size()>128:world.history.pop_front()
@@ -273,7 +273,7 @@ func finish_stroke(cancel:=false):
 	if not stroke.is_empty():
 		if cancel:
 			for id in stroke:works.paint(id,stroke[id])
-			works.flush(false)
+			works.flush(false,true)
 		else:
 			world.history.append({"op":"paint","before":stroke.duplicate()})
 			if world.history.size()>128:world.history.pop_front()
@@ -295,7 +295,7 @@ func paint_at(p:Vector3):
 				if id=="" or patch.tile(id)==index:continue
 				if not stroke.has(id):stroke[id]=patch.tile(id)
 				patch.paint(id,index)
-	patch.flush(false)
+	patch.flush(false,true)
 	last_brush=p
 
 func ground_tool(index:int):

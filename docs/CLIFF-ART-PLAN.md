@@ -28,6 +28,25 @@ Meadow planting is decorative. Generate it from stable world positions in game/t
 
 Cobble cells follow the editor’s half-metre grid. Partial stones fit diagonal edges. The relief is visual and traversal remains smooth. Placing stairs hides existing painted finishes beneath them until removal. Test with game/tests/cliff_returns.gd and game/tests/paving.gd.
 
-## 5. Validate the complete scene
+## 5. Validate the complete scene — checked
+
+[Compare the captures](../references/reviews/whole-scene.html). Repeat this check after each geometry change.
 
 Capture the same site at eye level, normal play distance and editor height in daylight, dawn, rain and snow. Compare at full size and 550 px wide. The rabbit, stair entrance, flowers and stitch line should remain distinct. Check shadow contact before changing global lighting. Profile repeated brush drags on a dense three-tier layout and compare frame times and mesh memory with the baseline. Test saving, loading, undo, swimming exits, Pip’s route and camera curvature after each geometry change.
+
+Run game/tests/whole_scene.gd. Headless it checks the route, brush cost, save, undo and swimming exits. With a renderer it also writes the captures and prints frame costs.
+
+### Measurements · Apple M1 Pro, 1152 × 648
+
+| Operation | Before | After |
+| --- | --- | --- |
+| One brush step on a dense three-tier layout | 100 ms median, 964 ms worst | under 1 ms, with visuals following at about 6 ms a frame |
+| Pip replanning after a terrain edit on the coast | 860 ms | under 1 ms |
+
+| View | GPU before layout | GPU with three tiers | Draw calls |
+| --- | --- | --- | --- |
+| Rabbit height | 5.8 ms | 7.2 ms | 940 to 945 |
+| Normal play | 6.5 ms | 7.6 ms | 1508 to 1522 |
+| Editor height | 7.7 ms | 8.7 ms | 2796 to 2812 |
+
+Reported video memory stayed at 468 MB once the editor had been opened. Terrain caches geometry by cell in game/terrain/patchwork.gd. Collision follows a stroke at once and decoration catches up over the next few frames. Pip keeps one navigation grid per district and rescans only the area that changed.

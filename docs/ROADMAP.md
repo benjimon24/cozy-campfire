@@ -1,12 +1,12 @@
 # Cozy Campfire roadmap
 
-**Current focus — terrain art pass 4 is playable.** Timber stairs and dimensional paving are in the working project. The next step is to validate the full island scene before building Riverbend. “Playable” describes the local Godot build. It does not imply release or final art approval.
+**Current focus — the Riverbend prototype.** All five terrain art passes are playable and the whole-scene check passes. The next step is to lay out temporary Riverbend footprints. “Playable” describes the local Godot build. It does not imply release or final art approval.
 
 ## Where the game stands
 
 | Area | Playable today | Still open |
 | --- | --- | --- |
-| River island | Campfire clearing, cottage exterior, meadow, commons, garden terrace and Shell Cove. Fishing, shells, a bag and placeable props. | Check the full route at both camera limits and measure performance. |
+| River island | Campfire clearing, cottage exterior, meadow, commons, garden terrace and Shell Cove. Fishing, shells, a bag and placeable props. | Check the route at the highest follow angle and in aerial view. Measure performance on slower hardware. Only an Apple M1 Pro has been profiled. |
 | Characters | Rabbit and Pip share animation and expression systems. Movement, seating, conversations, routines and spontaneous reactions work in the play area. | More villagers remain outside the active cast. Review group navigation before adding crowds. |
 | Cottage | One furnished living room with time-sensitive window lighting, adjustable footprint and floor, wall and ceiling decoration. | Additional room types and floors remain outside this benchmark. |
 | World editor | Objects, Terrain and Tiles tabs. Raise, lower and flatten, place stairs and ramps, paint square or diagonal paths, undo and save. | Protected areas stay fixed. Players can still cut off routes. Automatic connectivity protection remains open. |
@@ -18,9 +18,9 @@
 2. **Playable** · Rounded corners, staggered joints and stone supports for grass ramps.
 3. **Playable** · Stitched turf, grass tufts, vines and seasonal wildflowers.
 4. **Playable** · [Timber and paving review](../references/reviews/timber.html). Timber foundations replace stone under stairs. Four rounded posts frame each newly placed flight. Painted cobbles and the garden path have bevelled geometry.
-5. **Next** · [Whole-scene validation](CLIFF-ART-PLAN.md#5-validate-the-complete-scene). Compare the same route at rabbit height, normal play distance and editor height. Capture daylight, dawn, rain and winter. Record frame times, draw calls and memory while painting a dense three-tier layout. Verify movement, Pip’s route, save and undo across transitions.
+5. **Checked** · [Whole-scene validation](CLIFF-ART-PLAN.md#5-validate-the-complete-scene). [Review board](../references/reviews/whole-scene.html). Rabbit and Pip climb and return, saves and undo restore the layout, and brush strokes no longer stall. Snow now leaves the stitch line visible.
 
-## After validation — Riverbend prototype
+## Next — Riverbend prototype
 
 Use the [four village studies](../references/drafts/village/README.md) to lay out temporary footprints before modelling buildings. Start at the bridge, pass through the square and market, climb Lantern Lane and return to the square.
 

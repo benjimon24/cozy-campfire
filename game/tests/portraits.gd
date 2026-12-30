@@ -33,6 +33,8 @@ func run() -> void:
 		npc.model.rotation.y=PI
 		npc.bubble.hide()
 		var head=npc.model.get_node("Head")
+		# Rigged characters keep their face under a pivot instead of a mesh.
+		if not head is MeshInstance3D:continue
 		for j in head.mesh.get_surface_count():
 			var mat=head.mesh.surface_get_material(j)
 			if mat.resource_name.ends_with("fffefd"):

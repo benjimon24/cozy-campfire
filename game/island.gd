@@ -312,9 +312,15 @@ func spawn(key: String,p: Vector3,yaw: float,spec := {}) -> PhysicsBody3D:
 	if key != "ball":
 		$Camera.register_obstacle(art,art.find_children("*","MeshInstance3D",true,false),key in ["orchard","cherry"])
 	if $Builder.hide_leaves and key in ["orchard","cherry"]:$Builder.show_crowns(true)
-	for villager in get_tree().get_nodes_in_group("villagers"):
-		villager.dirty = true
+	rescan(prop)
 	return prop
+
+# Routes only need another look at the ground this prop covers.
+func rescan(prop: PhysicsBody3D) -> void:
+	var size: Vector3=footprint(prop.get_meta("kind"),prop.get_meta("spec",{}))
+	var reach:=Vector2(size.x,size.z).length()*.5+.4
+	var area:=Rect2(prop.position.x-reach,prop.position.z-reach,reach*2.,reach*2.)
+	for villager in get_tree().get_nodes_in_group("villagers"):villager.touch(area)
 
 # Keep the actual body for transforms so effects, seats and goal signals travel with it.
 var history: Array[Dictionary] = []
@@ -349,8 +355,8 @@ func remember(prop: PhysicsBody3D, op: String) -> void:
 	if history.size()>128:history.pop_front()
 
 func changed(prop: PhysicsBody3D) -> void:
+	rescan(prop)
 	for villager in get_tree().get_nodes_in_group("villagers"):
-		villager.dirty=true
 		if villager.interest==prop: villager.interest=null
 	if nearby==prop:nearby=null
 
@@ -369,6 +375,7 @@ func move_prop(prop: PhysicsBody3D, p: Vector3, angle: float, record := true) ->
 		prop.set_meta("home",p)
 		if prop.has_meta("reset_at"):prop.remove_meta("reset_at")
 		prop.set_meta("cooldown",games.clock+.65)
+	rescan(prop)
 	prop.transform=Transform3D(Basis(Vector3.UP,angle),p)
 	if kind in SEATS:
 		prop.set_meta("seat_axis",Vector3.ZERO if prop.get_meta("kind")=="stool" else prop.basis.x*.49*factor)
@@ -403,7 +410,7 @@ func undo() -> void:
 			return
 		if cmd.op=="paint":
 			for id in cmd.before:$River.works.paint(id,cmd.before[id])
-			$River.works.flush(false)
+			$River.works.flush(false,true)
 			history.pop_back()
 			return
 		if cmd.op=="delete":

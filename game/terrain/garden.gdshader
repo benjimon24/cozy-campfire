@@ -142,6 +142,7 @@ void fragment(){
  }else if(mode==2){c+=.042*sin(q.y*95.+noise(q*4.)*9.);}
  c*=1.+.23*patch+.35*grain;
  float aa=clamp(.50*max(length(dFdx(p)),length(dFdy(p))),.002,.09);
+ float bare=0.;
  if(turf){
   int mask=int(round(UV.y));
   vec2 seam=vec2(10.,0.);
@@ -159,9 +160,11 @@ void fragment(){
    if((mask&8)!=0 && UV2.x<seam.x) seam=vec2(UV2.x,p.z);
   }
   if(seam.x<.22)c=stitch(c,seam.x,seam.y,aa);
+  // Snow settles thinly on an exposed lip, so tiers stay legible in winter.
+  bare=.74*(1.-smoothstep(.085,.21,seam.x));
  }
  if(mode==0 && abs(abs(v.x)-5.)>1.46 && v.y>0.) c*=.66+.34*smoothstep(.0,.84,v.y);
- c=mix(c,vec3(.9,.94,1.),snow*.88*max(0.,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y));
+ c=mix(c,vec3(.9,.94,1.),snow*.88*(1.-bare)*max(0.,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y));
  ALBEDO=c*(1.-weather_mix.x*.21);
  ROUGHNESS=.88-.41*weather_mix.x;
 }

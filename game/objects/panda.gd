@@ -29,8 +29,12 @@ var seat_amount := 0.
 var seat_target := Vector3.ZERO
 var interest: Node3D
 var path := PackedVector3Array()
+# Set dirty when anything might have moved. Use touch for a known area.
 var dirty := true
+var replan := false
 var nav := AStarGrid2D.new()
+# One grid per district, so crossing between them does not discard a scan.
+var fields := {}
 var rng := RandomNumberGenerator.new()
 @onready var player := $"../Player"
 @onready var model := $Pip
@@ -92,9 +96,10 @@ func _ready() -> void:
 	bubble.shaded = false
 	bubble.hide()
 	add_child(bubble)
-	configure_navigation()
-	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	nav.update()
+	if handles_pip_props():
+		open_field("north")
+		open_field("coast")
+	open_field("home")
 	model.rotation.y = PI
 	if actor_id==&"pip":
 		rig=Rig.new()
@@ -125,6 +130,94 @@ func configure_navigation() -> void:
 	nav.region = Rect2i(0,0,82,25)
 	nav.cell_size = Vector2(.4,.4)
 	nav.offset = Vector2(6.,-4.8)
+
+func open_field(district: String) -> void:
+	if not fields.has(district):
+		nav=AStarGrid2D.new()
+		configure_navigation()
+		if district=="coast":
+			nav.region=Rect2i(0,0,356,89)
+			nav.cell_size=Vector2(.2,.2)
+			nav.offset=Vector2(6.,-8.8)
+		elif district=="north":
+			nav.region=Rect2i(0,0,181,161)
+			nav.cell_size=Vector2(.2,.2)
+			nav.offset=Vector2(6.,-27.2)
+		nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		nav.update()
+		fields[district]={"nav":nav,"fine":district!="home","stale":rows(nav.region),"land":PackedByteArray()}
+	nav=fields[district].nav
+
+func rows(region: Rect2i) -> Array:
+	var list:=[]
+	for y in region.size.y:list.append(Rect2i(0,y,region.size.x,1))
+	return list
+
+# World XZ bounds of a change. Cells within reach of it are scanned again.
+func touch(area: Rect2) -> void:
+	replan=true
+	for field in fields.values():
+		var grid: AStarGrid2D=field.nav
+		var near:=area.grow(.6)
+		var from:=Vector2i(((near.position-grid.offset)/grid.cell_size).floor())
+		var to:=Vector2i(((near.end-grid.offset)/grid.cell_size).ceil())
+		var cells:=Rect2i(from,to-from+Vector2i.ONE).intersection(grid.region)
+		if cells.has_area():field.stale.append(cells)
+
+# Balls roll without telling anyone. Check where each one was and is now.
+var balls := {}
+func track_balls() -> void:
+	var seen:={}
+	for ball in get_tree().get_nodes_in_group("kickable"):
+		var spot:=Vector2(ball.position.x,ball.position.z)
+		var id:=ball.get_instance_id()
+		seen[id]=spot
+		if balls.has(id) and balls[id].distance_to(spot)<.1:continue
+		if balls.has(id):touch(Rect2(balls[id],Vector2.ZERO).grow(.7))
+		touch(Rect2(spot,Vector2.ZERO).grow(.7))
+	for id in balls:
+		if not seen.has(id):touch(Rect2(balls[id],Vector2.ZERO).grow(.7))
+	balls=seen
+
+# Prepare other districts a few rows at a time, before Pip sets out.
+const WARM_MS=1.5
+func warm() -> void:
+	for field in fields.values():
+		if not field.stale.is_empty():
+			scan(field,WARM_MS)
+			return
+
+func scan(field: Dictionary, budget := INF) -> void:
+	var stop:=Time.get_ticks_usec()+budget*1000.
+	var river = $"../River"
+	var grid: AStarGrid2D=field.nav
+	var width:=grid.region.size.x
+	# Shores never move. Remember 1 for open ground and 2 for everything else.
+	if field.land.is_empty():field.land.resize(grid.region.get_area())
+	var query := PhysicsShapeQueryParameters3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = .325 if field.fine else .38
+	query.shape = shape
+	query.exclude = [get_rid(),player.get_rid()]
+	for other in get_tree().get_nodes_in_group("villagers"):
+		query.exclude.append(other.get_rid())
+	var space := get_world_3d().direct_space_state
+	var coast: bool=grid==fields.get("coast",{}).get("nav")
+	while not field.stale.is_empty():
+		var area: Rect2i=field.stale.pop_back()
+		for y in range(area.position.y,area.end.y):
+			for x in range(area.position.x,area.end.x):
+				var id := Vector2i(x,y)
+				var pos := grid.get_point_position(id)
+				if field.land[y*width+x]==0:
+					field.land[y*width+x]=1 if river.open_ground(Vector3(pos.x,0,pos.y),Vector2(.39,.39)) else 2
+				if field.land[y*width+x]==2:
+					grid.set_point_solid(id,true)
+					continue
+				var at: Vector3=river.ground(Vector3(pos.x,0,pos.y))+Vector3.UP*(.53 if coast or pos.y< -7. else .42)
+				query.transform.origin = at
+				grid.set_point_solid(id,not space.intersect_shape(query,1).is_empty() or not river.works.support(at,Vector2(.39,.39),0.,true))
+		if Time.get_ticks_usec()>stop:return
 
 func greet() -> void:
 	if is_instance_valid(seat):
@@ -224,37 +317,16 @@ func refresh_route() -> void:
 	var river = $"../River"
 	var coast=beach_trip or (position.x>37. and position.z> -10.)
 	var north:=position.z< -5. or destination.z< -5.
-	var width:=356 if coast else (181 if north else 82)
-	if handles_pip_props() and width!=nav.region.size.x:
-		if coast:
-			nav.region=Rect2i(0,0,356,89)
-			nav.cell_size=Vector2(.2,.2)
-			nav.offset=Vector2(6.,-8.8)
-		elif north:
-			configure_navigation()
-			nav.cell_size=Vector2(.2,.2)
-			nav.region=Rect2i(0,0,181,161)
-			nav.offset=Vector2(6.,-27.2)
-		else:
-			configure_navigation()
-		nav.update()
-		dirty=true
+	var district:="home"
+	if handles_pip_props():district="coast" if coast else ("north" if north else "home")
+	open_field(district)
 	if dirty:
-		var query := PhysicsShapeQueryParameters3D.new()
-		var shape := SphereShape3D.new()
-		shape.radius = .325 if coast or north else .38
-		query.shape = shape
-		query.exclude = [get_rid(),player.get_rid()]
-		for other in get_tree().get_nodes_in_group("villagers"):
-			query.exclude.append(other.get_rid())
-		var space := get_world_3d().direct_space_state
-		for y in nav.region.size.y:
-			for x in nav.region.size.x:
-				var id := Vector2i(x,y)
-				var pos := nav.get_point_position(id)
-				query.transform.origin = river.ground(Vector3(pos.x,0,pos.y))+Vector3.UP*(.53 if coast or pos.y< -7. else .42)
-				nav.set_point_solid(id,not space.intersect_shape(query,1).is_empty() or not river.walkable(query.transform.origin,Vector2(.39,.39)))
-		dirty = false
+		for each in fields.values():each.stale=rows(each.nav.region)
+		dirty=false
+	track_balls()
+	replan=false
+	var field: Dictionary=fields[district]
+	if not field.stale.is_empty():scan(field)
 	path.clear()
 	var start := Vector2i(((Vector2(position.x,position.z)-nav.offset)/nav.cell_size).round())
 	var end := Vector2i(((Vector2(destination.x,destination.z)-nav.offset)/nav.cell_size).round())
@@ -322,6 +394,7 @@ func face(v: Vector3,delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	clock += delta
+	warm()
 	hello = maxf(0,hello-delta)
 	var step := Vector3.ZERO
 	bubble_label.text = message.text
@@ -361,7 +434,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		if routine=="Terrace walk" and player.seated and player.log_seat!=interest and player.log_seat.position.z< -20. and player.log_seat.get_meta("kind","")=="log":
 			choose()
-		if dirty:
+		if dirty or replan:
 			refresh_route()
 		while not path.is_empty() and (position-path[0]).slide(Vector3.UP).length()<.105:
 			path.remove_at(0)
