@@ -58,6 +58,39 @@ void fragment(){
 		float lie=dab(uv*vec2(140.,26.)+wash*3.)-.5;
 		float cross_lie=dab(uv*vec2(31.,125.)-wash*2.)-.5;
 		value=1.+.22*wash+.2*lie+.2*cross_lie+.08*grain;
+	}else if(finish==17){
+		// Dressed stone: short curved chisel marks over a mineral mottle.
+		vec2 face=abs(n.y)>.6?p.xz:vec2(p.x-p.z,p.y);
+		vec2 swirl=face+.03*vec2(dab(face*17.),dab(face*15.+9.));
+		float chisel=dab(swirl*vec2(24.,66.));
+		float pit=dab(face*92.);
+		float relief=chisel*.7+pit*.3;
+		value=.88+.30*wash+.24*(relief-.5)+.16*(dab(face*6.)-.5);
+		c*=mix(vec3(1.),vec3(.92,.94,1.07),dab(face*3.1+4.));
+		vec3 sx=dFdx(VERTEX),sy=dFdy(VERTEX);
+		vec3 r1=cross(sy,NORMAL),r2=cross(NORMAL,sx);
+		float det=dot(sx,r1);
+		float high=.005*(1.-smoothstep(.006,.02,length(sx)+length(sy)));
+		NORMAL=normalize(abs(det)*NORMAL-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2)*high);
+	}else if(finish==16){
+		// Cast bronze: brushed strokes, darker underneath and rubbed bright on top.
+		float brush=dab(uv*vec2(61.,88.))-.5;
+		value=(.42+.78*smoothstep(-.6,1.0,n.y+.3*n.x))*(1.+.12*brush+.12*wash)*COLOR.r*1.15;
+	}else if(finish==15){
+		// Thick boiled wool: knotted lumps under short crossing fibres.
+		float lumps=dab(uv*vec2(38.,30.)+wash*2.);
+		float knots=dab(uv*vec2(83.,71.)-wash*3.);
+		float lie=dab(uv*vec2(190.,42.)+lumps*2.)-.5;
+		float cross_lie=dab(uv*vec2(47.,170.)-lumps*2.)-.5;
+		float loft=lumps*.6+knots*.4;
+		value=.80+.38*loft+.12*wash+.2*lie+.2*cross_lie;
+		// Raise the knots so sunlight catches them. Fade before they shimmer.
+		vec3 sx=dFdx(VERTEX),sy=dFdy(VERTEX);
+		vec3 r1=cross(sy,NORMAL),r2=cross(NORMAL,sx);
+		float det=dot(sx,r1);
+		float high=.016*(1.-smoothstep(.006,.02,length(sx)+length(sy)));
+		vec3 slope=sign(det)*(dFdx(loft)*r1+dFdy(loft)*r2)*high;
+		NORMAL=normalize(abs(det)*NORMAL-slope);
 	}else if(finish==8){
 		// Fruit. The blush is painted on the vertices.
 		c=COLOR.rgb;
@@ -95,11 +128,12 @@ void fragment(){
 	vec3 painted=c*value*(1.-.21*weather_mix.x);
 	ALBEDO=mix(painted,vec3(.88,.94,1.)*(.95+.11*grain),snow); if(finish==5){EMISSION=vec3(1.96,.68,.095);}
 	// Village windows glow amber without washing out their bars.
-	if(finish==11){ALBEDO=vec3(.42,.17,.03);EMISSION=vec3(.8,.29,.03)*(.62+.5*dab(p.xy*vec2(2.6,2.1)));}
+	if(finish==11){ALBEDO=vec3(.42,.17,.03);float lamp=dab(vec2(p.x+p.z,p.y)*vec2(3.4,2.9));EMISSION=mix(vec3(.48,.10,.0),vec3(1.15,.31,.012),lamp*lamp*1.2);}
 	// Light bounced off the lawn and paving warms shaded plaster, cloth and goods.
-	if(finish==12 || finish==7 || finish==8){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
+	if(finish==12 || finish==7 || finish==8 || finish==15 || finish==17){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
 	if(finish==10){EMISSION=painted*vec3(.3,.17,.05)*(1.-snow);}
 	ROUGHNESS=mix(.87,.37,weather_mix.x*(1.-snow));
 	SPECULAR=.23;
 	if(finish==10){ROUGHNESS=.5;SPECULAR=.42;}
+	if(finish==16){ROUGHNESS=.36;SPECULAR=.6;METALLIC=.12;EMISSION=painted*vec3(.34,.17,.03)*(1.-snow);}
 }

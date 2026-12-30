@@ -95,5 +95,5 @@ Do not use the current game as the target for these. Compare with the art.
 
 - Rabbit's fur reads paler and smoother than the sprite sheet. Both characters lack the loose surface fibres.
 - Scarves look like smooth clay instead of rolled felt.
-- Riverbend shops, homes, flower cart, notice board and fountain are plain blocks. The town hall and peach stall are modelled. The square is orange brick where the study shows pinkish irregular pavers.
+- Riverbend shops, homes, flower cart and notice board are plain blocks.
 - The new Riverbend bank has no boulders, foam or overhanging turf.

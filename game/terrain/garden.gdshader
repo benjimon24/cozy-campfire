@@ -41,6 +41,16 @@ void fragment(){
   }else if(k==24){
    float ring=length(UV2+vec2(.018,-.013))*426.+noise(UV2*34.)*3.;
    c=vec3(.70,.387,.155)*(.87+.25*sin(ring)+.12*sin(.47*ring));
+  }else if(k==28){
+   // Pavers. Dye picks peach, cream, mauve or pink. Fixed tones sit above 1.
+   float t=UV.y;
+   c=t<.33?vec3(.71,.29,.215):t<.46?vec3(.76,.42,.32):t<.76?vec3(.40,.235,.30):vec3(.63,.285,.275);
+   c*=.90+.2*fract(t*37.);
+   if(t>1.35)c=vec3(.235,.125,.105);
+   else if(t>1.25)c=vec3(.31,.215,.10);
+   else if(t>1.15)c=vec3(.59,.25,.19);
+   else if(t>1.)c=vec3(.80,.53,.365);
+   c*=.78+.34*noise(p.xz*7.)+.1*smoothstep(.72,.86,noise(p.xz*26.))-.13*smoothstep(.74,.86,noise(p.xz*41.+3.))+.16*(noise(p.xz*vec2(31.,47.))-.5)+.1*(noise(p.xz*90.)-.5);
   }else if(k==25){
    c=vec3(.43,.40,.35);
   }else if(k==22 || k==23 || k==27){

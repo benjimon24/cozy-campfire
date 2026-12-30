@@ -106,6 +106,7 @@ func on_bridge(p:Vector3,reach:float)->bool:
 # Terraces and paths go straight into the editable layers.
 func terrain():
 	var works=river.works
+	works.plaza=preload("res://terrain/plaza.gd").new(Vector2(SQUARE.x,SQUARE.z))
 	var tiers:=levels()
 	for k in tiers:
 		if river.bank_fits(works.center(k),Vector2.ONE*.8):works.levels[k]=tiers[k]
@@ -121,7 +122,7 @@ func terrain():
 			var mask:=0
 			for i in 4:
 				var part:Vector2=Vector2(p.x,p.z)+works.EDGES[i]*.5
-				if part.distance_to(Vector2(SQUARE.x,SQUARE.z))<8.4:mask|=1<<i
+				if part.distance_to(Vector2(SQUARE.x,SQUARE.z))<8.25:mask|=1<<i
 			finish=works.combine(finish,mask,4)
 			if finish>0:works.finishes[k]=finish
 	for k in works.levels:works.mark(k)
@@ -183,7 +184,7 @@ func solid(title:String,at:Vector3,size:Vector3)->StaticBody3D:
 	body.add_child(shape)
 	return body
 
-const AWNING:=["ffe4c2","e85a45"]
+const AWNING:=["ffe4c2","ea6d58"]
 
 # Finished art from art/Village.blend. Material names read HEX_FINISH.
 func model(parent:Node3D,title:String)->Array:
@@ -192,6 +193,12 @@ func model(parent:Node3D,title:String)->Array:
 	var meshes:=scene.find_children("*","MeshInstance3D",true,false)
 	for node in meshes:
 		var code:PackedStringArray=node.mesh.surface_get_material(0).resource_name.split("_")
+		if int(code[1]) in [13,14]:
+			node.material_override=ShaderMaterial.new()
+			node.material_override.shader=preload("res://models/fountain.gdshader")
+			node.material_override.set_shader_parameter("jet",int(code[1])==14)
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
 		node.material_override=paint(code[0],int(code[1]))
 		# Goods under the awning stay sunlit, as in the study.
 		if code[0] in AWNING:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -211,16 +218,17 @@ func town_hall(row:Array,camera):
 	# A ramp under the front steps, with a cheek wall and urn on each side.
 	barrier(body,Vector3(0,.2,4.02),Vector3(3.3,.12,1.72),atan2(.6,1.55))
 	for s in [-1,1]:
-		barrier(body,Vector3(s*1.86,.33,3.95),Vector3(.4,.66,1.4))
+		barrier(body,Vector3(s*1.88,.36,4.),Vector3(.5,.72,1.5))
 		barrier(body,Vector3(s*2.5,.6,3.9),Vector3(.8,1.2,.8))
 		var glow:=OmniLight3D.new()
-		glow.position=Vector3(s*2.02,2.4,3.75)
+		glow.position=Vector3(s*2.02,2.42,3.54)
 		glow.light_color=Color("ffb45c")
 		glow.light_energy=1.1
 		glow.omni_range=3.4
 		body.add_child(glow)
 	camera.register_obstacle(body,model(body,"townhall"),false)
 	fade_early(camera)
+	camera.vistas.append(row[1]+Vector3(0,0,5.5))
 
 func house(row:Array,camera):
 	if row[0]=="Town hall":
@@ -247,6 +255,22 @@ func fade_early(camera):
 	item.bounds=AABB(item.bounds.position-Vector3(4,0,0),item.bounds.size+Vector3(8,0,0))
 
 const CLOCK:=Vector3(97,4.42,-9.2)
+const FOUNTAIN:=Vector3(94,0,3.4)
+
+func fountain(camera):
+	var body:=StaticBody3D.new()
+	body.name="Fountain"
+	body.position=FOUNTAIN
+	add_child(body)
+	# The planted curb is the edge. Nobody walks through the daisies.
+	var round_edge:=CollisionShape3D.new()
+	round_edge.shape=CylinderShape3D.new()
+	round_edge.shape.radius=2.34
+	round_edge.shape.height=1.4
+	round_edge.position.y=.7
+	body.add_child(round_edge)
+	camera.register_obstacle(body,model(body,"fountain"),false)
+
 
 func furnish(world):
 	var camera=world.get_node("Camera")
@@ -262,13 +286,7 @@ func furnish(world):
 			for z in [-.6,.6]:piece(cart,block(Vector3(.12,2.3,.12)),Vector3(x,1.15,z),"9a6a40",1)
 		piece(cart,block(Vector3(3.2,.16,1.9)),Vector3.UP*2.35,row[2])
 		camera.register_obstacle(cart,cart.find_children("*","MeshInstance3D",true,false),false)
-	var basin:=solid("Fountain",Vector3(94,0,3.4),Vector3(3.4,.6,3.4))
-	var rim:=CylinderMesh.new()
-	rim.top_radius=2.
-	rim.bottom_radius=2.1
-	rim.height=.6
-	piece(basin,rim,Vector3.UP*.3,"b8a18b",3)
-	piece(basin,block(Vector3(.7,1.5,.7)),Vector3.UP*1.3,"a5713f")
+	fountain(camera)
 	var board:=solid("Notice board",Vector3(92,0,-6.2),Vector3(2.,1.9,.5))
 	piece(board,block(Vector3(2.,1.7,.2)),Vector3.UP*1.05,"b58455",1)
 	var deck:=Node3D.new()

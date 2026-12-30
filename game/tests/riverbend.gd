@@ -157,6 +157,27 @@ func run():
 	await frames(60)
 	check(hall.transparency==0.,"Town hall fades from the square")
 
+	# Every painted cell of the square carries stone, and erasing lifts it.
+	var plaza=works.plaza
+	var stones:=0
+	for key in plaza.stones:stones+=plaza.stones[key].size()
+	check(stones>400 and stones<1400,"Square has %s stones"%stones)
+	for key in plaza.stones:
+		var painted:=false
+		for i in 4:painted=painted or works.sector(int(works.finishes.get(key,0)),i)==4
+		check(painted,"Paver without paint at %s"%key)
+	var spot:=Vector2i(200,-8)
+	var kept:int=works.finishes[spot]
+	var before_faces:int=works.turf.pieces[Vector2i(100,-4)][Mesh.ARRAY_VERTEX].size()
+	works.finishes.erase(spot)
+	works.mark(Vector2i(100,-4))
+	works.flush()
+	var after=works.turf.pieces.get(Vector2i(100,-4))
+	check(after==null or after[Mesh.ARRAY_VERTEX].size()<before_faces,"Erased paving left its stones")
+	works.finishes[spot]=kept
+	works.mark(Vector2i(100,-4))
+	works.flush()
+
 	# The village must stay a loop when either hill route is removed.
 	var lane:=Vector3(100,1.5,-19)
 	var full:Dictionary=works.snapshot()

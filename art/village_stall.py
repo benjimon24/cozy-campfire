@@ -34,7 +34,8 @@ def peach_stall():
             lash(k, p, .12)
         rail(k, (x, 2.56, 1.0), (x, 3.06, -.3), .07, OAKS[2])
         rail(k, (x, 3.06, -.28), (x, 2.7, -.98), .07, OAKS[2])
-        k.beam((x, 1.75, .62), (x * .66, 2.48, .66), .11, .1, OAKS[1])
+        k.beam((x, 1.78, .64), (x * .56, 2.56, .68), .15, .13, OAKS[1])
+        k.beam((x, 1.95, -.55), (x, 2.78, .1), .13, .12, OAKS[1], out=V((1, 0, 0)))
         rail(k, (x * 1.09, 1.62, .95), (x * 1.09, 1.7, -.85), .065, SOFT[0])
         lash(k, (x * 1.01, 1.64, .62), .125, 3)
     for y, z in ((2.6, .7), (3.06, -.3), (2.7, -.7)):
@@ -53,7 +54,7 @@ def awning(k):
     count, half_all = 5, 1.58
     wide = half_all * 2 / count
     for stripe in range(count):
-        color = "ffe4c2" if stripe % 2 == 0 else "e85a45"
+        color = "ffe4c2" if stripe % 2 == 0 else "ea6d58"
         mid = -half_all + wide * (stripe + .5)
         rows = []
         steps = [i + f for i in range(len(DRAPE) - 1) for f in (0, .5)] + [len(DRAPE) - 1 + math.sin(math.pi / 2 * i / 11) * .985 for i in range(12)]
@@ -82,10 +83,16 @@ def awning(k):
                 d = rows[min(i + 1, len(rows) - 1)][4] - rows[max(i - 1, 0)][4]
                 n = V((1, 0, 0)).cross(d).normalized()
                 normals[-1].append(-n if n.y + n.z < 0 else n)
-        k.slab(rows, normals, .07, color, FELT)
+        k.slab(rows, normals, .085, color, WOOL)
+        k.fuzz(rows, normals, 240, color, WOOL, .04, .0028)
         # Rolled hem.
         rim = [rows[i][0] - normals[i][0] * .035 for i in range(len(rows))] + [rows[-1][j] - normals[-1][j] * .035 for j in range(1, 8)] + [rows[i][8] - normals[i][8] * .035 for i in range(len(rows) - 1, -1, -1)]
-        k.tube(rim, .038, color, FELT, 7)
+        k.tube(rim, .044, color, WOOL, 7)
+        for p in rim[len(DRAPE):-len(DRAPE)]:
+            for _ in range(2):
+                way = V((k.jig(1), k.jig(1), k.jig(1))).normalized()
+                q = p + way * .036
+                k.tube([q, q + way * .009 + V((k.jig(.012), k.jig(.012), k.jig(.012))), q + way * .012 + V((k.jig(.022), k.jig(.022), k.jig(.022)))], .003, color, WOOL, 3, False)
 
 
 def cart(k):
@@ -113,7 +120,7 @@ def wheel(k, at, face):
     for i in range(n):
         rows = []
         for j in range(5):
-            t = math.tau * (i + .012 + .976 * j / 4) / n
+            t = math.tau * (i + .004 + .992 * j / 4) / n
             d = V((math.cos(t), math.sin(t), 0))
             rows.append([at + d * r + V((0, 0, z)) for r, z in ((.31, -.05), (.33, -.07), (.42, -.07), (.44, -.05), (.44, .05), (.42, .07), (.33, .07), (.31, .05))])
         k.grid(rows, OAKS[i % 2], WOOD, True, True)
@@ -138,11 +145,11 @@ def peach(k, at, r, leafy=False):
             dimple = 1 - .2 * max(0, math.sin(t)) ** 14
             row.append(V(at) + turn @ (V((math.cos(t) * math.sin(a), math.sin(t) * .95, math.cos(t) * math.cos(a))) * r * crease * dimple))
         rows.append(row)
-    low, high = V((1.0, .50, .16)), V((.93, .13, .10))
+    low, high = V((1.0, .55, .16)), V((.95, .15, .09))
 
     def tint(co, at=V(at)):
         d = (co - at).normalized().dot(lean)
-        f = min(1, max(0, (d + .15) / 1.0))
+        f = min(1, max(0, (d - .1) / .95))
         f = f * f * (3 - 2 * f)
         # Colour layers hold sRGB values.
         return [max(0, c) ** (1 / 2.2) for c in low.lerp(high, f)] + [1]
@@ -241,8 +248,8 @@ def goods(k):
                 peach(k, (x + k.jig(.025), top + y + k.jig(.02), z + k.jig(.02)), r * k.rng.uniform(.95, 1.06), (i + j) % 2 == 0 or y > .6)
     k.box((.66, top + .2, -.3), (1.18, .4, .56), OAKS[0], WOOD, .03)
     for x, kind in ((.36, "blue"), (.98, "red")):
-        crate(k, (x, top + .4, -.28), (.54, .22, .5))
-        berries(k, (x, top + .64, -.28), .54, .5, .068 if kind == "blue" else .078, kind)
+        crate(k, (x, top + .4, -.26), (.57, .25, .54))
+        berries(k, (x, top + .64, -.28), .54, .5, .086 if kind == "blue" else .098, kind)
     sack(k, (.42, top, .34), .14)
     sack(k, (.88, top, .36), -.12)
 
@@ -259,12 +266,18 @@ def ground(k):
     k.lathe(tub, [(0, .02), (.25, .02), (.3, .4), (0, .4)], "4a2c18", PLAIN, 14)
     for y, r in ((.1, .3), (.35, .345)):
         k.hoop(tub + UP * y, r, .026, "8b8a90", METAL, None, 6, 24)
-    k.bush(tub + UP * .4, .44, 9, FERN, None, .19)
+    k.bush(tub + UP * .38, .46, 0, FERN)
+    k.bush(tub + UP * .42, .4, 0, FERN)
+    k.bush(tub + UP * .5, .36, 0, FERN[1:])
+    for i, (x, y, z) in enumerate(((-.26, .30, .12), (.02, .38, .06), (.27, .27, .1), (-.12, .22, .3), (.16, .17, .33), (-.33, .12, .24), (.05, .42, -.18), (.34, .1, .2))):
+        p = tub + UP * .46 + V((x, y, z))
+        k.tube([tub + UP * .4 + V((x * .3, 0, z * .3)), p], .012, FERN[1], PLAIN, 5)
+        k.daisy(p, .145, V((x * .9, .55, .75)))
     # Watering can.
     can = V((-1.0, 0, 1.12))
-    tin = "aab0b8"
+    tin = "858b92"
     k.lathe(can, [(0, 0), (.2, 0), (.205, .03), (.19, .05), (.175, .3), (.185, .32), (.13, .37), (.11, .36), (0, .33)], tin, METAL, 20)
-    k.tube([can + V(p) for p in ((.13, .1, 0), (.25, .2, .02), (.38, .4, .03))], lambda t: .045 - .015 * t, tin, METAL, 10)
+    k.tube([can + V(p) for p in ((.13, .1, 0), (.25, .2, .02), (.38, .4, .03))], lambda t: .062 - .02 * t, tin, METAL, 10)
     k.lathe(can + V((.39, .42, .03)), [(0, -.02), (.035, -.02), (.09, .05), (.085, .07), (0, .08)], tin, METAL, 14, spin(V((0, 0, 1)), -.75))
     k.tube([can + V((-.03 - .17 * math.cos(math.pi * i / 10), .33 + .2 * math.sin(math.pi * i / 10), 0)) for i in range(11)], .026, tin, METAL, 8)
     # Woven basket of peaches.

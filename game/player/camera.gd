@@ -8,6 +8,8 @@ var blend := 0.0
 var sitting := 0.0
 var floor_height := 0.0
 var lens := CameraAttributesPractical.new()
+# Spots in front of tall landmarks. Step back and look up a little near them.
+var vistas:Array[Vector3]=[]
 
 var orbit=preload("res://player/orbit.gd").new()
 
@@ -39,7 +41,11 @@ func _process(delta: float) -> void:
 	if target.is_on_floor() or target.get("swimming") or target.get("climbing"):
 		floor_height = lerpf(floor_height,target.global_position.y,1.-exp(-10.*delta))
 	focus.y = .85+lerpf(floor_height,target.global_position.y,.3)
-	global_position = focus + (Vector3(0,sin(orbit.pitch),cos(orbit.pitch))*11.78*orbit.distance).lerp(Vector3(0,14,17),t)
+	var tall:=0.
+	for spot in vistas:tall=maxf(tall,1.-smoothstep(3.,8.5,(center-spot).slide(Vector3.UP).length()))
+	tall*=1.-smoothstep(.42,.7,orbit.pitch)
+	focus.y+=1.35*tall
+	global_position = focus + (Vector3(0,sin(orbit.pitch)-.05*tall,cos(orbit.pitch))*11.78*orbit.distance*(1.+.2*tall)).lerp(Vector3(0,14,17),t)
 	sitting = target.get("seat_phase")
 	if target.get("log_seat") and not target.get("log_seat").get_meta("clearing",false):
 		sitting = 0.

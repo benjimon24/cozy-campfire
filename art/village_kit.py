@@ -5,7 +5,7 @@ Materials are named HEX_FINISH. Game code reads that name and applies paint.gdsh
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix, Quaternion
 
-PLAIN, WOOD, STONE, GLOW, FELT, FRUIT, UPRIGHT, METAL, PANE, LIME = 0, 1, 3, 5, 7, 8, 9, 10, 11, 12
+PLAIN, WOOD, STONE, GLOW, FELT, FRUIT, UPRIGHT, METAL, PANE, LIME, WOOL, BRASS, CARVED = 0, 1, 3, 5, 7, 8, 9, 10, 11, 12, 15, 16, 17
 V = Vector
 UP = V((0, 1, 0))
 
@@ -68,6 +68,27 @@ class Kit:
         for j, a in enumerate(rim):
             b = rim[(j + 1) % len(rim)]
             bm.faces.new((top[a[0]][a[1]], top[b[0]][b[1]], low[b[0]][b[1]], low[a[0]][a[1]])).smooth = True
+
+    # Loose curled fibres lying on a sheet, with some breaking its outline.
+    def fuzz(self, rows, normals, count, color, finish, length=.075, thick=.0032):
+        nr, nc = len(rows), len(rows[0])
+        spans = [(rows[i + 1][nc // 2] - rows[i][nc // 2]).length for i in range(nr - 1)]
+        for _ in range(count):
+            i = self.rng.choices(range(nr - 1), spans)[0]
+            u, v = self.rng.random() * (nc - 1), self.rng.random()
+            j = min(int(u), nc - 2)
+            f = u - j
+            p = rows[i][j].lerp(rows[i][j + 1], f).lerp(rows[i + 1][j].lerp(rows[i + 1][j + 1], f), v)
+            n = normals[i][j]
+            x = n.cross(V((self.jig(1), self.jig(1), self.jig(1)))).normalized()
+            y = n.cross(x)
+            size = length * self.rng.uniform(.6, 1.3)
+            bend = self.jig(1.5)
+            path = []
+            for s in range(5):
+                t = s / 4
+                path.append(p + x * size * (t - .5) + y * size * .3 * bend * math.sin(math.pi * t) + n * (.002 + .008 * math.sin(math.pi * t)))
+            self.tube(path, thick, color, finish, 3, False)
 
     # Rounded block. Bow lifts the middle, rough moves corners for a carved look.
     def box(self, at, size, color, finish=WOOD, edge=.03, turn=None, bow=0., rough=0., taper=0.):
@@ -209,7 +230,7 @@ class Kit:
         turn = turn or Matrix.Identity(3)
         for angle, length in ((0, 1), (.95, .8), (-.95, .8)):
             q = turn @ spin(V((0, 0, 1)), angle)
-            self.ball(V(at) + q @ V((0, size * length * .55, 0)), size * length * .5, color, finish, (.5, 1, .2), 10, q)
+            self.ball(V(at) + q @ V((0, size * length * .55, 0)), size * length * .5, color, finish, (.58, 1, .14), 10, q)
         self.box(V(at) + turn @ V((0, -size * .2, 0)), (size * .13, size * .5, size * .14), color, finish, size * .04, turn)
 
     # Shingle laid over a curved surface. place(u, v) gives a point for u in -1..1 across, v in 0..1 down.

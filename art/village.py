@@ -1,8 +1,8 @@
-"""Build Riverbend's town hall and peach stall. Run from the project root:
+"""Build Riverbend's town hall, peach stall and fountain. Run from the project root:
 
 blender -b --factory-startup --python-exit-code 1 -P art/village.py
 
-This replaces art/Village.blend and both models. Export hand edits with art/export.py instead.
+This replaces art/Village.blend and its models. Export hand edits with art/export.py instead.
 Reference: references/drafts/village/02-town-hall-square.png and 03-market-and-shops.png.
 """
 import bpy, math, sys
@@ -12,9 +12,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from village_kit import *
 
-GREENS = ["5d7d50", "678857", "55744a", "719160"]
+GREENS = ["527448", "5c7f4f", "4b6b43", "668956"]
 RIM = ["86a26e", "91ab76", "7c9866"]
-VEIN = "8ea56c"
+VEIN = "7a965c"
 OAK = ["7d4e2d", "885634", "734526"]
 HONEY = ["b9804c", "c48d58", "ae7543"]
 PLASTER = "f6d9b2"
@@ -82,14 +82,14 @@ def town_hall():
             if here.z > .6 and abs(here.x) < 2.55 and here.y < gable(here.x) + .22:
                 continue
             place = roof.patch(a, top, wide, drop)
-            k.shingle(place, .11, .13, k.pick(GREENS), FELT, VEIN if k.rng.random() < .3 else None)
+            k.shingle(place, .11, .13, k.pick(GREENS), FELT, VEIN if k.rng.random() < .22 else None)
     for i in range(9):
         x = -3.5 + i * 7 / 8
         k.box((x, RIDGE + .06, 0), (.84, .2, .62), k.pick(RIM), FELT, .09, spin(V((0, 0, 1)), k.jig(.04)), 0, .014)
     front_gable(k)
     for s in (-1, 1):
         dormer(k, V((s * 3.2, 3.36, 2.86)))
-        chimney(k, V((s * 4.05, 3.9, -.75)), 2.45)
+        chimney(k, V((s * 4.05, 3.9, -.75)), 3.05)
         window(k, V((s * 3.85, 1.35, 2.74)), .4, .52, None, True)
         vine(k, V((s * 2.62, .7, 2.94)), 2.2, .3)
         vine(k, V((s * 5.26, .7, 2.96)), 1.5, .26)
@@ -196,20 +196,37 @@ def course(k, a, b, high, colors):
             c = min(end, x + w)
             s = max(0, x)
             if c - s > .16:
-                k.box(a + along * (s + c) * .5 + UP * (high * (row + .5) / 2), (c - s - .02, high / 2 - .015, .34 + k.jig(.03)), k.pick(colors), LIME, .07, turn, 0, .012)
+                k.box(a + along * (s + c) * .5 + UP * (high * (row + .5) / 2), (c - s - .02, high / 2 - .015, .34 + k.jig(.03)), k.pick(colors), CARVED, .07, turn, 0, .012)
             x = c
 
 
 def window(k, at, half, spring, turn=None, box=False):
     turn = turn or Matrix.Identity(3)
-    k.arch_solid(at + turn @ V((0, 0, .05)), half, spring, .1, "c8791f", PANE, turn)
+    k.arch_solid(at + turn @ V((0, 0, .03)), half, spring, .1, "3b2417", PLAIN, turn)
+    panes(k, at + turn @ V((0, 0, .042)), half, spring, turn)
     k.box(at + turn @ V((0, (spring + half) * .5, .07)), (.085, spring + half, .08), OAK[1], UPRIGHT, .02, turn)
-    for h in (.42, 1.08):
-        k.box(at + turn @ V((0, spring * h, .07)), (half * 2, .075, .08), OAK[1], WOOD, .02, turn)
+    k.box(at + turn @ V((0, spring * .86, .07)), (half * 2, .08, .08), OAK[1], WOOD, .02, turn)
     k.arch_frame(at + turn @ V((0, 0, .06)), half, spring, .17, .26, HONEY[2:] + OAK[1:2], 7, 1, None, turn)
     k.box(at + turn @ V((0, -.05, .1)), (half * 2 + .44, .13, .3), HONEY[0], WOOD, .03, turn, 0, .006)
     if box:
         flower_box(k, at + V((0, -.14, .3)), half * 2 + .3)
+
+
+def panes(k, at, half, spring, turn):
+    """Four lit panes, each set in a dark reveal."""
+    bar, low, gap = .05, spring * .86, .04
+    for s in (-1, 1):
+        lower = [(bar + .015, gap + .02), (half - gap - .03, gap + .02), (half - gap - .03, low - .07), (bar + .015, low - .07)]
+        r = half - gap - .035
+        rise = low + .055
+        upper = [(bar + .015, rise)] + [(math.cos(a) * r, spring + math.sin(a) * r) for a in [math.pi / 2 * i / 7 for i in range(8)] if math.cos(a) * r > bar + .02 and spring + math.sin(a) * r > rise]
+        upper += [(bar + .015, spring + math.sqrt(r * r - (bar + .015) ** 2))]
+        if upper[1][1] > rise + .02:
+            upper.insert(1, (r, rise))
+        for shape in (lower, upper):
+            mid = sum((V((s * x, y, 0)) for x, y in shape), V((0, 0, 0))) / len(shape)
+            rows = [[at + turn @ (mid + (V((s * x, y, 0)) - mid) * f + V((0, 0, z))) for x, y in shape] for f, z in ((1, 0), (.93, .008))]
+            k.grid(rows, "c8791f", PANE, True, True)
 
 
 def flower_box(k, at, wide):
@@ -234,15 +251,16 @@ def vine(k, foot, high, wide):
 
 
 def lamp(k, at):
-    k.tube([at + V((0, .42, -.12)), at + V((0, .5, .04)), at + V((0, .44, .16)), at + V((0, .32, .17))], .03, IRON, METAL, 7)
-    c = at + V((0, 0, .17))
-    k.lathe(c, [(.02, .36), (.05, .33), (.06, .27), (.23, .16), (.24, .13), (.0, .12)], IRON, METAL, 8)
-    k.lathe(c, [(.0, .13), (.155, .125), (.11, -.24), (.0, -.245)], "ffc65a", GLOW, 6)
+    g = 1.45
+    k.tube([at + V((0, .6, -.12)), at + V((0, .72, .08)), at + V((0, .68, .26)), at + V((0, .5, .3))], .04, IRON, METAL, 7)
+    c = at + V((0, -.04, .3))
+    k.lathe(c, [(r * g, h * g) for r, h in ((.02, .36), (.05, .33), (.06, .27), (.25, .15), (.26, .12), (.0, .12))], IRON, METAL, 12)
+    k.lathe(c, [(r * g, h * g) for r, h in ((.0, .13), (.145, .125), (.105, -.24), (.0, -.245))], "ffc65a", GLOW, 6)
     for i in range(6):
         d = V((math.cos(math.tau * i / 6), 0, math.sin(math.tau * i / 6)))
-        k.tube([c + d * .165 + UP * .13, c + d * .118 - UP * .24], .014, IRON, METAL, 5)
-    k.lathe(c, [(.0, -.23), (.14, -.235), (.12, -.29), (.03, -.31), (.035, -.36), (.0, -.38)], IRON, METAL, 8)
-    k.ball(c + UP * .38, .04, IRON, METAL)
+        k.tube([c + (d * .16 + UP * .13) * g, c + (d * .115 - UP * .24) * g], .022, IRON, METAL, 5)
+    k.lathe(c, [(r * g, h * g) for r, h in ((.0, -.23), (.145, -.235), (.12, -.29), (.03, -.31), (.035, -.36), (.0, -.38))], IRON, METAL, 8)
+    k.ball(c + UP * .38 * g, .055, IRON, METAL)
 
 
 def urn(k, at):
@@ -294,7 +312,7 @@ def front_gable(k):
         k.grid(rows, CORAL[i % 3], UPRIGHT, True, True)
     k.arch_frame(door + V((0, 0, .1)), 1.24, 1.12, .42, .36, HONEY, 8, 2, "d79a5e")
     for s in (-1, 1):
-        k.sprig(door + V((s * .48, 1.26, .13)), .3, "d9a953", PLAIN, spin(V((0, 0, 1)), s * .5))
+        k.sprig(door + V((s * .52, 1.22, .13)), .47, "d9a953", PLAIN, spin(V((0, 0, 1)), s * .5))
         k.ball(door + V((s * .2, .78, .11)), .15, GOLD, METAL, (.68, 1, .3), 12)
         k.ball(door + V((s * .2, .78, .19)), .075, GOLD, METAL, (1, 1, 1), 10)
 
@@ -321,7 +339,7 @@ def clock(k, at):
             t = a + (b - a) * j / 3
             d = V((math.sin(t), math.cos(t), 0))
             rows.append([at + d * r + V((0, 0, z)) for r, z in ((.98, .22), (1.13, .27), (1.2, .2), (1.2, -.5), (1.13, -.56), (.98, -.5))])
-        k.grid(rows, "c9b078" if i in (2, 3, 4) else k.pick(RIM), FELT, True, True)
+        k.grid(rows, "cfa066" if i in (2, 3, 4) else k.pick(RIM), FELT, True, True)
 
 
 def acorn(k, at, r, nut, cap, finish):
@@ -332,9 +350,9 @@ def acorn(k, at, r, nut, cap, finish):
 def dormer(k, at):
     half, spring = .68, .72
     k.arch_solid(at, half, spring, 2.2, PLASTER, WALL)
-    window(k, at + V((0, .34, .03)), .34, .42)
+    window(k, at + V((0, .36, .06)), .27, .36)
     flower_box(k, at + V((0, .2, .34)), 1.2)
-    k.arch_frame(at + V((0, .1, .16)), half - .03, spring - .1, .15, .34, OAK[:2], 7, 1)
+    k.arch_frame(at + V((0, .1, .2)), half + .02, spring - .08, .11, .3, OAK[:2], 7, 1)
     # Tiled hood, flaring at the feet.
     n = 9
     for i in range(n):
@@ -346,14 +364,14 @@ def dormer(k, at):
                 low = max(0, -math.sin(t))
                 d = V((-math.cos(t) * (1 + low * .35), math.sin(t) * (1 - low * .6), 0))
                 c = at + V((0, spring + .02, .3 - depth * .62))
-                r0, r1 = half + .1, half + .27 - depth * .02
+                r0, r1 = half + .11, half + .36 - depth * .02
                 rows.append([c + d * r + V((0, 0, z)) for r, z in ((r0, 0), (r1 - .05, .02), (r1, -.06), (r1, -.55), (r1 - .06, -.64), (r0, -.62))])
             k.grid(rows, k.pick(RIM if depth == 0 else GREENS), FELT, True, True)
-    k.box(at + V((0, spring + half + .1, .3)), (.17, .2, .14), HONEY[0], WOOD, .03)
+    k.box(at + V((0, spring + half + .1, .33)), (.17, .2, .14), HONEY[0], WOOD, .03)
 
 
 def chimney(k, at, high):
-    rows = 7
+    rows = 8
     for row in range(rows):
         y = at.y + (row + .5) * high / rows
         for face in range(4):
@@ -361,12 +379,12 @@ def chimney(k, at, high):
             split = .5 + .12 * (1 if (row + face) % 2 else -1)
             for lo, hi in ((0, split), (split, 1)):
                 w = (hi - lo) * .84
-                k.box(V((at.x, y, at.z)) + turn @ V((-.42 + (lo + hi) * .42 + .06, 0, .4)), (w - .012, high / rows - .014, .26), k.pick(ROCK), LIME, .06, turn, 0, .012)
+                k.box(V((at.x, y, at.z)) + turn @ V((-.42 + (lo + hi) * .42 + .06, 0, .4)), (w - .012, high / rows - .014, .26), k.pick(ROCK), CARVED, .06, turn, 0, .012)
     top = at.y + high
     k.box((at.x, top - .1, at.z), (.7, .2, .7), "5b5048", STONE, .05)
     for x in (-1, 1):
         for z in (-1, 1):
-            k.box((at.x + x * .32, top + .13, at.z + z * .32), (.62, .3, .62), k.pick(ROCK), LIME, .09, None, 0, .015)
+            k.box((at.x + x * .32, top + .13, at.z + z * .32), (.62, .3, .62), k.pick(ROCK), CARVED, .09, None, 0, .015)
     k.box((at.x, top + .33, at.z), (.62, .14, .62), ROCK[2], STONE, .06, None, 0, .012)
 
 
@@ -400,12 +418,12 @@ def belfry(k):
                 b = a + u * math.pi / n * 1.08
                 return base + V((1.13 * math.cos(t) * math.sin(b), .75 * math.sin(t), 1.13 * math.cos(t) * math.cos(b)))
             place.out = V((math.sin(a), .8, math.cos(a)))
-            k.shingle(place, .035, .035, k.pick(["9c6450", "a8705a", "8f5945"]), FELT)
+            k.shingle(place, .035, .035, k.pick(["8b5743", "97614b", "7e4c3b"]), FELT)
     k.lathe(base + UP * .7, [(0, 0), (.26, 0), (.24, .07), (.12, .12), (0, .13)], GOLD, METAL, 16)
-    acorn(k, base + UP * 1.12, .29, "e9b23e", GOLD, METAL)
+    acorn(k, base + UP * 1.12, .29, "e79a1e", "d98c18", BRASS)
     # Bell on its yoke.
     k.box(c + UP * 6.6, (1.5, .1, .12), OAK[2], WOOD, .02)
-    k.lathe(c + UP * 5.98, [(0, 0), (.36, 0), (.38, .04), (.3, .12), (.24, .3), (.2, .44), (.1, .52), (.0, .54)], "f0a02c", METAL, 20)
+    k.lathe(c + UP * 5.98, [(0, 0), (.36, 0), (.38, .04), (.3, .12), (.24, .3), (.2, .44), (.1, .52), (.0, .54)], "e2921a", BRASS, 20)
     k.ball(c + UP * 5.96, .07, "8a5a1c", METAL)
     k.hoop(c + UP * 6.56, .05, .018, GOLD, METAL, spin(V((1, 0, 0)), math.pi / 2), 6, 12)
 
@@ -421,20 +439,21 @@ def steps(k, floor):
             e = min(1.62, x + w)
             if 1.62 - e < .35:
                 e = 1.62
-            k.box(((x + e) / 2, top - .085, front - .3), (e - x - .012, .17, .66), k.pick(ROCK), LIME, .04, None, 0, .008)
+            k.box(((x + e) / 2, top - .085, front - .3), (e - x - .012, .17, .66), k.pick(ROCK), CARVED, .04, None, 0, .008)
             x = e
         k.box((0, (top - .15) / 2, front - .35), (3.2, max(.02, top - .15), .5), "8f8480", STONE, .01)
     for s in (-1, 1):
         for i in range(3):
-            y = floor + .06 - i * .19
-            k.box((s * 1.86, y / 2, 3.52 + i * .48), (.4, y, .5), k.pick(ROCK), LIME, .07, None, 0, .014)
+            y = floor + .2 - i * .2
+            k.box((s * 1.88, y / 2, 3.52 + i * .5), (.5, y, .52), k.pick(ROCK), CARVED, .07, None, 0, .014)
 
 
-exec(compile((HERE / "village_stall.py").read_text(), "village_stall.py", "exec"))
+for part in ("village_stall.py", "village_fountain.py"):
+    exec(compile((HERE / part).read_text(), part, "exec"))
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall)):
+    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain)):
         group = bpy.data.collections.new(name)
         bpy.context.scene.collection.children.link(group)
         print("FACES", name, build().finish(group))

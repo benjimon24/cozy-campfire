@@ -21,6 +21,8 @@ const BUDGET_MS=4.
 var reason:=""
 var river
 var surface:ShaderMaterial
+# Optional ring pattern for a round square. It replaces plain brick there.
+var plaza
 
 func _ready():
 	river=get_parent()
@@ -830,13 +832,19 @@ func draw_cell(k:Vector2i):
 				meadow.pile(top_at)
 				meadow.st=null
 			var mask:=0
+			var paved:=false
 			for edge in 4:
 				if sector(finish,edge)==3:mask|=1<<edge
+				if sector(finish,edge)==4:paved=true
+			if paved and plaza and plaza.stones.has(key):
+				plaza.draw(st,key,at.y)
+				count+=1
 			if mask:cobbles.pave(st,self,top_at,mask,hem>0)
 			if finish>=MIX or hem>0:
 				for face in 4:
 					var value:=sector(finish,face) if finish>=MIX else finish
 					if value==0 and rise==0.:continue
+					if value==4 and rise==0. and plaza and plaza.covers(at+Vector3(.25,0,.25)):continue
 					triangle(top_at,face,value if value!=0 or garden_cell else 1)
-			else:
+			elif finish!=4 or rise>0. or not plaza or not plaza.covers(at+Vector3(.25,0,.25)):
 				top(top_at,Vector3.RIGHT*.5,Vector3.BACK*.5,finish if finish>0 or garden_cell else 1)

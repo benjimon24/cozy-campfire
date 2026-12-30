@@ -61,6 +61,19 @@ func run():
 	look(stall+Vector3(-4.6,3.5,6.4),stall+Vector3(-.1,1.5,0),29.)
 	await frames(8)
 	photo("Stall")
+	var basin:Vector3=Layout.FOUNTAIN
+	look(basin+Vector3(.6,3.5,9.2),basin+Vector3(.1,1.02,0),25.)
+	await frames(8)
+	photo("Fountain")
+	player.position=Vector3(101.2,.05,-1.4)
+	player.face(Vector3.BACK)
+	look(Layout.SQUARE+Vector3(0,4.6,10.6),Layout.SQUARE+Vector3(0,.2,-.6),32.)
+	await frames(30)
+	photo("Paving")
+	player.position=Vector3(60,.05,4)
+	look(Layout.SQUARE+Vector3(0,21,13),Layout.SQUARE+Vector3(0,0,.5),50.)
+	await frames(8)
+	photo("SquareAbove")
 	if not OS.get_cmdline_user_args().has("quick"):
 		for row in [["Dusk",1,0,1],["Snow",0,4,3]]:
 			settings.choose("time",row[1])
