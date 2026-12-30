@@ -1,8 +1,8 @@
 import bpy, bmesh
 
-# Awning cloth lets sunlight through to the goods, as in the study. 13 and 14 are fountain water.
+# Awning cloth lets sunlight through to the goods, as in the study. 13 and 14 are fountain water, 24 is foam.
 CLEAR = {"ffe4c2", "ea6d58", "8fa06e", "fff0da", "f2a33e"}
-WATER = {"13", "14"}
+WATER = {"13", "14", "24"}
 
 
 def shadow_caster(group):
@@ -41,6 +41,9 @@ def shadow_caster(group):
     group.objects.link(obj)
     thin = obj.modifiers.new("Thin", 'DECIMATE')
     thin.ratio = .22
+    # Thinning moves the surface. Pull it in so it cannot speckle the detail it stands for.
+    inset = obj.modifiers.new("Inset", 'DISPLACE')
+    inset.strength, inset.mid_level = -.014, 0
     return obj
 
 

@@ -76,7 +76,7 @@ func capture(world) -> Dictionary:
 		"rabbit_outfit":player.get_node("Model").rig.worn.duplicate(),"pip_outfit":panda.rig.worn.duplicate(),
 		"player":coords(safe),"swimming":player.swimming,"yaw":player.get_node("Model").rotation.y,
 		"score":world.games.score,"dusk":camp.dusk,"fire":camp.lit,"lamp":camp.get_node("Lantern").visible,
-		"home":world.home.duplicate(true),"seaside":world.beach.snapshot(),"shell_cove":true,"village":true,"editable_clearing":true,"starter_layout":layout,"fixtures":fixtures,"pip":coords(panda.position),"route":panda.route,
+		"home":world.home.duplicate(true),"seaside":world.beach.snapshot(),"shell_cove":true,"village":2,"editable_clearing":true,"starter_layout":layout,"fixtures":fixtures,"pip":coords(panda.position),"route":panda.route,
 		"recent":world.get_node("Builder").recent.duplicate()}
 
 func save(world,backup := false) -> String:
@@ -188,6 +188,34 @@ func valid(world,data: Dictionary) -> bool:
 				return false
 	return true
 
+# Outline of an object on the ground, for spotting overlaps.
+func plot(world,p:Vector3,key:String,yaw:float,spec:={})->PackedVector2Array:
+	var size:Vector3=world.footprint(key,spec)*.5
+	var core:Vector3=world.middle(p,key,yaw,spec)
+	var out:=PackedVector2Array()
+	for corner in [Vector3(-size.x,0,-size.z),Vector3(size.x,0,-size.z),Vector3(size.x,0,size.z),Vector3(-size.x,0,size.z)]:
+		var q:Vector3=core+Basis(Vector3.UP,yaw)*corner
+		out.append(Vector2(q.x,q.z))
+	return out
+
+# Pieces added in an update give way to whatever the player already built there.
+func make_room(world,arrivals:Array,data:Dictionary)->void:
+	var taken:Array[PackedVector2Array]=[]
+	for obj in world.placed:taken.append(plot(world,obj.position,obj.get_meta("kind"),obj.rotation.y,obj.get_meta("spec",{})))
+	for obj in world.get_node("Objects").get_children():
+		var id:String=obj.get_meta("starter","")
+		if id=="" or obj in arrivals or obj.position.is_equal_approx(world.starters[id][1]):continue
+		taken.append(plot(world,obj.position,obj.get_meta("kind"),obj.rotation.y,obj.get_meta("spec",{})))
+	for who in [data.player,data.pip]:
+		var p:=position_of(who)
+		taken.append(PackedVector2Array([Vector2(p.x-.4,p.z-.4),Vector2(p.x+.4,p.z-.4),Vector2(p.x+.4,p.z+.4),Vector2(p.x-.4,p.z+.4)]))
+	for obj in arrivals:
+		var own:=plot(world,obj.position,obj.get_meta("kind"),obj.rotation.y)
+		var clear:=is_equal_approx(world.get_node("River").works.height(obj.position),obj.position.y)
+		for other in taken:
+			if not Geometry2D.intersect_polygons(own,other).is_empty():clear=false
+		if not clear:world.remove_prop(obj,false)
+
 func restore(world,name: String) -> bool:
 	var data := read(name)
 	if not valid(world,data):
@@ -214,18 +242,21 @@ func restore(world,name: String) -> bool:
 		panda.get_node("Pip").position=Vector3.ZERO
 	for obj in world.get_node("Objects").get_children():
 		if obj.has_meta("starter"):world.remove_prop(obj,false)
+	var arrivals:=[]
 	for id in world.starters:
 		var new_beach_item:bool=not data.get("shell_cove",false) and world.starters[id][1].x>41.
 		if id=="SandFort" and not data.has("seaside"):new_beach_item=true
 		var new_garden_item:bool=data.version==1 and world.starters[id][1].z< -10.
-		# Village buildings were fixed scenery in older saves.
-		var new_village_item:bool=not data.get("village",false) and world.VILLAGE.ITEMS.has(world.starters[id][0])
+		# Village pieces added since this file was saved. Buildings were once fixed scenery.
+		var kind:String=world.starters[id][0]
+		var new_village_item:bool=world.VILLAGE.ITEMS.has(kind) and int(data.get("village",0))<int(world.VILLAGE.ITEMS[kind].get("since",1))
 		if not new_garden_item and not new_beach_item and not new_village_item and id!="Cottage" and data.has("starter_layout") and not data.starter_layout.has(id) and (data.get("editable_clearing")==true or not world.get_node("River").forms.has(id)):continue
 		var default_prop: Array=world.starters[id]
 		var saved: Dictionary=data.get("starter_layout",{}).get(id,{})
 		var pos: Vector3=position_of(saved.origin) if saved.has("origin") else default_prop[1]
 		var obj=world.spawn(default_prop[0],pos,saved.get("angle",default_prop[2]),default_prop[3] if default_prop.size()>3 else {})
 		world.register_fixture(obj,id)
+		if new_village_item and world.VILLAGE.ITEMS[kind].get("since",1)>1:arrivals.append(obj)
 		if id=="Firepit" and not saved.has("lit"):saved.lit=data.fire
 		if id=="CampLamp" and not saved.has("lit"):saved.lit=data.lamp
 		if default_prop[0]=="lantern":obj.get_meta("effect").visible=saved.get("lit",true)
@@ -248,6 +279,7 @@ func restore(world,name: String) -> bool:
 		if row.base_id=="ball" and row.has("position"):
 			obj.position=position_of(row.position)
 			obj.set_meta("cooldown",world.games.clock+1.)
+	make_room(world,arrivals,data)
 	for rig in [player.get_node("Model").rig,panda.rig]:
 		rig.worn=data.get(rig.species+"_outfit",CharacterRig.outfit(rig.species)).duplicate()
 		rig.refresh()

@@ -4,6 +4,8 @@ global uniform vec4 weather_mix;
 uniform vec4 swimmer;
 uniform vec2 paddle;
 uniform float rise;
+// Riverbend shoreline as centre and half size. Zero leaves it out.
+uniform vec4 village=vec4(0.);
 varying vec3 world;
 #include "res://models/bend.gdshaderinc"
 void vertex(){
@@ -50,6 +52,21 @@ void fragment(){
 		lagoon=mix(lagoon,vec3(.012,.205,.36),smoothstep(3.,12.,shore));
 		sea=mix(sea,lagoon+.018*a+.007*b+.024*swell+.064*breaker+.115*net*(1.-smoothstep(.7,5.,shore)),cove);
 	}
+	float lee=0.;
+	if(village.z>0.){
+		// Same outline as game/riverbend/district.gd.
+		vec2 u=p-village.xy;
+		float turn=atan(u.y,u.x);
+		vec2 ray=abs(vec2(cos(turn),sin(turn)))/village.zw;
+		float edge=pow(pow(ray.x,6.)+pow(ray.y,6.),-1./6.)*(1.+.011*sin(7.*turn+.4)+.008*cos(11.*turn));
+		float away=length(u)-edge;
+		lee=1.-smoothstep(2.2,7.,away+.2*a);
+		// Clear green shallows, darker right under the bank, with slow ripples along it.
+		sea=mix(sea,mix(vec3(.003,.10,.155),vec3(.004,.205,.30),smoothstep(.1,2.2,away))+.012*a+.016*swell+.012*net,lee*.96);
+		float crest=abs(fract(away*1.15-t*.10+.07*a+.05*swell)-.5);
+		float broken=smoothstep(1.0,1.6,sin(p.x*1.9+t*.3)+sin(p.y*2.3-t*.2)+.5*b);
+		froth=max(froth*(1.-lee*.6),(1.-smoothstep(.02,.055,crest))*broken*smoothstep(.7,1.1,away)*(1.-smoothstep(1.8,3.2,away))*.6);
+	}
 	if(swimmer.z>0.0 || swimmer.w>0.0){
 		vec2 offset=p-swimmer.xy;
 		float radius=length(offset);
@@ -66,11 +83,11 @@ void fragment(){
 	sea=mix(sea,sea*vec3(.68,.86,1.1),season_mix.w*.8);
 	float rain_ripple=sin(length(fract(p*2.6)-.5)*62.-TIME*12.);
 	froth=max(froth,weather_mix.x*.27*smoothstep(.88,1.,rain_ripple));
-	ALBEDO=mix(sea,vec3(.73,1.,.97),froth)+glint*.51;
+	ALBEDO=mix(sea,vec3(.73,1.,.97),froth)+glint*.51*(1.-.8*lee);
 	vec3 sight=normalize(world-CAMERA_POSITION_WORLD);
 	float shimmer=1.-smoothstep(.01,.135,abs(sight.x-.339+.034*b));
 	EMISSION=rise*vec3(1.,.69,.32)*shimmer*(.042+.85*smoothstep(1.72,2.94,a+b));
-	ROUGHNESS=.28+.16*rise;
+	ROUGHNESS=mix(.28+.16*rise,.55,lee);
 	SPECULAR=.5-.28*rise;
 	NORMAL=normalize(NORMAL+vec3(.061*b+.027*swell,.048*a,0.));
 }

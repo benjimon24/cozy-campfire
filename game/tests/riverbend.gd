@@ -140,6 +140,15 @@ func run():
 	check(await walk(porch+Vector3(0,.25,-2.5)),"Rabbit cannot reach the porch door, stuck at %s"%player.position)
 	check(await walk(porch),"Rabbit cannot leave the porch, stuck at %s"%player.position)
 	for key in ["north","south","east","west"]:Input.action_release(key)
+	# The rock wall is dressing. Rabbit must still climb out onto the lawn.
+	for row in [[Vector3(108.,-1.2,13.6),"north"],[Vector3(82.8,-1.2,-6.),"east"]]:
+		player.position=row[0]
+		player.velocity=Vector3.ZERO
+		await frames(10)
+		Input.action_press(row[1])
+		await frames(240)
+		Input.action_release(row[1])
+		check(not player.swimming and absf(player.position.y)<.1,"Rabbit cannot climb out from %s, at %s"%[row[0],player.position])
 	print("DOORS ",doors," of ",Layout.BUILDINGS.size())
 
 	var space=world.get_world_3d().direct_space_state

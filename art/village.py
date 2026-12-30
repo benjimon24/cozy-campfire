@@ -1,4 +1,4 @@
-"""Build Riverbend's town hall, peach stall, square furniture, shops and homes. Run from the project root:
+"""Build Riverbend's town hall, peach stall, square furniture, shops, homes, shore stones and street furniture. Run from the project root:
 
 blender -b --factory-startup --python-exit-code 1 -P art/village.py
 
@@ -458,12 +458,12 @@ def steps(k, floor):
             k.beam(place(a, high(a) - .05), place(b, high(b) - .05), .17, .46, k.pick(ROCK), CARVED, .06, .01, V((1, 0, 0)))
 
 
-for part in ("village_stall.py", "village_fountain.py", "village_square.py", "village_shops.py", "village_homes.py"):
+for part in ("village_stall.py", "village_fountain.py", "village_square.py", "village_shops.py", "village_homes.py", "village_shore.py", "village_street.py"):
     exec(compile((HERE / part).read_text(), part, "exec"))
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain), ("flower_cart", flower_cart), ("notice_board", notice_board), ("bakery", bakery), ("tailor", tailor), ("rabbit_home", rabbit_home), ("lavender_home", lavender_home), ("pip_home", pip_home), ("maple", maple), ("hilltop_home", hilltop_home), ("carrot_bed", carrot_bed), ("mailbox", mailbox), ("lavender_planter", lavender_planter), ("washing_line", washing_line), ("tea_set", tea_set), ("flower_barrel", flower_barrel)):
+    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain), ("flower_cart", flower_cart), ("notice_board", notice_board), ("bakery", bakery), ("tailor", tailor), ("rabbit_home", rabbit_home), ("lavender_home", lavender_home), ("pip_home", pip_home), ("maple", maple), ("hilltop_home", hilltop_home), ("carrot_bed", carrot_bed), ("mailbox", mailbox), ("lavender_planter", lavender_planter), ("washing_line", washing_line), ("tea_set", tea_set), ("flower_barrel", flower_barrel), ("boulder", boulder), ("tall_boulder", tall_boulder), ("river_rocks", river_rocks), ("lily_pads", lily_pads), ("bank_a", bank_a), ("bank_b", bank_b), ("bank_c", bank_c), ("bank_d", bank_d), ("lamp_post", lamp_post), ("rope_rail", rope_rail), ("post_rail", post_rail), ("hydrangea_bed", hydrangea_bed), ("daisy_bed", daisy_bed), ("daisy_tub", daisy_tub), ("flower_pots", flower_pots), ("round_bush", round_bush), ("little_pine", little_pine), ("handcart", handcart), ("harvest_wagon", harvest_wagon), ("signpost", signpost), ("lane_sign", lane_sign), ("bunting", bunting)):
         group = bpy.data.collections.new(name)
         bpy.context.scene.collection.children.link(group)
         print("FACES", name, build().finish(group))

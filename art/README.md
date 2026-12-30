@@ -24,14 +24,14 @@ The builder emits shoreline points and obstacle rectangles in Blender XY. Godot 
 
 ## Riverbend village
 
-Village.blend holds the town hall, peach stall, fountain, flower cart, notice board, bakery, tailor, four homes, maple and six yard pieces, one top-level collection each. Export hand edits with the first command below. The second rebuilds the source and the models from village.py, village_stall.py, village_fountain.py, village_square.py, village_shops.py and village_homes.py, and replaces manual edits. Shared shapes live in village_kit.py.
+Village.blend holds the town hall, peach stall, fountain, flower cart, notice board, bakery, tailor, four homes, maple, six yard pieces, eight shore pieces and fourteen street pieces, one top-level collection each. Export hand edits with the first command below. The second rebuilds the source and the models from village.py, village_stall.py, village_fountain.py, village_square.py, village_shops.py, village_homes.py, village_shore.py and village_street.py, and replaces manual edits. Shared shapes live in village_kit.py.
 
 ```
 blender -b art/Village.blend --python-exit-code 1 -P art/export.py
 blender -b --factory-startup --python-exit-code 1 -P art/village.py
 ```
 
-Material names read HEX_FINISH. The number selects a finish in game/models/paint.gdshader. Finishes 13 and 14 are the fountain pool and jets, drawn by game/models/fountain.gdshader. The models go to game/models/riverbend/. Export also merges each model into one thinned mesh named shadow_0, which the game uses only for shadows. It is made on export and is not stored in the Blender file. The square itself is built in the game by game/terrain/plaza.gd.
+Material names read HEX_FINISH. The number selects a finish in game/models/paint.gdshader. Finishes 13 and 14 are the fountain pool and jets, drawn by game/models/fountain.gdshader. Finish 23 is wet, mossy boulder stone and 24 is foam, drawn by game/models/foam.gdshader. The models go to game/models/riverbend/. Export also merges each model into one thinned mesh named shadow_0, which the game uses only for shadows. It is made on export and is not stored in the Blender file. The square itself is built in the game by game/terrain/plaza.gd.
 
 ## Verify
 

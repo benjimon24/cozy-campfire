@@ -546,7 +546,7 @@ func setup(island) -> void:
 	hint.clip_text = true
 	suggest("")
 	var groups := row()
-	for title_text in ["Props","Buildings","Village"]:
+	for title_text in ["Props","Buildings","Village","Garden"]:
 		group_buttons.append(choice(groups,title_text,set_group.bind(group_buttons.size())))
 	var shelf := GridContainer.new()
 	shelf.columns = 4

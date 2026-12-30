@@ -1,6 +1,7 @@
 extends RefCounted
 ## Village objects for the spawn menu. Models come from art/Village.blend.
 ## Every value is in the model's own space, with the front at +Z.
+## "since" is the save version that introduced a piece. Older saves gain its starters.
 ## Fields: name, footprint, footprint centre, solids, lights, smoke, group, menu words.
 ## A solid is [centre, size] or [centre, size, tilt]. ROUND gives a drum's radius.
 const ITEMS:={
@@ -41,20 +42,59 @@ const ITEMS:={
 		"solids":[[Vector3(0,.7,0),Vector3(0,1.4,0)]],"round":2.34},
 	"notice_board":{"name":"Notices","size":Vector3(2.8,2.1,1.2),"at":Vector3(0,0,.2),"group":2,"words":["landmark","notice board","bulletin board","noticeboard"],
 		"solids":[[Vector3(0,1.,0),Vector3(2.6,2.,.4)],[Vector3(-.38,.22,.55),Vector3(1.64,.44,.44)]]},
-	"maple":{"name":"Red maple","size":Vector3(1.3,4.4,1.3),"at":Vector3.ZERO,"group":2,"words":["plant","red maple","maple tree","maple"],
+	"maple":{"name":"Red maple","size":Vector3(1.3,4.4,1.3),"at":Vector3.ZERO,"group":3,"words":["plant","red maple","maple tree","maple"],
 		"solids":[[Vector3(0,1.,0),Vector3(.72,2.,.72)]]},
-	"carrot_bed":{"name":"Carrot bed","size":Vector3(2.5,.8,1.2),"at":Vector3.ZERO,"group":2,"words":["plant","carrot bed","carrots","carrot patch"],
+	"carrot_bed":{"name":"Carrot bed","size":Vector3(2.5,.8,1.2),"at":Vector3.ZERO,"group":3,"words":["plant","carrot bed","carrots","carrot patch"],
 		"solids":[[Vector3(0,.3,0),Vector3(2.4,.6,1.1)]]},
 	"mailbox":{"name":"Mailbox","size":Vector3(.6,1.6,.6),"at":Vector3.ZERO,"group":2,"words":["decor","bunny mailbox","mailbox","letterbox"],
 		"solids":[[Vector3(0,.6,0),Vector3(.44,1.2,.5)]]},
 	"washing_line":{"name":"Washing","size":Vector3(2.1,1.95,.8),"at":Vector3.ZERO,"group":2,"words":["decor","washing line","clothesline","laundry"],
 		"solids":[[Vector3(0,.6,0),Vector3(2.,1.2,.6)]]},
-	"lavender_planter":{"name":"Planter","size":Vector3(1.2,1.4,.6),"at":Vector3.ZERO,"group":2,"words":["plant","lavender planter","lavender","planter"],
+	"lavender_planter":{"name":"Planter","size":Vector3(1.2,1.4,.6),"at":Vector3.ZERO,"group":3,"words":["plant","lavender planter","lavender","planter"],
 		"solids":[[Vector3(0,.35,0),Vector3(1.2,.7,.5)]]},
 	"tea_set":{"name":"Tea table","size":Vector3(2.3,1.1,1.25),"at":Vector3.ZERO,"group":2,"words":["decor","tea table","tea set"],
 		"solids":[[Vector3(0,.4,0),Vector3(2.2,.8,1.1)]]},
-	"flower_barrel":{"name":"Barrel","size":Vector3(.9,1.25,.9),"at":Vector3.ZERO,"group":2,"words":["plant","flower barrel","barrel"],
+	"flower_barrel":{"name":"Barrel","size":Vector3(.9,1.25,.9),"at":Vector3.ZERO,"group":3,"words":["plant","flower barrel","barrel"],
 		"solids":[[Vector3(0,.45,0),Vector3(.72,.9,.72)]]},
+	# Shore pieces may stand in water. Their feet reach the sea bed, so on land they sit buried.
+	"boulder":{"since":2,"name":"Boulder","size":Vector3(2.4,.25,1.5),"at":Vector3(.14,0,.05),"group":3,"water":true,"words":["decor","boulder","big rock"],
+		"solids":[[Vector3(-.12,.08,0),Vector3(1.5,.16,1.16)],[Vector3(-.12,-.55,0),Vector3(1.74,1.08,1.36)],[Vector3(.88,-.68,.3),Vector3(.76,.86,.66)]]},
+	"tall_boulder":{"since":2,"name":"Tall rock","size":Vector3(1.6,.4,1.3),"at":Vector3.ZERO,"group":3,"water":true,"words":["decor","tall boulder","standing stone","tall rock"],
+		"solids":[[Vector3(0,.15,0),Vector3(1.34,.3,1.06)],[Vector3(0,-.55,0),Vector3(1.54,1.08,1.24)]]},
+	"river_rocks":{"since":2,"name":"Low rocks","size":Vector3(1.55,.1,1.3),"at":Vector3(0,0,-.1),"group":3,"water":true,"afloat":true,"words":["decor","river rocks","low rocks","water rocks"],
+		"solids":[[Vector3(-.4,-.72,.02),Vector3(.74,.9,.6)],[Vector3(.36,-.8,.16),Vector3(.54,.88,.46)],[Vector3(.2,-.8,-.42),Vector3(.42,.8,.38)]]},
+	# Swimmers brush past the pads.
+	"lily_pads":{"since":2,"name":"Lily pads","size":Vector3(1.4,.1,1.2),"at":Vector3(-.05,0,-.03),"group":3,"water":true,"afloat":true,"soft":true,"words":["plant","lily pads","lilies","water lily"],
+		"solids":[[Vector3(-.05,-.57,-.03),Vector3(1.3,.1,1.1)]]},
+	# Fence pieces join end to end every 2.4 m.
+	"lamp_post":{"since":2,"name":"Lamp post","size":Vector3(.5,2.8,.5),"at":Vector3.ZERO,"group":2,"words":["light","lamp post","street lamp","streetlight"],
+		"solids":[[Vector3(0,1.2,0),Vector3(.3,2.4,.3)]],"lights":[Vector3(0,2.15,.1)],"glow":[1.5,3.7]},
+	"signpost":{"since":2,"name":"Signpost","size":Vector3(1.1,2.4,.5),"at":Vector3(0,0,.05),"group":2,"words":["landmark","signpost","street sign","road sign"],
+		"solids":[[Vector3(0,1.1,0),Vector3(.3,2.2,.3)]]},
+	"lane_sign":{"since":2,"name":"Lane sign","size":Vector3(1.65,2.2,.5),"at":Vector3(.12,0,.03),"group":2,"words":["landmark","lane sign","hanging sign","lantern lane sign"],
+		"solids":[[Vector3(-.48,1.,.02),Vector3(.36,2.,.34)]],"lights":[Vector3(.79,1.5,.16)],"glow":[.8,2.6]},
+	"handcart":{"since":2,"name":"Handcart","size":Vector3(2.25,1.35,1.2),"at":Vector3(.45,0,0),"group":2,"words":["market","handcart","produce cart","barrow"],
+		"solids":[[Vector3(0,.55,0),Vector3(1.32,1.1,1.1)],[Vector3(1.08,.5,0),Vector3(.9,.2,.7)]]},
+	"harvest_wagon":{"since":2,"name":"Wagon","size":Vector3(3.3,1.6,1.5),"at":Vector3(.43,0,0),"group":2,"words":["market","harvest wagon","wagon","pumpkin wagon"],
+		"solids":[[Vector3(0,.6,0),Vector3(2.3,1.2,1.42)],[Vector3(1.6,.25,0),Vector3(.9,.5,.5)]]},
+	"bunting":{"since":2,"name":"Bunting","size":Vector3(3.9,3.05,.6),"at":Vector3.ZERO,"group":2,"words":["decor","bunting","flags","party flags"],
+		"solids":[[Vector3(-1.7,1.5,.04),Vector3(.34,3.,.38)],[Vector3(1.7,1.5,.04),Vector3(.34,3.,.38)]]},
+	"rope_rail":{"since":2,"name":"Rope fence","size":Vector3(2.4,.9,.32),"at":Vector3.ZERO,"group":3,"words":["fence","rope fence","rope rail"],
+		"solids":[[Vector3(0,.45,0),Vector3(2.36,.9,.26)]]},
+	"post_rail":{"since":2,"name":"Rail fence","size":Vector3(2.4,.65,.32),"at":Vector3.ZERO,"group":3,"words":["fence","rail fence","garden fence"],
+		"solids":[[Vector3(0,.35,0),Vector3(2.36,.7,.22)]]},
+	"hydrangea_bed":{"since":2,"name":"Hydrangea","size":Vector3(2.4,.95,1.35),"at":Vector3.ZERO,"group":3,"words":["plant","hydrangea bed","hydrangeas","flower bed"],
+		"solids":[[Vector3(0,.4,0),Vector3(2.2,.8,1.14)]]},
+	"daisy_bed":{"since":2,"name":"Daisy bed","size":Vector3(1.95,.65,1.2),"at":Vector3.ZERO,"group":3,"words":["plant","daisy bed","bed of daisies"],
+		"solids":[[Vector3(0,.3,0),Vector3(1.8,.6,1.02)]]},
+	"daisy_tub":{"since":2,"name":"Daisy tub","size":Vector3(.95,1.,.95),"at":Vector3.ZERO,"group":3,"words":["plant","daisy tub","tub of daisies"],
+		"solids":[[Vector3(0,.4,0),Vector3(.68,.8,.68)]]},
+	"flower_pots":{"since":2,"name":"Pots","size":Vector3(1.2,.75,.9),"at":Vector3(0,0,.05),"group":3,"words":["plant","flower pots","clay pots"],
+		"solids":[[Vector3(0,.3,.05),Vector3(1.05,.6,.74)]]},
+	"round_bush":{"since":2,"name":"Bush","size":Vector3(1.6,1.05,1.2),"at":Vector3(0,0,.05),"group":3,"words":["plant","round bush","bush","shrub"],
+		"solids":[[Vector3(0,.45,.04),Vector3(1.24,.9,.86)]]},
+	"little_pine":{"since":2,"name":"Little pine","size":Vector3(1.4,2.8,1.4),"at":Vector3.ZERO,"group":3,"words":["plant","little pine","pine tree","spruce"],
+		"solids":[[Vector3(0,1.,0),Vector3(.6,2.,.6)]]},
 }
 static var library:={}
 
@@ -65,6 +105,7 @@ static func paint(color:String,finish:=0,shelter:=Vector3.ZERO)->ShaderMaterial:
 	if finish in [13,14]:
 		mat.shader=preload("res://models/fountain.gdshader")
 		mat.set_shader_parameter("jet",finish==14)
+	elif finish==24:mat.shader=preload("res://models/foam.gdshader")
 	else:
 		mat.shader=preload("res://models/paint.gdshader")
 		mat.set_shader_parameter("pigment",Color(color))
@@ -86,7 +127,7 @@ static func dress(scene:Node3D,key:String)->void:
 		node.set_surface_override_material(0,paint(code[0],int(code[1]),ITEMS[key].get("shelter",Vector3.ZERO)))
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# The editor hides leaves by name and leaves bark in view.
-		if key=="maple" and int(code[1])==20:node.name="Bark"
+		if key in ["maple","little_pine"] and int(code[1])==20:node.name="Bark"
 
 static func seen(root:Node)->Array:
 	return root.find_children("*","MeshInstance3D",true,false).filter(func(m):return m.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
@@ -119,6 +160,10 @@ static func furnish(body:Node3D,key:String,factor:=1.)->void:
 		lamp.light_color=Color("ffb45c")
 		lamp.light_energy=glow[0]
 		lamp.omni_range=glow[1]*factor
+		# Lamps far down a street stop costing anything.
+		lamp.distance_fade_enabled=true
+		lamp.distance_fade_begin=17.
+		lamp.distance_fade_length=6.
 		body.add_child(lamp)
 	if ITEMS[key].has("smoke"):body.add_child(smoke(ITEMS[key].smoke*factor,factor))
 	if ITEMS[key].get("vista",false):body.add_to_group("vistas")

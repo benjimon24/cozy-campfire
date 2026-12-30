@@ -24,7 +24,7 @@ static var KIT := with_village({
 	"guitar":["Guitar",Vector3(.72,1.76,.35)],
 	"apple":["Apple",Vector3(.45,.54,.45)]})
 const SEATS := ["bench","stool","log"]
-const TREES := ["orchard","cherry","maple"]
+const TREES := ["orchard","cherry","maple","little_pine"]
 
 static func with_village(base: Dictionary) -> Dictionary:
 	for key in VILLAGE.ITEMS:base[key]=[VILLAGE.ITEMS[key].name,VILLAGE.ITEMS[key].size]
@@ -205,13 +205,24 @@ func visual(key: String,spec := {}) -> Node3D:
 	BOOK.decorate(model,spec)
 	return model
 
+# A shore rock may stand in water or straddle the bank, but not a terrace edge.
+func wades(core: Vector3,size: Vector3,yaw: float) -> bool:
+	var wet:=false
+	for corner in [Vector3.ZERO,Vector3(-.5,0,-.5),Vector3(.5,0,-.5),Vector3(.5,0,.5),Vector3(-.5,0,.5)]:
+		var spot: Vector3=core+Basis(Vector3.UP,yaw)*(corner*size)
+		if $River.works.height(spot)!=0.:return false
+		wet=wet or $River.open_water(spot)
+	return wet
+
 func allowed(p: Vector3,key: String,yaw: float,spec := {}, ignore: PhysicsBody3D=null, restoring := "") -> bool:
 	var size: Vector3 = footprint(key,spec)
 	# Authored clusters may already overlap padded placement boxes. Undo can
 	# restore that exact layout while still protecting players and new props.
 	var original: bool=starters.has(restoring) and p.is_equal_approx(starters[restoring][1]) and is_equal_approx(yaw,starters[restoring][2])
 	var core := middle(p,key,yaw,spec)
-	if not original and not $River.fits(core,Vector2(size.x,size.z)*.5+Vector2.ONE*.04,yaw):
+	var afloat: bool=VILLAGE.ITEMS.has(key) and VILLAGE.ITEMS[key].get("water",false) and wades(core,size,yaw)
+	if VILLAGE.ITEMS.has(key) and VILLAGE.ITEMS[key].get("afloat",false) and not (afloat and $River.open_water(core)):return false
+	if not original and not afloat and not $River.fits(core,Vector2(size.x,size.z)*.5+Vector2.ONE*.04,yaw):
 		return false
 	var door := p+Basis(Vector3.UP,yaw)*Vector3(0,0,3.31)
 	var house: bool=spec.get("tree_form","")=="Cottage"
@@ -225,7 +236,7 @@ func allowed(p: Vector3,key: String,yaw: float,spec := {}, ignore: PhysicsBody3D
 	bounds.size = size+Vector3(.04,0,.04)
 	query.shape = bounds
 	query.transform = Transform3D(Basis(Vector3.UP,yaw),p+Vector3.UP*(size.y*.5+.03))
-	query.collision_mask = 3
+	query.collision_mask = 19 if VILLAGE.ITEMS.has(key) and VILLAGE.ITEMS[key].get("soft",false) else 3
 	if ignore: query.exclude=[ignore.get_rid()]
 	if house and not original:
 		var front:=PhysicsShapeQueryParameters3D.new()
@@ -240,6 +251,8 @@ func allowed(p: Vector3,key: String,yaw: float,spec := {}, ignore: PhysicsBody3D
 		for part in VILLAGE.solids(key,float(spec.get("size",1.))):
 			query.shape=part[0]
 			var local: Transform3D=part[1]
+			# On land the foot of a boulder is buried, so only its top can bump into things.
+			if not afloat and local.origin.y<0.:continue
 			if local.basis!=Basis.IDENTITY:
 				# A ramp runs into the ground on purpose. Test the space just above it.
 				local=Transform3D(Basis.IDENTITY,Vector3(local.origin.x,local.origin.y+.3,local.origin.z))
@@ -247,6 +260,8 @@ func allowed(p: Vector3,key: String,yaw: float,spec := {}, ignore: PhysicsBody3D
 			hits.append_array(get_world_3d().direct_space_state.intersect_shape(query,32 if original else 1))
 	else:hits=get_world_3d().direct_space_state.intersect_shape(query,32 if original or house else 1)
 	for hit in hits:
+		# Shore rocks may lean against the bank they stand beside.
+		if afloat and hit.collider.is_in_group("shore"):continue
 		# The low starter fence already sits under the cottage eaves.
 		if house and hit.collider.get_meta("starter","")=="Fence_m6p5_0":
 			var fence=hit.collider
@@ -303,6 +318,7 @@ func spawn(key: String,p: Vector3,yaw: float,spec := {}) -> PhysicsBody3D:
 		collision.free()
 	if key in ["flowers","mushrooms","picnic"]:
 		prop.collision_layer = 2
+	if VILLAGE.ITEMS.has(key) and VILLAGE.ITEMS[key].get("soft",false):prop.collision_layer=16
 	if form.begins_with("Flowers") or form.begins_with("Shrubs") or form.begins_with("Toadstools"):
 		prop.collision_layer=16
 	var art := visual(key,spec)

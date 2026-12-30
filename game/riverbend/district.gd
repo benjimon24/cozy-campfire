@@ -90,6 +90,10 @@ func shore(owner_river):
 	ground.material_override=river.works.surface
 	add_child(ground)
 	river.works.register_rim(lip,Transform3D.IDENTITY)
+	var dressing:=preload("res://riverbend/bank.gd").new()
+	add_child(dressing)
+	dressing.build(lip,river.works.surface,ROCKS)
+	river.get_node("Water").get_active_material(0).set_shader_parameter("village",Vector4(CENTER.x,CENTER.y,HALF.x,HALF.y))
 	var span:=BRIDGE.y-BRIDGE.x
 	var mid:=(BRIDGE.x+BRIDGE.y)*.5
 	river.barrier(Vector3(mid,-1.5,0),Vector3(span,3.,3.1))
@@ -166,6 +170,31 @@ func block(size:Vector3)->BoxMesh:
 	mesh.subdivide_height=int(size.y)
 	return mesh
 
+# name, x, z, turn. Kept clear of the bridge and of open bank where Rabbit climbs out.
+const ROCKS:=[["boulder",85.3,2.7,.3],["tall_boulder",84.7,-2.6,1.1],["river_rocks",84.,4.6,.2],["boulder",86.2,7.,-.5],["lily_pads",83.4,6.6,.6],["tall_boulder",88.6,9.7,2.],["river_rocks",90.6,11.6,1.],["boulder",93.6,11.7,.1],["lily_pads",92.2,12.9,2.2],["tall_boulder",97.6,12.2,.4],["boulder",102.4,12.4,-.2],["river_rocks",105.2,12.9,.4],["lily_pads",99.8,12.9,4.],["boulder",112.6,12.3,.5],["tall_boulder",119.4,12.1,1.7],["river_rocks",116.,12.9,2.6],["boulder",127.2,11.2,-.7],["tall_boulder",84.6,-9.4,.8],["boulder",84.4,-14.,1.4]]
+
+# name, x, z, turn. Streets keep 2.6 m clear and the festival circle stays open.
+const STREET:=[
+	# Bridge and west street
+	["rope_rail",88.9,2.05,0.],["signpost",91.,2.75,.25],["lamp_post",87.2,-2.2,0.],["round_bush",89.2,4.7,.4],["lamp_post",87.3,-6.4,0.],["round_bush",87.1,-8.4,1.6],
+	# South rim of the square: two fence arcs with a lit gap between them
+	["rope_rail",104.59,5.26,.733],["rope_rail",102.56,6.64,.463],["rope_rail",96.92,7.46,-.175],["rope_rail",94.58,6.71,-.445],
+	["lamp_post",101.05,7.35,0.],["lamp_post",98.55,7.75,0.],["hydrangea_bed",104.45,6.95,.6],["post_rail",105.05,7.85,.6],["hydrangea_bed",95.2,8.1,-.35],["post_rail",94.85,9.05,-.35],["daisy_bed",106.6,5.9,.5],
+	# Market street
+	["harvest_wagon",107.6,-4.6,.12],["lamp_post",110.3,3.1,0.],["post_rail",112.2,3.1,0.],["post_rail",114.6,3.1,0.],["hydrangea_bed",113.4,4.1,0.],["lamp_post",117.6,3.1,0.],
+	["handcart",119.8,1.7,.22],["post_rail",121.2,3.1,0.],["post_rail",123.6,3.1,0.],["daisy_bed",122.4,4.2,0.],["round_bush",125.8,3.8,0.],["lamp_post",128.4,3.1,0.],
+	["lamp_post",114.6,-3.5,0.],["round_bush",114.9,-8.4,1.57],["daisy_tub",129.3,-3.9,0.],["bunting",112.,-7.6,0.],["round_bush",115.7,4.3,.2],["daisy_tub",118.6,3.7,0.],["round_bush",120.2,4.3,3.],["flower_pots",129.5,-5.4,1.2],
+	["round_bush",107.6,8.2,.3],["little_pine",127.6,7.4,0.],["little_pine",129.4,5.2,1.],["little_pine",104.2,-11.7,0.],
+	# Lantern Lane, with a rope along the drop
+	["rope_rail",93.2,-17.28,0.],["rope_rail",95.6,-17.28,0.],["rope_rail",98.,-17.28,0.],["rope_rail",100.4,-17.28,0.],["rope_rail",102.8,-17.28,0.],["rope_rail",105.2,-17.28,0.],
+	["lamp_post",107.2,-17.35,0.],["lamp_post",96.1,-20.6,0.],["lane_sign",110.6,-20.7,0.],["round_bush",89.2,-21.8,.5],["hydrangea_bed",112.9,-21.2,0.],["daisy_tub",111.2,-21.9,0.],
+	# Upper garden: one rail along the drop, planted behind, and a border under the terrace
+	["post_rail",116.4,-13.45,0.],["post_rail",118.8,-13.45,0.],["post_rail",121.2,-13.45,0.],["post_rail",123.6,-13.45,0.],["post_rail",126.,-13.45,0.],
+	["hydrangea_bed",118.2,-14.5,0.],["round_bush",120.4,-14.5,.2],["daisy_bed",122.4,-14.5,0.],["hydrangea_bed",125.,-14.5,3.1],["little_pine",128.6,-16.4,.5],
+	["round_bush",121.4,-18.3,0.],["daisy_bed",123.4,-18.2,0.],["round_bush",125.5,-18.25,0.],
+	["rope_rail",122.4,-19.32,0.],["rope_rail",124.8,-19.32,0.],["little_pine",120.6,-24.6,0.],
+]
+
 const CLOCK:=Vector3(97,4.42,-9.2)
 const BOARD:=Vector3(92,0,-6.2)
 const FOUNTAIN:=Vector3(94,0,3.4)
@@ -196,6 +225,13 @@ func furnish(world):
 	for row in BUILDINGS+STALLS:world.starter([row[2],row[1].x,row[1].z,0.],"village_"+row[2])
 	for row in [["fountain",FOUNTAIN.x,FOUNTAIN.z],["notice_board",BOARD.x,BOARD.z],["maple",110.4,-23.2],["carrot_bed",91.44,-20.72],["mailbox",94.82,-20.72],["lavender_planter",99.44,-20.98],["washing_line",102.95,-21.2],["flower_barrel",128.2,-21.3]]:
 		world.starter([row[0],row[1],row[2],0.],"village_"+row[0])
+	# Loose rocks and pads along the banks the player sees most.
+	for i in ROCKS.size():world.starter(ROCKS[i],"village_shore_%d"%i)
+	# Street pieces keep a numbered name per kind, so spots can move between versions.
+	var tally:={}
+	for row in STREET:
+		tally[row[0]]=tally.get(row[0],0)+1
+		world.starter(row,"village_%s_%d"%[row[0],tally[row[0]]])
 	clear_air(world)
 	# Nothing past the far shore needs a shadow. A shorter range also sharpens near ones.
 	world.get_node("Sun").directional_shadow_max_distance=60.

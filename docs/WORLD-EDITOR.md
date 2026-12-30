@@ -18,8 +18,12 @@ Stairs cover existing paint with a timber base. Remove the stairs to reveal that
 
 ## Objects
 
-Use the Objects tab to place or edit props. It has three shelves: Props, Buildings and Village. You can also type a name, such as bakery or red maple, with the usual size and colour words. Check paths after moving large objects.
+Use the Objects tab to place or edit props. It has four shelves: Props, Buildings, Village and Garden. You can also type a name, such as bakery or red maple, with the usual size and colour words. Check paths after moving large objects.
 
 Village buildings need level ground for their whole yard. Lights, chimney smoke and steps move with them. Buildings have no interiors yet. Riverbend saves made before buildings became editable load with the village in its original place.
+
+Boulders and low rocks can stand on land, in shallow water or across the bank. Lily pads only go in water. Rope and rail fences join end to end every 2.4 m, so turn grid snap off to line up a long run.
+
+A Riverbend save made before the shore rocks and street pieces existed gains them when it loads. A new piece is left out where the player has already built, moved something or reshaped the ground.
 
 [Visual review](../references/reviews/world-editor.html)

@@ -322,6 +322,14 @@ func bank_bounds(i:int)->Rect2:
 func walkable(pos: Vector3, extent: Vector2) -> bool:
 	return works.support(pos,extent,0.,true) and open_ground(pos,extent)
 
+# Open water a rock or lily pad may occupy. The swim limits are solid, so they
+# keep pieces inside the saved area without a test here.
+func open_water(p: Vector3) -> bool:
+	if garden.inside(p) or (p.z< -10. and p.x<82.):return false
+	for i in banks.size():
+		if bank_bounds(i).has_point(Vector2(p.x,-p.z)) and Geometry2D.is_point_in_polygon(Vector2(p.x,-p.z),banks[i]):return false
+	return works.height(p)==0.
+
 # Shores, bridges and the garden never move. Navigation caches this answer
 # and only repeats the support test when the player reshapes the land.
 func open_ground(pos: Vector3, extent: Vector2) -> bool:

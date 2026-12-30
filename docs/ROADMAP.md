@@ -1,6 +1,6 @@
 # Cozy Campfire roadmap
 
-**Current focus — Riverbend buildings.** All five terrain art passes are playable. The Riverbend layout is walkable and its routes pass. The town hall, both market stalls, notice board, bakery, tailor, four Lantern Lane homes, fountain and paved square are modelled. All of them can be placed, moved and saved from the editor. “Playable” describes the local Godot build. It does not imply release or final art approval.
+**Current focus — Riverbend buildings.** All five terrain art passes are playable. The Riverbend layout is walkable and its routes pass. The town hall, both market stalls, notice board, bakery, tailor, four Lantern Lane homes, fountain, paved square, waterline and street furniture are modelled. All of them can be placed, moved and saved from the editor. “Playable” describes the local Godot build. It does not imply release or final art approval.
 
 ## Where the game stands
 
@@ -27,8 +27,9 @@ The layout is playable in its own scene, game/riverbend/riverbend.tscn. Open it 
 - **Checked.** The clock tower shows from the bridge and square. Festival space stays open beside the offset fountain. Streets are 3 m wide and the ramps and lane 3.6 m. Rabbit reaches every door and stall. The loop survives losing either hill route, undo and reload.
 - **Playable.** Town hall, peach stall, flower cart, notice board, bakery, tailor, four Lantern Lane homes, squirrel fountain and ring-laid square, modelled from the [village studies](../references/drafts/village/README.md). [Art review](../references/reviews/riverbend-art.html).
 - **Editable.** Every village building and prop is in the spawn menu and can be moved, turned, copied, deleted, undone and saved. See the [editor guide](WORLD-EDITOR.md#objects).
-- **Next.** Not chosen. The waterline below is the largest open art gap.
-- **Open.** The new bank lacks foam and rocks, and the horizon bend warps deep buildings. No cart exists yet, so only widths were checked.
+- **Dressed.** The bank has rocks, foam and overhanging turf. Lamps, fences, flower beds, carts, signs, bunting and bushes line the streets. The signs and harvest wagon are proposed designs. [Shore and street review](../references/reviews/riverbend-street.html).
+- **Next.** Not chosen.
+- **Open.** The horizon bend warps deep buildings. Carts do not move, so only widths were checked. The ramps and lane are now 2.6 m clear at their narrowest. At 1080p the square and shops measured over 16.7 ms on a busy machine and need timing again on a quiet one.
 
 The studies are proposals. Additional biome studies are concepts, not playable districts.
 

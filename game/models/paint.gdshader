@@ -96,6 +96,20 @@ void fragment(){
 		float lit=smoothstep(-.5,.9,normalize(n).y*.6+normalize(n).z*.6);
 		c=mix(c*vec3(.62,.46,.36),c*vec3(1.22,1.25,1.2),lit);
 		value=1.+.14*wash+.16*strokes+.06*grain;
+	}else if(finish==23){
+		// River boulder: grey violet and tan mottle with rust flecks, moss on top.
+		vec3 facing=abs(normalize(n));
+		vec2 face=facing.y>.7?p.xz:facing.x>facing.z?p.zy:p.xy;
+		float broad=dab(vec2(p.x+.6*p.z,p.y+.7*p.z)*2.1+3.);
+		c=mix(c*vec3(1.10,.97,.84),c*vec3(.92,.94,1.04),smoothstep(.25,.75,broad));
+		float pit=dab(face*64.);
+		value=.94+.42*(dab(face*6.5)-.5)+.26*(dab(face*19.)-.5)+.22*(pit-.5);
+		c=mix(c,vec3(.36,.19,.10),.28*smoothstep(.74,.9,dab(face*17.+31.)));
+		value*=mix(.42,1.08,COLOR.r)*mix(.86,1.22,smoothstep(.2,.9,normalize(n).y));
+		float moss=smoothstep(.74,.86,normalize(n).y*.62+.55*dab(p.xz*3.3+17.)+.12*strokes)*smoothstep(-.30,-.02,p.y);
+		c=mix(c,vec3(.24,.33,.045)*(.8+.5*dab(p.xz*31.)),moss*.8);
+		// Splashed stone is darker just above the water.
+		value*=mix(.72,1.,smoothstep(-.60,-.44,p.y+.07*(dab(vec2(p.x+p.z,TIME*.15)*3.)-.5)));
 	}else if(finish==16){
 		// Cast bronze: brushed strokes, darker underneath and rubbed bright on top.
 		float brush=dab(uv*vec2(61.,88.))-.5;
@@ -160,6 +174,7 @@ void fragment(){
 	// Light bounced off the lawn and paving warms shaded plaster, cloth and goods.
 	if(finish==12 || finish==7 || finish==8 || finish==15 || finish==17 || finish==18 || finish==19 || finish==20 || finish==21){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
 	if(finish==10){EMISSION=painted*vec3(.3,.17,.05)*(1.-snow);}
+	if(finish==23){EMISSION=painted*vec3(.17,.14,.12)*(1.-snow);}
 	ROUGHNESS=mix(.87,.37,weather_mix.x*(1.-snow));
 	SPECULAR=.23;
 	if(finish==10){ROUGHNESS=.5;SPECULAR=.42;}
