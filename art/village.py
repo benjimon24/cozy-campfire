@@ -1,4 +1,4 @@
-"""Build Riverbend's town hall, peach stall, fountain, flower cart and notice board. Run from the project root:
+"""Build Riverbend's town hall, peach stall, square furniture and shops. Run from the project root:
 
 blender -b --factory-startup --python-exit-code 1 -P art/village.py
 
@@ -458,12 +458,12 @@ def steps(k, floor):
             k.beam(place(a, high(a) - .05), place(b, high(b) - .05), .17, .46, k.pick(ROCK), CARVED, .06, .01, V((1, 0, 0)))
 
 
-for part in ("village_stall.py", "village_fountain.py", "village_square.py"):
+for part in ("village_stall.py", "village_fountain.py", "village_square.py", "village_shops.py"):
     exec(compile((HERE / part).read_text(), part, "exec"))
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain), ("flower_cart", flower_cart), ("notice_board", notice_board)):
+    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain), ("flower_cart", flower_cart), ("notice_board", notice_board), ("bakery", bakery), ("tailor", tailor)):
         group = bpy.data.collections.new(name)
         bpy.context.scene.collection.children.link(group)
         print("FACES", name, build().finish(group))

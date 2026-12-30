@@ -2,10 +2,13 @@ shader_type spatial;
 uniform vec4 pigment : source_color;
 uniform int finish = 0;
 uniform bool foliage = false;
+// Room inside a model that snow cannot reach: half width, height, front.
+uniform vec3 shelter = vec3(0.);
 global uniform vec4 season_mix;
 global uniform vec4 weather_mix;
 varying vec3 p;
 varying vec3 n;
+varying vec3 place;
 
 float hash(vec2 a) {
 	vec3 q = fract(a.xyx * vec3(.1031,.103,.0973));
@@ -21,6 +24,7 @@ float dab(vec2 a){
 #include "res://models/bend.gdshaderinc"
 #include "res://terrain/stitch.gdshaderinc"
 void vertex(){
+	place=VERTEX;
 	p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	n=MODEL_NORMAL_MATRIX*NORMAL;
 	if(finish==4){
@@ -87,6 +91,11 @@ void fragment(){
 		value=.93+.5*(crumb-.5)+.12*wash;
 		c=mix(c,c*vec3(.42,.33,.26),smoothstep(.62,.8,fleck)*.85);
 		c=mix(c,vec3(.80,.52,.26),smoothstep(.66,.84,crumb)*.4);
+	}else if(finish==21){
+		// Glazed crust: golden on raised faces, deep brown in the folds.
+		float lit=smoothstep(-.5,.9,normalize(n).y*.6+normalize(n).z*.6);
+		c=mix(c*vec3(.62,.46,.36),c*vec3(1.22,1.25,1.2),lit);
+		value=1.+.14*wash+.16*strokes+.06*grain;
 	}else if(finish==16){
 		// Cast bronze: brushed strokes, darker underneath and rubbed bright on top.
 		float brush=dab(uv*vec2(61.,88.))-.5;
@@ -140,16 +149,18 @@ void fragment(){
 	}
 	float cover=smoothstep(.28,.79,normalize(n).y+.18*wash+.12*strokes)*smoothstep(-.57,-.17,p.y);
 	cover=max(cover,roof*smoothstep(.02,.54,normalize(n).y));
-	float snow=season_mix.w*cover*(1.-float(finish==5));
+	bool indoors=abs(place.x)<shelter.x && place.y<shelter.y && place.z<shelter.z;
+	float snow=season_mix.w*cover*(1.-float(finish==5 || indoors));
 	vec3 painted=c*value*(1.-.21*weather_mix.x);
 	ALBEDO=mix(painted,vec3(.88,.94,1.)*(.95+.11*grain),snow); if(finish==5){EMISSION=vec3(1.96,.68,.095);}
 	// Village windows glow amber without washing out their bars.
 	if(finish==11){ALBEDO=vec3(.42,.17,.03);float lamp=dab(vec2(p.x+p.z,p.y)*vec2(3.4,2.9));EMISSION=mix(vec3(.48,.10,.0),vec3(1.15,.31,.012),lamp*lamp*1.2);}
 	// Light bounced off the lawn and paving warms shaded plaster, cloth and goods.
-	if(finish==12 || finish==7 || finish==8 || finish==15 || finish==17 || finish==18 || finish==19 || finish==20){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
+	if(finish==12 || finish==7 || finish==8 || finish==15 || finish==17 || finish==18 || finish==19 || finish==20 || finish==21){EMISSION=painted*vec3(.17,.115,.06)*(1.-snow);}
 	if(finish==10){EMISSION=painted*vec3(.3,.17,.05)*(1.-snow);}
 	ROUGHNESS=mix(.87,.37,weather_mix.x*(1.-snow));
 	SPECULAR=.23;
 	if(finish==10){ROUGHNESS=.5;SPECULAR=.42;}
+	if(finish==21){ROUGHNESS=.42;SPECULAR=.4;}
 	if(finish==16){ROUGHNESS=.44;SPECULAR=.6;METALLIC=.12;EMISSION=painted*vec3(.34,.17,.03)*(1.-snow);}
 }

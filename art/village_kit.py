@@ -5,7 +5,7 @@ Materials are named HEX_FINISH. Game code reads that name and applies paint.gdsh
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix, Quaternion
 
-PLAIN, STONE, GLOW, FELT, FRUIT, METAL, PANE, LIME, WOOL, BRASS, CARVED, CORKBOARD, WOOD, UPRIGHT = 0, 3, 5, 7, 8, 10, 11, 12, 15, 16, 17, 18, 19, 20
+PLAIN, STONE, GLOW, FELT, FRUIT, METAL, PANE, LIME, WOOL, BRASS, CARVED, CORKBOARD, WOOD, UPRIGHT, BREAD = 0, 3, 5, 7, 8, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21
 V = Vector
 UP = V((0, 1, 0))
 

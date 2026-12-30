@@ -13,14 +13,14 @@ const FESTIVAL_RADIUS:=4.6
 # name, position, footprint, wall height, roof height, wall, roof, door offset
 const BUILDINGS:=[
 	["Town hall",Vector3(97,0,-12.6),Vector2(11,5.5),3.2,2.4,"efe0c2","7f9d63",Vector3(0,0,4.1)],
-	["Bakery",Vector3(118.2,0,-6.6),Vector2(6,5),3.1,2.3,"f0cf8b","c9775a",Vector3(0,0,2.5)],
-	["Tailor",Vector3(126.2,0,-6.6),Vector2(6,5),3.1,2.5,"9fc0bb","6d9474",Vector3(0,0,2.5)],
+	["Bakery",Vector3(118.2,0,-6.6),Vector2(5.3,5),3.1,2.3,"f0cf8b","c9775a",Vector3(0,0,2.5)],
+	["Tailor",Vector3(125.7,0,-6.6),Vector2(5.3,5),3.1,2.5,"9fc0bb","6d9474",Vector3(0,0,2.5)],
 	["Rabbit's home",Vector3(90.6,1.5,-22.7),Vector2(5,4.4),2.5,2.1,"efe3cc","7d9b6a",Vector3(0,0,2.2)],
 	["Lavender home",Vector3(98.8,1.5,-22.9),Vector2(5,4),2.5,2.4,"efe3cc","a08cc0",Vector3(0,0,2.)],
 	["Pip's home",Vector3(107.4,1.5,-22.9),Vector2(5,4),2.5,2.3,"ecd6b0","c46f48",Vector3(0,0,2.)],
 	["Hilltop home",Vector3(125,3.,-23.4),Vector2(5,3.8),2.5,2.2,"efe3cc","c9775a",Vector3(0,0,1.9)],
 ]
-const SIDE_DOOR:=Vector3(121.2,0,-6.6)
+const SIDE_DOOR:=Vector3(120.85,0,-6.6)
 const STALLS:=[["Fruit cart",Vector3(104.8,0,-8.2),"dd8d78"],["Flower cart",Vector3(108.3,0,-8.2),"8fae6a"]]
 const STAIRS:=[[Vector2i(88,-9),4],[Vector2i(116,-22),5]]
 const RAMPS:=[[Vector2i(110,-10),0],[Vector2i(112,-10),0]]
@@ -138,7 +138,9 @@ func paving(p:Vector3)->int:
 	if absf(p.z)<2.6 and p.x>105. and p.x<130.:return 3
 	if p.x>110. and p.x<114. and p.z> -10. and p.z<0.:return 3
 	if p.x>88. and p.x<90. and p.z> -9. and p.z<0.:return 3
-	if p.x>121.6 and p.x<122.8 and p.z> -8. and p.z<0.:return 3
+	if p.x>121. and p.x<123. and p.z> -8. and p.z<0.:return 3
+	# Paving runs up to both shop fronts.
+	if p.x>115. and p.x<130. and p.z> -4.4 and p.z<0.:return 3
 	# Lantern Lane
 	if p.z< -17.8 and p.z> -20. and p.x>88. and p.x<116.:return 3
 	if p.x>88. and p.x<90. and p.z< -11. and p.z> -20.:return 3
@@ -184,7 +186,7 @@ func solid(title:String,at:Vector3,size:Vector3)->StaticBody3D:
 	body.add_child(shape)
 	return body
 
-const AWNING:=["ffe4c2","ea6d58","8fa06e"]
+const AWNING:=["ffe4c2","ea6d58","8fa06e","fff0da","f2a33e"]
 
 # Finished art from art/Village.blend. Material names read HEX_FINISH.
 func model(parent:Node3D,title:String)->Array:
@@ -231,9 +233,61 @@ func town_hall(row:Array,camera):
 	fade_early(camera)
 	camera.vistas.append(row[1]+Vector3(0,0,5.5))
 
+# Model, then solid street furniture as centre and size, warm lights and the chimney top.
+const SHOPS:={
+	"Bakery":["bakery",[[Vector3(-2.,.5,3.02),Vector3(.76,1.,.76)],[Vector3(-1.2,.3,3.12),Vector3(.6,.6,.6)],[Vector3(1.62,.3,3.05),Vector3(.66,.6,.66)]],[Vector3(.38,2.1,2.),Vector3(-2.64,2.4,3.),Vector3(2.36,2.4,3.)],Vector3(1.4,6.,-.9)],
+	"Tailor":["tailor",[[Vector3(-1.55,.8,3.02),Vector3(1.94,1.6,.86)],[Vector3(2.38,.6,3.),Vector3(.7,1.2,.7)]],[Vector3(.85,2.,1.9)],Vector3(1.35,6.15,-1.1)],
+}
+
+func shop(row:Array,camera):
+	var plan:Array=SHOPS[row[0]]
+	var body:=solid(row[0],row[1],Vector3(row[2].x,row[3],row[2].y))
+	for item in plan[1]:barrier(body,item[0],item[1])
+	for spot in plan[2]:
+		var glow:=OmniLight3D.new()
+		glow.position=spot
+		glow.light_color=Color("ffb45c")
+		glow.light_energy=.9
+		glow.omni_range=2.6
+		body.add_child(glow)
+	var meshes:=model(body,plan[0])
+	for node in meshes:node.material_override.set_shader_parameter("shelter",Vector3(2.5,2.85,2.48))
+	camera.register_obstacle(body,meshes,false)
+	fade_early(camera)
+	body.add_child(smoke(plan[3]))
+
+# Slow cotton puffs, like the study.
+func smoke(at:Vector3)->CPUParticles3D:
+	var puffs:=CPUParticles3D.new()
+	puffs.position=at
+	puffs.amount=5
+	puffs.lifetime=6.5
+	puffs.preprocess=6.5
+	puffs.direction=Vector3(.35,1,0)
+	puffs.spread=9.
+	puffs.gravity=Vector3.ZERO
+	puffs.initial_velocity_min=.2
+	puffs.initial_velocity_max=.27
+	puffs.scale_amount_min=.8
+	puffs.scale_amount_max=1.2
+	puffs.scale_amount_curve=Curve.new()
+	for p in [Vector2(0,.25),Vector2(.35,.85),Vector2(.75,1.),Vector2(1,0)]:puffs.scale_amount_curve.add_point(p)
+	var ball:=SphereMesh.new()
+	ball.radius=.27
+	ball.height=.5
+	ball.radial_segments=20
+	ball.rings=10
+	puffs.mesh=ball
+	puffs.material_override=paint("fff3e6",7)
+	puffs.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return puffs
+
 func house(row:Array,camera):
 	if row[0]=="Town hall":
 		town_hall(row,camera)
+		return
+	if row[0] in SHOPS:
+		shop(row,camera)
 		return
 	var foot:Vector2=row[2]
 	var body:=solid(row[0],row[1],Vector3(foot.x,row[3],foot.y))
@@ -245,7 +299,6 @@ func house(row:Array,camera):
 	roof.subdivide_height=3
 	piece(body,roof,Vector3.UP*(row[3]+row[4]*.5),row[6]).rotation.y=PI*.5
 	piece(body,block(Vector3(1.5,2.1,.14)),row[7]+Vector3.UP*1.05,"d1705e")
-	if row[0]=="Bakery":piece(body,block(Vector3(.14,2.1,1.3)),SIDE_DOOR-row[1]+Vector3.UP*1.05,"d1705e")
 	camera.register_obstacle(body,body.find_children("*","MeshInstance3D",true,false),false)
 	fade_early(camera)
 

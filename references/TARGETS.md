@@ -95,5 +95,5 @@ Do not use the current game as the target for these. Compare with the art.
 
 - Rabbit's fur reads paler and smoother than the sprite sheet. Both characters lack the loose surface fibres.
 - Scarves look like smooth clay instead of rolled felt.
-- Riverbend shops and homes are plain blocks.
+- Riverbend homes are plain blocks.
 - The new Riverbend bank has no boulders, foam or overhanging turf.

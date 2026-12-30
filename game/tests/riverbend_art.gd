@@ -24,6 +24,8 @@ func look(from:Vector3,to:Vector3,fov:float):
 func run():
 	world=preload("res://riverbend/riverbend.tscn").instantiate()
 	root.add_child(world)
+	# Keys typed while this window has focus must not reach the game.
+	root.set_disable_input(true)
 	var player=world.get_node("Player")
 	var pip=world.get_node("Panda")
 	var settings=world.get_node("WorldSettings")
@@ -69,6 +71,11 @@ func run():
 	look(board+Vector3(1.9,1.9,5.4),board+Vector3(0,1.08,0),27.)
 	await frames(8)
 	photo("Board")
+	for row in [["Bakery",1,Vector3(1.6,2.5,10.6),Vector3(0,2.65,0)],["Tailor",2,Vector3(1.8,2.3,10.6),Vector3(0,2.75,0)],["Shops",1,Vector3(4.4,6.6,16.5),Vector3(3.8,2.3,0)]]:
+		var shop:Vector3=Layout.BUILDINGS[row[1]][1]
+		look(shop+row[2],shop+row[3],36.)
+		await frames(8)
+		photo(row[0])
 	var basin:Vector3=Layout.FOUNTAIN
 	look(basin+Vector3(.6,3.5,9.2),basin+Vector3(.1,1.02,0),25.)
 	await frames(8)
@@ -90,5 +97,9 @@ func run():
 			look(hall+Vector3(3,5.2,20.),hall+Vector3(2,3.2,0),36.)
 			await frames(200)
 			photo(row[0])
+			var shop:Vector3=Layout.BUILDINGS[1][1]
+			look(shop+Vector3(4.4,4.2,15.5),shop+Vector3(3.8,2.3,0),36.)
+			await frames(8)
+			photo("Shops"+row[0])
 	print("PASS riverbend art capture")
 	quit()
