@@ -112,7 +112,9 @@ static func pose_character(rig, delta: float, elapsed: float, stride: float, wei
 		var reach := Basis(Vector3.FORWARD, -sign_x*2.03)*Basis(Vector3.RIGHT,.32)
 		arm.basis = (Basis(Vector3.BACK,sign_x*.125*skip)*Basis(Vector3.UP,spread)*Basis(Vector3.RIGHT,lift)).slerp(reach,kick)
 		arm.set_meta("stretch",1.)
+		var shoulder:=arm.position
 		rig.gesture(arm,sign_x==1)
+		if sign_x==1 and not bunny:rig.hold_up(arm,shoulder)
 		arm.scale = Vector3(1.,1.+.24*sprint+.29*kick,1.)*float(arm.get_meta("stretch"))
 		var hold:float=state.get("grip_l" if sign_x==-1 else "grip_r",grip)
 		var palm_target:Vector3=state.get("target",Vector3.ZERO)+Vector3(state.get("spread",.21)*sign_x,.016+.035*deep,.06)

@@ -107,6 +107,10 @@ def town_hall():
     return k
 
 
+# Height of the clock face. It nests in the peak of the front gable.
+DIAL = 4.35
+
+
 def gable(x):
     return 5.42 - abs(x) * .88
 
@@ -278,9 +282,9 @@ def urn(k, at):
 def front_gable(k):
     face = 3.18
     # Plaster triangle and its frame.
-    k.grid([[V((-2.35, 3.2, z)), V((0, gable(0) - .12, z)), V((2.35, 3.2, z))] for z in (face, face - 1.2)], PLASTER, WALL, True, True)
+    k.grid([[V((-2.35, 3.2, z)), V((-.5, gable(.5) - .12, z)), V((.5, gable(.5) - .12, z)), V((2.35, 3.2, z))] for z in (face, face - 1.2)], PLASTER, WALL, True, True)
     for s in (-1, 1):
-        k.beam((s * 2.42, gable(2.42) - .22, face + .1), (s * .1, gable(.1) - .22, face + .1), .27, .24, OAK[1])
+        k.beam((s * 2.42, gable(2.42) - .22, face + .1), (s * .45, gable(.45) - .22, face + .1), .27, .24, OAK[1])
         k.box((s * .95, 3.85, face + .05), (.2, .95, .16), OAK[2], UPRIGHT, .03, None, 0, .012)
         k.box((s * 2.03, 3.05, face + .12), (.48, .46, .42), HONEY[2], WOOD, .06, None, 0, .012)
         k.box((s * 2.08, 1.75, face + .0), (.34, 2.3, .2), OAK[0], UPRIGHT, .04, None, 0, .014)
@@ -290,20 +294,16 @@ def front_gable(k):
         run = 2.72 / abs(slope.x)
         for row in range(5):
             for col in range(4):
-                start = V((0, gable(0) + .02, 0)) + slope * (row * run / 5 - .12)
+                start = V((0, gable(0) + .02, 0)) + slope * (.62 + row * (run - .62) / 5)
                 z = 2.92 - col * .74 - .37 * (row % 2)
 
                 def place(u, v, start=start, z=z):
                     return start + slope * v * run / 5 * 1.7 + V((0, 0, z + u * .41))
                 place.out = out
                 k.shingle(place, .09, .09, k.pick(GREENS), FELT)
-        # Thick rounded tiles along the open edge.
-        for i in range(6):
-            a = V((0, gable(0) + .13, face + .22)) + slope * (.72 + i * (run - .62) / 6)
-            b = a + slope * ((run - .62) / 6 - .015)
-            k.beam(a, b, .22, .46, k.pick(RIM), FELT, .085, .012)
+    eaves_edge(k, face)
     k.box((0, 3.25, face + .1), (4.2, .26, .24), OAK[0], WOOD, .04, None, 0, .014)
-    clock(k, V((0, 4.42, face + .2)))
+    clock(k, V((0, DIAL, face + .2)), .87)
     # Door.
     door = V((0, FLOOR, face))
     k.arch_solid(door + V((0, 0, .02)), 1.24, SPRING, .3, "4b2516", PLAIN)
@@ -320,29 +320,69 @@ def front_gable(k):
         k.ball(door + V((s * .2, .72, .19)), .075, GOLD, METAL, (1, 1, 1), 10)
 
 
-def clock(k, at):
+def clock(k, at, m=1.):
     flat = spin(V((1, 0, 0)), math.pi / 2)
-    k.lathe(at, [(0, -.1), (.74, -.1), (.74, .06), (0, .07)], "fbe6c2", PLAIN, 32, flat)
-    k.hoop(at + V((0, 0, .05)), .82, .135, OAK[1], WOOD, flat, 10, 32)
-    k.hoop(at + V((0, 0, .11)), .72, .03, OAK[2], WOOD, flat, 6, 32)
+    k.lathe(at, [(0, -.1), (.74 * m, -.1), (.74 * m, .06), (0, .07)], "fbe6c2", PLAIN, 32, flat)
+    k.hoop(at + V((0, 0, .05)), .82 * m, .135 * m, OAK[1], WOOD, flat, 10, 32)
+    k.hoop(at + V((0, 0, .11)), .72 * m, .03 * m, OAK[2], WOOD, flat, 6, 32)
     for i in range(12):
         a = math.tau * i / 12
-        long = .15 if i % 3 == 0 else .1
-        k.box(at + V((math.sin(a) * .57, math.cos(a) * .57, .085)), (.075 if i % 3 == 0 else .04, long, .03), "6b3a1c", PLAIN, .012, spin(V((0, 0, 1)), -a))
+        long = (.15 if i % 3 == 0 else .1) * m
+        k.box(at + V((math.sin(a) * .57 * m, math.cos(a) * .57 * m, .085)), (.075 if i % 3 == 0 else .04, long, .03), "6b3a1c", PLAIN, .012, spin(V((0, 0, 1)), -a))
     for a, length, w in ((math.tau * .115, .5, .06), (math.tau * -.02, .36, .075)):
+        length *= m
         d = V((math.sin(a), math.cos(a), 0))
         k.box(at + d * length * .5 + V((0, 0, .12)), (w, length, .035), "6b3a1c", PLAIN, .015, spin(V((0, 0, 1)), -a))
-    acorn(k, at + V((0, -.1, .17)), .13, OAK[1], OAK[0], PLAIN)
-    # Curved tile hood over the dial.
-    for i in range(7):
-        a = math.radians(-52 + i * 104 / 7)
-        b = math.radians(-52 + (i + .97) * 104 / 7)
+    acorn(k, at + V((0, -.1, .17)), .13 * m, OAK[1], OAK[0], PLAIN)
+
+
+def eaves_edge(k, face):
+    """One line of padded tiles: up the slope, close round the clock, and down again.
+
+    The straight runs meet the arc where it already leans at the roof's own angle,
+    so there is no step between them.
+    """
+    slope = math.atan(.88)
+    hub, reach = V((0, DIAL, 0)), .955
+    turn = reach * slope
+    total = turn + 2.86
+
+    def at(s):
+        side = 1 if s > 0 else -1
+        a = min(abs(s), turn) / reach
+        out = V((side * math.sin(a), math.cos(a), 0))
+        along = V((side * math.cos(a), -math.sin(a), 0))
+        return hub + out * reach + along * max(0, abs(s) - turn), out
+
+    def tile(s0, s1, z, deep, color, thick=.115):
         rows = []
-        for j in range(4):
-            t = a + (b - a) * j / 3
-            d = V((math.sin(t), math.cos(t), 0))
-            rows.append([at + d * r + V((0, 0, z)) for r, z in ((.98, .22), (1.13, .27), (1.2, .2), (1.2, -.5), (1.13, -.56), (.98, -.5))])
-        k.grid(rows, "cfa066" if i in (2, 3, 4) else k.pick(RIM), FELT, True, True)
+        n = 6
+        for i in range(n + 1):
+            t = i / n
+            mid, out = at(s0 + (s1 - s0) * t)
+            # Soft shoulders at each end leave a thin seam between tiles.
+            plump = .80 if i in (0, n) else 1.
+            ring = []
+            for j in range(16):
+                c, q = math.cos(math.tau * j / 16), math.sin(math.tau * j / 16)
+                x = math.copysign(abs(c) ** .5, c) * deep * .5 * (plump + 1) * .5
+                y = math.copysign(abs(q) ** .55, q) * thick * plump
+                ring.append(mid + out * y + V((0, 0, z + x)))
+            rows.append(ring)
+        k.grid(rows, color, FELT, True, True)
+
+    edges = [turn * f for f in (-1, -.36, .36, 1)]
+    for a, b in zip(edges, edges[1:]):
+        tile(a + .006, b - .006, face + .22, .46, k.pick(RIM))
+    for side in (-1, 1):
+        for i in range(5):
+            a = turn + (total - turn) * i / 5
+            b = turn + (total - turn) * (i + 1) / 5
+            tile(side * (a + .006), side * (b - .006), face + .22, .46, k.pick(RIM))
+    # The ridge behind keeps the same round back, tile by tile, to the bell tower.
+    for row in range(3):
+        for a, b in zip(edges, edges[1:]):
+            tile(a * 1.04 + .006, b * 1.04 - .006, face - .33 - row * .62, .64, k.pick(GREENS), .085)
 
 
 def acorn(k, at, r, nut, cap, finish):
@@ -463,7 +503,7 @@ for part in ("village_stall.py", "village_fountain.py", "village_square.py", "vi
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain), ("flower_cart", flower_cart), ("notice_board", notice_board), ("bakery", bakery), ("tailor", tailor), ("rabbit_home", rabbit_home), ("lavender_home", lavender_home), ("pip_home", pip_home), ("maple", maple), ("hilltop_home", hilltop_home), ("carrot_bed", carrot_bed), ("mailbox", mailbox), ("lavender_planter", lavender_planter), ("washing_line", washing_line), ("tea_set", tea_set), ("flower_barrel", flower_barrel), ("boulder", boulder), ("tall_boulder", tall_boulder), ("river_rocks", river_rocks), ("lily_pads", lily_pads), ("bank_a", bank_a), ("bank_b", bank_b), ("bank_c", bank_c), ("bank_d", bank_d), ("lamp_post", lamp_post), ("rope_rail", rope_rail), ("post_rail", post_rail), ("hydrangea_bed", hydrangea_bed), ("daisy_bed", daisy_bed), ("daisy_tub", daisy_tub), ("flower_pots", flower_pots), ("round_bush", round_bush), ("little_pine", little_pine), ("handcart", handcart), ("harvest_wagon", harvest_wagon), ("signpost", signpost), ("lane_sign", lane_sign), ("bunting", bunting), ("bridge", bridge)):
+    for name, build in (("townhall", town_hall), ("peach_stall", peach_stall), ("fountain", fountain), ("flower_cart", flower_cart), ("notice_board", notice_board), ("bakery", bakery), ("tailor", tailor), ("rabbit_home", rabbit_home), ("lavender_home", lavender_home), ("pip_home", pip_home), ("maple", maple), ("hilltop_home", hilltop_home), ("carrot_bed", carrot_bed), ("mailbox", mailbox), ("lavender_planter", lavender_planter), ("washing_line", washing_line), ("tea_set", tea_set), ("flower_barrel", flower_barrel), ("boulder", boulder), ("tall_boulder", tall_boulder), ("river_rocks", river_rocks), ("lily_pads", lily_pads), ("bank_a", bank_a), ("bank_b", bank_b), ("bank_c", bank_c), ("bank_d", bank_d), ("lamp_post", lamp_post), ("rope_rail", rope_rail), ("post_rail", post_rail), ("hydrangea_bed", hydrangea_bed), ("daisy_bed", daisy_bed), ("daisy_tub", daisy_tub), ("flower_pots", flower_pots), ("round_bush", round_bush), ("little_pine", little_pine), ("handcart", handcart), ("harvest_wagon", harvest_wagon), ("signpost", signpost), ("lane_sign", lane_sign), ("bunting", bunting), ("bridge", bridge), ("umbrella", umbrella)):
         group = bpy.data.collections.new(name)
         bpy.context.scene.collection.children.link(group)
         print("FACES", name, build().finish(group))

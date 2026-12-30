@@ -79,6 +79,8 @@ const ITEMS:={
 		"solids":[[Vector3(0,.6,0),Vector3(2.3,1.2,1.42)],[Vector3(1.6,.25,0),Vector3(.9,.5,.5)]]},
 	"bunting":{"since":2,"name":"Bunting","size":Vector3(3.9,3.05,.6),"at":Vector3.ZERO,"group":2,"words":["decor","bunting","flags","party flags"],
 		"solids":[[Vector3(-1.7,1.5,.04),Vector3(.34,3.,.38)],[Vector3(1.7,1.5,.04),Vector3(.34,3.,.38)]]},
+	"umbrella":{"since":2,"name":"Umbrella","size":Vector3(2.1,1.7,1.7),"at":Vector3(0,0,.05),"group":2,"words":["decor","umbrella","rain umbrella","brolly"],
+		"solids":[[Vector3(0,.6,.2),Vector3(1.5,1.2,.9)]]},
 	"rope_rail":{"since":2,"name":"Rope fence","size":Vector3(2.4,.9,.32),"at":Vector3.ZERO,"group":3,"words":["fence","rope fence","rope rail"],
 		"solids":[[Vector3(0,.45,0),Vector3(2.36,.9,.26)]]},
 	"post_rail":{"since":2,"name":"Rail fence","size":Vector3(2.4,.65,.32),"at":Vector3.ZERO,"group":3,"words":["fence","rail fence","garden fence"],
@@ -126,6 +128,8 @@ static func dress(scene:Node3D,key:String)->void:
 			continue
 		node.set_surface_override_material(0,paint(code[0],int(code[1]),ITEMS.get(key,{}).get("shelter",Vector3.ZERO)))
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The horizon pulls distant roofs down into view. Culling only knows where they stood.
+		if ITEMS.has(key) and ITEMS[key].size.y>4.:node.extra_cull_margin=5.
 		# The editor hides leaves by name and leaves bark in view.
 		if key in ["maple","little_pine"] and int(code[1])==20:node.name="Bark"
 

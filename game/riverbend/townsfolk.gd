@@ -119,6 +119,9 @@ static func populate(world) -> void:
 		figure.name="Pip"
 		villager.add_child(figure)
 		world.add_child(villager)
+	var memories:=preload("res://riverbend/memories.gd").new()
+	memories.name="Memories"
+	world.add_child(memories)
 
 func _ready() -> void:
 	pattern=profile.id
@@ -184,10 +187,15 @@ func arrived() -> void:
 	pause=rng.randf_range(5.,8.)
 	message.text=here.line
 	var act: String=here.act
+	if act=="guitar" and get_parent().get_node("WorldSettings").weather==2:
+		act="Wonder"
+		message.text="The guitar stays dry today."
 	if act=="guitar":
 		strum=pause+3.
 		pause=strum
 		rig.play_action("guitar",strum)
+		# Dancers follow the guitar instead of bringing their own tune.
+		rig.voice.hold_music(strum)
 		rig.set_expression("happy",strum)
 		if player.position.distance_to(position)<11.:get_parent().games.tune([293.66,369.99,440.,493.88,440.,369.99])
 	elif rig.REACTIONS.has(act):rig.react(act)

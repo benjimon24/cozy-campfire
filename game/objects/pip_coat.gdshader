@@ -5,11 +5,24 @@ shader_type spatial;
 uniform sampler2D coat_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool mantle = false;
 varying vec3 local;
+// Curled wool strokes from art/felt_curls.py. Zero leaves the cloth plain.
+uniform float felt = 0.;
+uniform sampler2D curls : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 across;
+float wool(vec3 p){
+	vec3 side=abs(across);
+	side=pow(side,vec3(4.));
+	side/=side.x+side.y+side.z+.0001;
+	// Two layers at different scales, so the tile never shows.
+	float a=texture(curls,p.zy*1.75).r*side.x+texture(curls,p.xy*1.75).r*side.z+texture(curls,p.xz*1.75).r*side.y;
+	return (a-.5)*2.;
+}
 
 
 #include "res://models/bend.gdshaderinc"
 void vertex() {
 	local = VERTEX;
+	across = NORMAL;
 
  VERTEX=roll_ground(VERTEX,MODEL_MATRIX);
 }
@@ -36,6 +49,10 @@ void fragment() {
 		tuft.y+=.62*sin(local.x*28.+local.y*14.);
 		float fibre=loft(tuft*2.4)*.42+loft(tuft)*.29+loft(tuft*.4)*.15;
 		fur*=1.+fibre*detail;
+	}
+	if (felt > 0.) {
+		float strand=wool(local)*felt;
+		fur*=mix(vec3(1.),strand>0. ? vec3(1.62,1.55,1.48) : vec3(.42,.40,.46),abs(strand));
 	}
 	float sheen=.04+.24*grazing;
 	ALBEDO=fur;

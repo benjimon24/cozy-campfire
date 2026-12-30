@@ -5,8 +5,20 @@ uniform int finish = 0;
 // Replaces the vertex dye when its alpha is above zero.
 uniform vec4 redye : source_color = vec4(0.);
 varying vec3 local;
+// Curled wool strokes from art/felt_curls.py. Zero leaves the cloth plain.
+uniform float felt = 0.;
+uniform sampler2D curls : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 across;
+float wool(vec3 p){
+	vec3 side=abs(across);
+	side=pow(side,vec3(4.));
+	side/=side.x+side.y+side.z+.0001;
+	// Two layers at different scales, so the tile never shows.
+	float a=texture(curls,p.zy*1.75).r*side.x+texture(curls,p.xy*1.75).r*side.z+texture(curls,p.xz*1.75).r*side.y;
+	return (a-.5)*2.;
+}
 #include "res://models/bend.gdshaderinc"
-void vertex() { local = VERTEX;  VERTEX=roll_ground(VERTEX,MODEL_MATRIX);
+void vertex() { local = VERTEX; across = NORMAL;  VERTEX=roll_ground(VERTEX,MODEL_MATRIX);
 }
 float speck(vec2 x) {
 	vec3 v = fract(x.xyx * vec3(.1031,.1030,.0973));
@@ -52,6 +64,12 @@ void fragment() {
 	} else if (finish == 7) {
 		METALLIC = .4;
 		ROUGHNESS = .38;
+	}
+	if (felt > 0.) {
+		float strand = wool(local)*felt;
+		// Light strokes lean warm and dark ones deepen the dye, as wool does.
+		dye *= mix(vec3(1.),strand>0. ? vec3(1.62,1.55,1.48) : vec3(.42,.40,.46),abs(strand));
+		pattern *= .6;
 	}
 	ALBEDO = dye*(1.+pattern*detail);
 }

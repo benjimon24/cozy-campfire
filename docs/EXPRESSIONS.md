@@ -39,7 +39,7 @@ Press **R** for the menu. **Tab** turns the page, **1** to **8** or a click pick
 | | Fluster | Arms flap, feet patter, head shakes | Eyes squeezed shut, blush | Sweat drops |
 | | Scared | Crouches and shivers, paws to the mouth | Wide eyes, wavering mouth | Sweat drops |
 | Blue | Sigh | Breathes in, then sinks | Lowered brows, frown | Puff of breath |
-| | Cry | Paws up to the face, shoulders shake | Eyes squeezed shut, open frown | Tears |
+| | Cry | Paws wipe the eyes, head bowed, shoulders shake | Eyes squeezed shut, open frown | Tears |
 | | Gloom | Head and arms hang | Half-shut eyes, frown | Rain cloud |
 | | Worry | Paws fidget at the mouth, glances about | Raised brows | Sweat drops |
 | | Sorry | Deep bow, paws together | Eyes shut, brows raised | |
@@ -57,7 +57,7 @@ Press **R** for the menu. **Tab** turns the page, **1** to **8** or a click pick
 
 - Read the feeling from the outline alone, before the symbol. The symbol confirms it.
 - Joy closes the eyes into arcs, as on the [sprite sheet](../references/concepts/characters/character-sprite-drafts.png), and uses the whole body.
-- Paws stay outside the head. They reach the chin, not the eyes, because the arms are short.
+- Paws stay outside the head. They reach the chin. Only Cry reaches the eyes: the shoulders come forward and the arms lengthen a little. Bird wings are long already, so they wipe the cheeks.
 - Ears and tails follow the feeling: up and forward for surprise, down for sadness and fear.
 - Symbols stand beside the head as the camera sees it, clear of the ears, and shrink away before the body settles.
 - Birds act with their wings and beaks. Faces without brows gain felt ones for strong feelings only.
@@ -73,7 +73,15 @@ Each villager has spirits from 0 to 1. Company, music, dancing and greetings rai
 - **Greetings.** A wave at first, a happier hello once they know Rabbit, and later a hug. Greet someone again and again and they get the giggles.
 - **Talk.** A line can open with a feeling, as in `[Idea]I keep every spare screw.` The tag is not shown.
 
-Friendship and spirits are not saved yet. They start again when the game is reopened. Pip uses the [older reply gestures](../references/gameplay/social/README.md) and has no spirits.
+Friendship and spirits save by themselves every few seconds and on closing the game. They have their own file, so loading an older island keeps the friendships. Pip uses the [older reply gestures](../references/gameplay/social/README.md) and has no spirits.
+
+## Sounds
+
+Each expression has a short, wordless sound, pitched for the species and quieter with distance. One dance tune plays at a time, and Rowan's guitar comes first. **World settings** turns them off. The sounds are proposals.
+
+## Umbrellas
+
+When it rains every villager puts up an umbrella, each in their own colour, a moment apart, and folds it when the rain stops. The right paw holds it, so expressions use the other arm. Rowan leaves the guitar alone in the wet. The look follows the parasol in [bag-and-shade](../references/concepts/world/bag-and-shade.png). The same umbrella is in the spawn menu, open on the ground. Rabbit has none. [Captures](../references/reviews/expressions.html#umbrellas).
 
 ## Changing it
 
@@ -84,6 +92,10 @@ Friendship and spirits are not saved yet. They start again when the game is reop
 | Closed eyes, blush, tears and how symbols move | [felt_marks.gd](../game/characters/felt_marks.gd) |
 | The shapes themselves | [art/expressions.py](../art/expressions.py), then rebuild |
 | Temperaments, answers and words | [moods.gd](../game/riverbend/moods.gd) |
+| The sounds | [art/expression_sounds.py](../art/expression_sounds.py), then rebuild. Pitch and loudness are in [voice.gd](../game/characters/voice.gd) |
+| What is remembered between sessions | [memories.gd](../game/riverbend/memories.gd) |
+| Umbrella colours and timing | [umbrella.gd](../game/characters/umbrella.gd) |
+| The umbrella's shape | `umbrella` in [art/village_street.py](../art/village_street.py), then rebuild |
 | The menu | [expression_menu.gd](../game/expression_menu.gd) |
 
-After a change run `tests/expressions.gd` and `tests/moods.gd`. Rendered, the first draws a contact sheet for the figures named after `--`. If Rabbit’s look or an expression changes, run `tests/expression_icons.gd` in a window to redraw the menu pictures.
+After a change run `tests/expressions.gd`, `tests/moods.gd`, `tests/memories.gd` and `tests/umbrellas.gd`. Rendered, the first draws a contact sheet for the figures named after `--`. If Rabbit’s look or an expression changes, run `tests/expression_icons.gd` in a window to redraw the menu pictures.

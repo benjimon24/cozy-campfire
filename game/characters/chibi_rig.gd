@@ -16,6 +16,8 @@ const EYE_SIZE = {"bird":1.18,"owl":1.12,"penguin":1.04}
 # Top of the head, where symbols gather.
 const CROWN = {"rabbit":1.84,"penguin":2.02,"sheep":1.96,"dog":1.98,"bear":1.98}
 const FINISH = {"fur":0,"fleece":0,"weave":1,"thread":1,"knit":2,"leather":3,"eye":4,"satin":5,"glint":6,"metal":7,"velvet":8}
+# How strongly the wool strokes show on each cloth. Riverbend villagers only.
+const CURLED = {"mantle":.85,"trim":.85,"fur":.95,"fleece":.7,"weave":.7,"knit":.8,"velvet":.22,"leather":.30}
 const SLOTS = {"Shirt":"shirt","Sleeve":"shirt","Overalls":"suit","Trousers":"bottom","Vest":"vest","Shoes":"shoes","Pack":"back","Scarf":"neck"}
 const ITEMS = {"shirt":["rabbit","pip"],"bottom":["pip"],"vest":["pip",""],"suit":["rabbit",""],"shoes":["rabbit",""],"back":["rabbit",""],"neck":["rabbit","pip",""]}
 var species: String
@@ -40,6 +42,7 @@ var acting := 0.
 var stage := Transform3D.IDENTITY
 var head_pose := Transform3D.IDENTITY
 var marks := preload("res://characters/felt_marks.gd").new()
+var voice := preload("res://characters/voice.gd").new()
 var habits := preload("res://characters/mannerisms.gd").new()
 var time := 0.
 var friend: Node3D
@@ -152,6 +155,7 @@ func install(model: Node3D, kind: String) -> void:
 	for mesh in original:
 		bind_piece(mesh,species)
 	marks.setup(self)
+	sockets.Head.add_child(voice)
 	if species in FOLK:
 		apply_pose(0.)
 		return
@@ -207,6 +211,9 @@ func finish(mesh: MeshInstance3D) -> void:
 		else:
 			cloth.shader=preload("res://objects/pip.gdshader")
 			cloth.set_shader_parameter("finish",FINISH.get(kind,1))
+		if species in FOLK and kind in CURLED:
+			cloth.set_shader_parameter("felt",CURLED[kind])
+			cloth.set_shader_parameter("curls",preload("res://models/folk/felt_curls.png"))
 		mesh.set_surface_override_material(i,cloth)
 
 func bind_piece(mesh: MeshInstance3D, source: String) -> void:
@@ -294,12 +301,14 @@ func react(kind:String):
 	action_time=Expressions.SPAN[kind]
 	duration=action_time
 	set_expression(REACTIONS[kind],duration)
+	voice.perform(kind,species)
 
 # Walking away ends an expression early instead of sliding along in the pose.
 func settle_down():
 	if action_time<=.25 or not REACTIONS.has(action):return
 	action_time=.25
 	remaining=minf(remaining,.25)
+	voice.settle()
 
 func reaction_weight()->float:
 	if action_time<=0. or not REACTIONS.has(action):return 0.
@@ -336,6 +345,22 @@ func play_action(value: String, seconds := .85) -> bool:
 	if value=="eat":set_expression("surprised",seconds*.6)
 	return true
 
+## How firmly the right paw holds an umbrella, from 0 to 1.
+var carry := 0.
+
+# Where that paw holds it, in the figure's rest pose: forward and well out from the cheek.
+func grip() -> Vector3:
+	return Vector3(origins.PawR)+Vector3(.74,-.04,-.67).normalized()*Vector3(PALM.get(species,Vector3(.168,-.30,-.12))).length()*1.05
+
+func hold_up(arm: Node3D, shoulder: Vector3) -> void:
+	if carry<=0.:return
+	var chest: Basis=delta_from("Body").basis
+	var rest: Vector3=PALM.get(species,Vector3(.168,-.30,-.12))
+	var line: Vector3=chest*(grip()-Vector3(origins.PawR))
+	arm.position=arm.position.lerp(shoulder,carry)
+	arm.basis=arm.basis.orthonormalized().slerp(Basis(Quaternion(rest.normalized(),line.normalized())),carry)
+	arm.set_meta("stretch",lerpf(float(arm.get_meta("stretch",1.)),1.05,carry))
+
 func gesture(arm: Node3D, right: bool) -> void:
 	if action_time<=0.:return
 	var amount := sin(PI*clampf(action_time/duration,0.,1.))
@@ -355,9 +380,19 @@ func gesture(arm: Node3D, right: bool) -> void:
 			rest.x*=sign_x
 			var closing:float=act.get("closing",1.)
 			var shift:=Vector3(-.05*sign_x,0,-.10)*closing
-			var line:Vector3=chest*goal-(arm.position+chest.basis*shift)
+			var to:=chest*goal
+			var limit:=1.30
+			if act.has("wipe"):
+				# Short arms: lift the shoulder under the bowed head, then stretch.
+				var eye:Vector3=marks.layout()["eye%d"%int(sign_x)].origin+Vector3(joints.Head)
+				var rub:Vector3=act.wipe
+				to=delta_from("Head")*(eye+Vector3(rub.x*sign_x,rub.y,rub.z))
+				shift=Vector3(-.04*sign_x,.13,-.17)
+				# Bird wings are long already.
+				limit=1.62 if species!="bird" else .95
+			var line:Vector3=to-(arm.position+chest.basis*shift)
 			var aimed:=Basis(Quaternion(rest.normalized(),line.normalized()))
-			stretch=lerpf(1.,clampf(line.length()/rest.length(),.82,1.30),closing)
+			stretch=lerpf(1.,clampf(line.length()/rest.length(),.82,limit),closing)
 			arm.position+=chest.basis*shift*acting
 			free=(chest.basis*free).orthonormalized().slerp(aimed,closing) if closing<1. else aimed
 		arm.basis=arm.basis.orthonormalized().slerp(free,acting)

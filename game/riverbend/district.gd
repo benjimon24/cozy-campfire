@@ -203,7 +203,7 @@ const STREET:=[
 	["rope_rail",122.4,-19.32,0.],["rope_rail",124.8,-19.32,0.],["little_pine",120.6,-24.6,0.],
 ]
 
-const CLOCK:=Vector3(97,4.42,-9.2)
+const CLOCK:=Vector3(97,4.35,-9.2)
 const BOARD:=Vector3(92,0,-6.2)
 const FOUNTAIN:=Vector3(94,0,3.4)
 
@@ -264,6 +264,8 @@ func furnish(world):
 	clear_air(world)
 	# Nothing past the far shore needs a shadow. A shorter range also sharpens near ones.
 	world.get_node("Sun").directional_shadow_max_distance=60.
+	# The flat water has nothing beneath it worth shading.
+	river.get_node("Water").cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	fit_window()
 	get_viewport().size_changed.connect(fit_window)

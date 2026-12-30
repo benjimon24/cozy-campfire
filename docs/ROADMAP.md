@@ -29,9 +29,9 @@ The layout is playable in its own scene, game/riverbend/riverbend.tscn. Open it 
 - **Editable.** Every village building and prop is in the spawn menu and can be moved, turned, copied, deleted, undone and saved. See the [editor guide](WORLD-EDITOR.md#objects).
 - **Dressed.** The bank has rocks, foam and overhanging turf. Lamps, fences, flower beds, carts, signs, bunting and bushes line the streets. The user approved the signpost, lane sign and harvest wagon on 2026-12-30. An arched timber bridge crosses the channel, with room to swim beneath it, and shoals of fish circle near the banks. [Shore and street review](../references/reviews/riverbend-street.html).
 - **Lived in.** Ten villagers from the sprite sheet work the stalls, bake, sew, deliver, garden, draw maps, mend things and play music. They greet each other, talk to Rabbit and rest at night. [Townsfolk review](../references/reviews/townsfolk.html).
-- **Expressive.** Rabbit, Pip and every villager share forty expressions. Villagers have moods, answer Rabbit, join dances and react to weather. Friendship and moods are not saved yet. [Guide](EXPRESSIONS.md), [review](../references/reviews/expressions.html).
+- **Expressive.** Rabbit, Pip and every villager share forty expressions. Villagers have moods, answer Rabbit, join dances, react to weather and carry umbrellas in the rain. Expressions have sounds. Friendship and moods are saved. [Guide](EXPRESSIONS.md), [review](../references/reviews/expressions.html).
 - **Next.** Not chosen.
-- **Open.** The horizon bend warps deep buildings. Carts do not move, so only widths were checked. The ramps and lane are now 2.6 m clear at their narrowest. At 1080p on an M1 Pro the square, shops and lane take 13.3 to 15.6 ms of GPU time from the normal and high cameras, under the 16.7 ms for sixty frames a second. There is little room to spare.
+- **Open.** The horizon bend warps deep buildings. Carts do not move, so only widths were checked. The ramps and lane are now 2.6 m clear at their narrowest. At 1080p on an M1 Pro the square, shops and lane take 13.1 to 15.5 ms of GPU time from the normal and high cameras, under the 16.7 ms for sixty frames a second. There is little room to spare.
 
 The studies are proposals. Additional biome studies are concepts, not playable districts.
 

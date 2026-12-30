@@ -407,3 +407,46 @@ def bunting():
             normals.append([V((0, 0, 1))] * 5)
         k.slab(rows, normals, .024, CLOTHS[i % 5], FELT)
     return k
+
+
+def umbrella():
+    """Felt umbrella left open to dry. Villagers carry the same model upright.
+
+    The canopy follows the beach parasol in references/concepts/world/bag-and-shade.png.
+    game/characters/umbrella.gd undoes LEAN and FOOT to stand it up.
+    """
+    k = Kit("Umbrella", 340)
+    LEAN, FOOT = math.radians(53.5), V((0, .05, -.68))
+    turn = spin(V((1, 0, 0)), LEAN)
+    put = lambda p: FOOT + turn @ V(p)
+    PANELS, TOP = 8, 1.74
+
+    def cloth(a, t, lift=0.):
+        # Cloth dips between ribs and ends in one round scallop per panel.
+        between = abs(math.sin(a * PANELS / 2))
+        wide = 1.04 * t * (1 - .035 * between * t)
+        low = .44 * t ** 1.75 + .05 * between * t * (1 - t) * 2 + .10 * math.sqrt(between) * max(0, (t - .82) / .18) ** 1.4
+        return V((math.sin(a) * wide, TOP - low + lift, math.cos(a) * wide))
+
+    for i in range(PANELS):
+        a0, a1 = math.tau * i / PANELS, math.tau * (i + 1) / PANELS
+        color = "d4665a" if i % 2 == 0 else "f6e6c6"
+        rows = [[put(cloth(a0 + (a1 - a0) * j / 10, .02 + .98 * r / 12, lift)) for j in range(11)] for r in range(13) for lift in (0.,)]
+        under = [[put(cloth(a0 + (a1 - a0) * j / 10, .02 + .98 * r / 12, -.026)) for j in range(11)] for r in range(12, -1, -1)]
+        k.grid(rows + under, color, FELT)
+        # Raised running stitch above the scallop, then a rolled hem.
+        for j in range(6):
+            b0 = a0 + (a1 - a0) * (j + .22) / 6
+            b1 = a0 + (a1 - a0) * (j + .74) / 6
+            k.tube([put(cloth(b0 + (b1 - b0) * q / 2, .885, .008)) for q in range(3)], .0085, "e9b96a", FELT, 6)
+        k.tube([put(cloth(a0, .06 + .94 * q / 9, -.036)) for q in range(10)], .012, "9c6a42", PLAIN, 6)
+        k.tube([put(cloth(a0, .50, -.036)), put((0, 1.22, 0))], .010, "9c6a42", PLAIN, 6)
+        k.ball(put(cloth(a0, 1.0, -.012)), .026, "9c6a42", PLAIN, (1, 1, 1), 8)
+    k.tube([put(cloth(math.tau * i / 96, 1., -.013)) for i in range(97)], .020, "e9b96a", FELT, 7)
+    # Pole, crook handle and an acorn on top, like the bell tower's.
+    k.tube([put((0, y, 0)) for y in (.10, .5, .9, 1.3, 1.70)], .027, OAK[0], UPRIGHT, 10)
+    k.tube([put((0, .30, 0)), put((0, .14, 0))] + [put((0, .10 - .085 * math.sin(math.pi * q / 8), .085 - .085 * math.cos(math.pi * q / 8))) for q in range(9)], .036, HONEY[1], WOOD, 10)
+    k.lathe(put((0, 1.20, 0)), [(0, -.03), (.045, -.03), (.045, .03), (0, .03)], HONEY[0], WOOD, 12, turn)
+    k.lathe(put((0, TOP - .01, 0)), [(0, .0), (.075, .0), (.06, .035), (0, .04)], HONEY[2], WOOD, 14, turn)
+    k.lathe(put((0, TOP + .02, 0)), [(0, 0), (.046, .01), (.052, .035), (.040, .07), (.012, .098), (.008, .12), (0, .122)], HONEY[1], PLAIN, 12, turn)
+    return k

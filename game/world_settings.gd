@@ -34,6 +34,7 @@ var rain := CPUParticles3D.new()
 var snow := CPUParticles3D.new()
 @onready var world := get_parent()
 @onready var camp = world.get_node("Campfire")
+const VOICE := preload("res://characters/voice.gd")
 @onready var environment: Environment = world.get_node("Day").environment
 @onready var notebook = world.get_node("Builder")
 
@@ -112,6 +113,7 @@ func _ready() -> void:
 	section("Time of day","time",TIMES+["Auto"],3)
 	section("Season","season",SEASONS,2)
 	section("Weather","weather",WEATHER+["Auto"],3)
+	section("Expression sounds","sound",["On","Off"],2)
 	column.add_child(button("Controls",show_controls))
 	content.add_child(controls)
 	controls.hide()
@@ -214,6 +216,7 @@ func choose(key: String,index: int) -> void:
 				time = index
 				camp.dusk = time!=0
 		"season": season = index
+		"sound": VOICE.on = index==0
 		"weather":
 			weather_auto = index==WEATHER.size()
 			if not weather_auto:
@@ -224,7 +227,7 @@ func choose(key: String,index: int) -> void:
 
 func refresh_buttons() -> void:
 	for key in groups:
-		var active := (TIMES.size() if time_auto else time) if key=="time" else (season if key=="season" else (WEATHER.size() if weather_auto else weather))
+		var active := (TIMES.size() if time_auto else time) if key=="time" else (season if key=="season" else (int(not VOICE.on) if key=="sound" else (WEATHER.size() if weather_auto else weather)))
 		for i in groups[key].size():
 			groups[key][i].set_pressed_no_signal(i==active)
 

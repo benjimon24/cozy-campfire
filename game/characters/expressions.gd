@@ -84,8 +84,9 @@ static func pose(kind:String,t:float,span:float)->Dictionary:
 			o.rise=.02*sin(minf(t/.55,1.)*PI*.5)*(1.-out)-.035*out;o.lean=.06*(1.-out)-.16*out;o.nod=.10*(1.-out)-.34*out
 			o.arm_l=Vector3(.34*out,0,.04);o.arm_r=o.arm_l;o.ears=.42*out
 		"Cry":
-			o.reach_l=Vector3(.165,1.075,-.545)+Vector3(.012*sin(t*9.),.012*cos(t*9.),0);o.reach_r=o.reach_l
-			o.lean=-.13;o.nod=-.10+.05*sin(t*15.);o.rise=-.03+.010*sin(t*15.);o.roll=.05*sin(t*4.);o.ears=.52
+			# Paws rub in small circles just under the squeezed eyes. The head bows to meet them.
+			o.reach_l=Vector3(.165,1.075,-.545);o.reach_r=o.reach_l;o.wipe=Vector3(.045+.018*sin(t*9.),-.085+.022*cos(t*9.),-.075)
+			o.lean=-.12;o.nod=-.30+.05*sin(t*15.);o.rise=-.03+.010*sin(t*15.);o.roll=.05*sin(t*4.);o.ears=.52
 		"Gloom":
 			o.lean=-.21;o.nod=-.40;o.rise=-.055;o.arm_l=Vector3(.52,0,.02);o.arm_r=o.arm_l;o.side=.012*sin(t*2.);o.ears=.60
 		"Worry":

@@ -15,7 +15,7 @@ def paint_mask(lon,z,at,wide,top,low,fray,edge=.05):
 def feathered_coat(lon,z,fray):
     angle=np.abs(lon)
     if who=='bird':
-        blue,pale,white,straw,gold=tones('6b86ae','8fa6c6','f8ebdf','f6dda2','fbc143')
+        blue,pale,white,straw,gold=tones('6b86ae','8fa6c6','f8ebdf','f6dda2','f9b535')
         dye=blend(ground(z.shape,'6b86ae','6b86ae'),pale,gauss((z-1.62)/.13)*.45)
         mask=paint_mask(lon,z,.56,.52,1.700,.50,fray)
         dye=blend(dye,white,mask)
@@ -75,10 +75,13 @@ def beak(zc,w=.128,up=.105,reach=.170,gape=.72):
     def pose(kind,which,s,a,grow=1.):
         gap,thin,long,sag=dict(open=(gape,1.,1.,0.),Closed=(.035,1.,1.,0.),Frown=(.035,.96,.94,1.),Round=(gape*.62,.70,.92,0.))[kind]
         c,q=cos(a),sin(a);k=max(0,s)
+        # An open bill also tips its upper half, as on the sheet.
+        tip=.20 if kind=='open' else (.10 if kind=='Round' else 0.)
         if which=='upper':
             W=w*max(0,1-k**2.4)**.6
             x=W*c;y=reach*s;z=(up*max(0,1-k*k)**.55*q if q>0 else .020*q*(1-s))-.052*k*k
             if q<-.12:x*=.86
+            z+=tip*max(0,y)
         else:
             W=.90*w*max(0,1-k**2.6)**.58;H=.098*max(0,1-k**2)**.5
             x=W*c;y=reach*.86*s;z=H*q if q<=0 else -.082*q*max(0,1-k**3)
@@ -117,7 +120,7 @@ def beak(zc,w=.128,up=.105,reach=.170,gape=.72):
     base=[]
     for i in range(1,8):
         b=pi*(i/8-.5)
-        base.append([(.525*w*cos(b)*cos(TAU*j/18),.082+.066*cos(b)*sin(TAU*j/18),-.050*w/.16+.026*sin(b)) for j in range(18)])
+        base.append([(.525*w*cos(b)*cos(TAU*j/18),(.080+.066*cos(b)*sin(TAU*j/18))*reach/.195,-.031*w/.16+.030*w/.16*sin(b)) for j in range(18)])
     ob=surface('Tongue | coral',[[lay('open',p) for p in row] for row in base],'tongue')
     for kind in ('Closed','Frown','Round'):
         field=ob.data.attributes.new('rig_'+kind,'FLOAT_VECTOR','POINT')
@@ -140,7 +143,7 @@ def toes(s,x,color,claw=None,leg=.045,long=.150,wide=.046,high=.24,spread=.42):
 
 if who=='bird':
     part='Head'
-    beak(1.415,.160,.100,.195,1.12)
+    beak(1.415,.162,.108,.200,1.20)
     feather('Crest | tall lobe',[(.02,-.10,1.79),(.06,-.17,1.93),(.12,-.30,2.02)],.082,.068,'fur')
     feather('Crest | low lobe',[(.05,-.16,1.77),(.12,-.31,1.86),(.20,-.47,1.89)],.076,.064,'fur')
     for s,side in ((-1,'L'),(1,'R')):
@@ -155,7 +158,7 @@ if who=='bird':
         mid=.74+2.05*max(0,.98-z)
         if z<.262+.02*sin(a*3)+fray*.5:return 'f8dcba'
         if a<mid-.20+fray:return 'f9e0c2'
-        if a<mid+.27+fray:return 'f8bd42'
+        if a<mid+.27+fray:return 'f6b133'
         return '6b86ae'
     tint(egg('Belly | felt',rows),coat)
     # Bandana: a rolled band, and one square folded to a point at the front.
@@ -178,10 +181,10 @@ if who=='bird':
         part='Paw'+side
         # A folded wing: rounded shoulder, three soft tips swept back.
         oval('Wing | shoulder',(s*.575,.040,.745),(.118,.250,.215),'wing',(0,0,s*-.10),n=26)
-        for z0,z1,y1,wide,color in ((.825,.870,-.375,.112,'wing'),(.740,.725,-.410,.112,'tip'),(.655,.590,-.320,.104,'tip')):
-            feather('Wing | tip feather',[(s*.570,.05,z0),(s*.600,-.15,(z0+z1)/2-.01),(s*.575,y1,z1)],wide,.070,color)
-        for z0,z1,y1 in ((.785,.795,-.22),(.70,.660,-.21)):
-            feather('Wing | cover',[(s*.625,.08,z0),(s*.680,-.06,(z0+z1)/2),(s*.660,y1,z1)],.092,.036,'wing')
+        for z0,z1,y1,wide,color in ((.800,.850,-.520,.118,'wing'),(.720,.690,-.440,.116,'tip'),(.640,.560,-.310,.104,'tip')):
+            feather('Wing | tip feather',[(s*.570,.05,z0),(s*.625,-.17,(z0+z1)/2-.01),(s*.600,y1,z1)],wide,.066,color)
+        for z0,z1,y1 in ((.790,.810,-.330),(.690,.660,-.240)):
+            feather('Wing | cover',[(s*.560,.10,z0),(s*.665,-.06,(z0+z1)/2),(s*.655,y1,z1)],.098,.042,'wing')
     part='Tail'
     for x,y,z,b in ((.30,-1.04,1.22,.52),(.42,-1.14,.82,.45),(.30,-.92,.46,.38)):
         feather('Tail | feather',[(.02,-.30,b),(.09,-.60,b+(z-b)*.36),(x,y,z)],.172,.088,'fur')
@@ -253,7 +256,7 @@ elif who=='penguin':
     button(skin(0,.815,.022),.024)
     # Thick twisted scarf, knotted at the front with its tail behind.
     for k in range(3):
-        tube('Scarf | twist',lambda t:V(((.350+.030*cos(TAU*(2*t+k/3)))*sin(TAU*t),(.285+.030*cos(TAU*(2*t+k/3)))*cos(TAU*t)+.015,.955+.036*sin(TAU*(2*t+k/3))-.030*cos(TAU*t))),(.056,.056),'scarf' if k else 'crease',84,10,(0,0,1),loop=True)
+        tube('Scarf | twist',lambda t:V(((.355+.044*cos(TAU*(3*t+k/3)))*sin(TAU*t),(.290+.044*cos(TAU*(3*t+k/3)))*cos(TAU*t)+.015,.955+.050*sin(TAU*(3*t+k/3))-.030*cos(TAU*t))),(.050,.050),'scarf' if k else 'crease',132,10,(0,0,1),loop=True)
     oval('Scarf | knot',(-.055,.372,.905),(.092,.074,.104),'scarf',(.1,.15,.15),n=18)
     for x in (-.092,-.050):tube('Scarf | knot fold',lambda t:V((x+.05*t,.415+.026*sin(pi*t),.990-.15*t)),lambda t:.008+.012*rr(t),'crease',9,7)
     for k,(dx,dz) in enumerate(((0,0),(.075,.05))):
@@ -285,7 +288,7 @@ else:
             n=(skull(s*a+.02,z)-skull(s*a-.02,z)).cross(skull(s*a,z+.02)-skull(s*a,z-.02)).normalized()
             if n.y<0 and abs(a)<1.3:n=-n
             if n.dot(V((p.x,p.y,0)))<0:n=-n
-            tube('Mask | feather',lambda u:p.lerp(q,u)+n*(.010+.030*sin(pi*u*.8)),lambda u:(.020*(1-u)**.5+.003,.004+.078*sin(pi*min(1,.30+u*.70))**.8),'tawny' if i%2 else 'amber',14,12,n)
+            tube('Mask | feather',lambda u:p.lerp(q,u)+n*(.010+.022*sin(pi*u*.8)+(.028 if z<1.62 else .012)*u*u),lambda u:(.020*(1-u)**.5+.003,.004+.078*sin(pi*min(1,.30+u*.70))**.8),'tawny' if i%2 else 'amber',14,12,n)
     for s,side in ((-1,'L'),(1,'R')):
         part='Boot'+side
         toes(s,s*.185,'foot','claw',.072,.165,.064,spread=.46)
@@ -317,12 +320,12 @@ else:
     tube('Cape | hem roll',lambda u:cape(u,1.,.0),.016,'fold',90,7,(0,0,1))
     count=30
     for j in range(count):
-        a,b=(j+.10)/count,(j+.84)/count
-        tube('Cape | gold dash',lambda t:cape(a+(b-a)*t,.875,.016),(.034,.006),'gold',4,7,(0,0,1),level=0)
+        a,b=(j+.06)/count,(j+.90)/count
+        tube('Cape | gold dash',lambda t:cape(a+(b-a)*t,.875,.010),(.036,.004),'gold',4,7,(0,0,1),level=0)
     for s in (0,1):
         for j in range(6):
             t0=.18+.115*j
-            tube('Cape | front dash',lambda t:cape(abs(s-.018),t0+.085*t,.016),(.012,.026),'gold',3,7,level=0)
+            tube('Cape | front dash',lambda t:cape(abs(s-.018),t0+.098*t,.010),(.005,.028),'gold',3,7,level=0)
     leafy(lambda u,v:cape(.175+u*.34-v*.10,.50-v*1.40,.016),.250,'gold',2)
     leafy(lambda u,v:cape(.825+u*.34+v*.10,.50-v*1.40,.016),.250,'gold',2)
     path=curve([(.045,.335,.905),(.20,.330,.955),(.36,.17,1.005),(.385,-.06,1.02),(.24,-.29,1.02),(0,-.355,1.02),(-.24,-.29,1.02),(-.385,-.06,1.02),(-.36,.17,1.005),(-.20,.330,.955),(-.045,.335,.905)])

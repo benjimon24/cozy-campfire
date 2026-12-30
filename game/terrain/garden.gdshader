@@ -8,9 +8,12 @@ uniform vec3 tint=vec3(1.);
 uniform int mode=0;
 varying vec3 p;
 float hash(vec2 a){return fract(sin(dot(mod(a,100.),vec2(41.3,289.1)))*4375.17);}
+// The same random lattice, baked by tests/noise_bake.gd. One filtered read
+// replaces four sines per call, and the ground calls this many times a pixel.
+global uniform sampler2D ground_noise : filter_linear,repeat_enable;
 float noise(vec2 v){
  vec2 i=floor(v), f=smoothstep(vec2(0.),vec2(1.),fract(v));
- return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+ return textureLod(ground_noise,(mod(i,100.)+f+.5)*.01,0.).r;
 }
 #include "res://terrain/stitch.gdshaderinc"
 void vertex(){

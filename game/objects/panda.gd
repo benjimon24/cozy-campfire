@@ -12,6 +12,7 @@ const STOPS := [Vector3(11,0,.17),Vector3(14,0,.46),Vector3(16,0,-.54),Vector3(1
 const Motion = preload("res://characters/motion.gd")
 const Rig = preload("res://characters/chibi_rig.gd")
 var rig: Rig
+var umbrella: Node3D
 var villager_name := "Pip"
 # Figure built on the shared rig. Empty keeps the older rigid model.
 var pattern := ""
@@ -81,6 +82,7 @@ func _ready() -> void:
 		rig=Rig.new()
 		rig.install(model,pattern)
 		rig.friend=player
+		raise_umbrella()
 		return
 	for part in model.get_children():
 		for index in part.mesh.get_surface_count():
@@ -101,6 +103,11 @@ func _ready() -> void:
 			mat.set_shader_parameter("painted_coat",code=="fffefd")
 			mat.set_shader_parameter("fur",code not in ["e99c29","438781","388681","ffc04a"])
 			part.set_surface_override_material(index,mat)
+	raise_umbrella()
+
+func raise_umbrella() -> void:
+	umbrella=preload("res://characters/umbrella.gd").new()
+	umbrella.setup(self)
 
 func configure_navigation() -> void:
 	nav.region = Rect2i(0,0,82,25)
@@ -405,7 +412,7 @@ func _physics_process(delta: float) -> void:
 	var step := Vector3.ZERO
 	bubble.text = message.text
 	bubble.visible = message.text != ""
-	bubble.position.y=1.86+seat_amount*(.7 if routine=="Terrace walk" else .0)
+	bubble.position.y=1.86+seat_amount*(.7 if routine=="Terrace walk" else .0)+(.74*umbrella.open if umbrella else 0.)
 	if is_instance_valid(seat):
 		seat_timer -= delta
 		seat_amount = move_toward(seat_amount,1. if seat_timer>0. else 0.,delta*2.22)

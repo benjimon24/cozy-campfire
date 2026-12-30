@@ -93,6 +93,6 @@ Median of a 13-pixel square in the reference, lighting included. They are what t
 
 Do not use the current game as the target for these. Compare with the art.
 
-- Figures carry sparse loose fibres. The sheet shows dense, matted felt on fur and cloth.
+- Villagers have a matted felt texture, fainter than the sheet. Rabbit and Pip still have only sparse loose fibres.
 - Heads are a little narrower than the sheet, and trousers are boxier.
 - The Riverbend bank is lower than the studies because both islands share one water level.

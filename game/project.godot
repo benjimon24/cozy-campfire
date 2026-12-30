@@ -251,3 +251,7 @@ weather_mix={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+ground_noise={
+"type": "sampler2D",
+"value": "res://terrain/ground_noise.exr"
+}
