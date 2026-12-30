@@ -24,7 +24,7 @@ Meadow planting is decorative. Generate it from stable world positions in game/t
 
 ## 4. Timber stairs and dimensional paths — playable
 
-[Compare the Godot renders](../references/reviews/timber.html). New stair flights have eight solid treads, four rounded posts, inset fasteners, grain and sawn end rings. Use closed timber foundations under both stair types. Reserve fieldstone for the surrounding cliffs and grass ramps. The original garden keeps its Blender treads and rope rails.
+[Compare the Godot renders](../references/reviews/timber.html) and the [second pass on stairs](../references/reviews/stairs.html). New stair flights have five thick stacked blocks, four rounded posts, inset fasteners, grain and sawn end rings. Use closed timber foundations under both stair types. Reserve fieldstone for the surrounding cliffs and grass ramps. The original garden keeps its Blender treads and rope rails.
 
 Cobble cells follow the editor’s half-metre grid. Partial stones fit diagonal edges. The relief is visual and traversal remains smooth. Placing stairs hides existing painted finishes beneath them until removal. Test with game/tests/cliff_returns.gd and game/tests/paving.gd.
 

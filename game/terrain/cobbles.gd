@@ -25,8 +25,10 @@ func pave(tool:SurfaceTool,bank,at:Vector3,mask:int,raised:bool):
 					break
 			if interior:
 				corners[i]+=Vector3(.084*sin(k.y*4.2+k.x*.72),0,.047*sin(k.x*3.1+k.y*1.76))
-		stone(tool,bank,corners,raised)
+		stone(tool,bank,bank.clear_stairs(key,corners),raised)
 		return
+	corners=bank.clear_stairs(key,corners)
+	var middle:Vector3=(corners[0]+corners[2])*.5
 	# Merge neighbouring triangular sectors into a single half-stone.
 	for i in 4:
 		if not mask&(1<<i) or mask&(1<<((i+3)%4)):continue
@@ -34,8 +36,8 @@ func pave(tool:SurfaceTool,bank,at:Vector3,mask:int,raised:bool):
 		if mask&(1<<j):
 			stone(tool,bank,[corners[i],corners[j],corners[(i+2)%4]],raised)
 			if mask&(1<<((i+2)%4)):
-				stone(tool,bank,[corners[(i+2)%4],corners[(i+3)%4],at+Vector3(.25,0,.25)],raised)
-		else:stone(tool,bank,[corners[i],corners[j],at+Vector3(.25,0,.25)],raised)
+				stone(tool,bank,[corners[(i+2)%4],corners[(i+3)%4],middle],raised)
+		else:stone(tool,bank,[corners[i],corners[j],middle],raised)
 
 func stone(tool:SurfaceTool,bank,polygon:Array,raised:bool):
 	var center:=Vector3.ZERO

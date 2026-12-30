@@ -603,7 +603,7 @@ func slope(p:Vector3,dx:Vector3,dz:Vector3,stairs:bool,authored:=false):
 	var bottom:=p-Vector3.UP*.12
 	if stairs:
 		sides(bottom,dx,dz,.12,RISE+.12,27)
-		top(p-up*.059,dx,dz+up,27)
+		top(p-up*.12,dx,dz+up,27)
 		if not authored:joinery.flight(st,p,dx,dz,up)
 		return
 	sides(bottom,dx,dz,.12,RISE+.12,9)
@@ -652,7 +652,7 @@ var path_nodes:={}
 func garden_path(at:Vector3)->bool:
 	var v:Vector3=at-river.garden.ORIGIN
 	if river.garden.connector(v):return false
-	var d:=absf(v.x-clampf((v.z-4.)*.79-5.,-5.,-2.))
+	var d:=absf(v.x-clampf((v.z-4.6)*.79-5.,-5.,-2.))
 	if v.z<0.:d=Vector2(v.x+5.,v.z).length()*.65
 	if v.x> -3.4 and v.x<6.2 and v.z>3.94:
 		d=minf(d,absf(v.z-5.84+.054*(v.x-1.)*(v.x-1.))*1.24)
@@ -704,6 +704,24 @@ func authored_slopes():
 		slope_shape(foot,Vector3.LEFT*3.,Vector3.FORWARD*4.)
 		slope(foot,Vector3.LEFT*3.,Vector3.FORWARD*4.,x<0,true)
 	finish_chunk()
+
+# Keep path stones clear of the bottom step, posts and top landing.
+func clear_stairs(key:Vector2i,points:Array)->Array:
+	var at:=center(key)*.5
+	var k:=cell(at)
+	var frame:=[]
+	if anchors.has(k) and links[anchors[k]]>=4:frame=slope_frame(anchors[k])
+	else:
+		var q:Vector3=at-river.garden.ORIGIN
+		if absf(q.x+5.)<2. and q.z>-1. and q.z<5.:frame=[river.garden.ORIGIN+Vector3(-3.5,0,4),Vector3.LEFT*3.,Vector3.FORWARD*4.]
+	if frame.is_empty():return points
+	var ahead:Vector3=frame[2].normalized()
+	var length:float=frame[2].length()
+	for i in points.size():
+		var reach:float=(points[i]-frame[0]).dot(ahead)
+		if reach<length*.5:points[i]-=ahead*maxf(0.,reach+.17)
+		else:points[i]+=ahead*maxf(0.,length+.1-reach)
+	return points
 
 # A placed connector starts at the low outside corner of its anchor cell.
 func slope_frame(k:Vector2i)->Array:

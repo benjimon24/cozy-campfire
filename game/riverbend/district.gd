@@ -140,10 +140,10 @@ func paving(p:Vector3)->int:
 	if p.x>121.6 and p.x<122.8 and p.z> -8. and p.z<0.:return 3
 	# Lantern Lane
 	if p.z< -17.8 and p.z> -20. and p.x>88. and p.x<116.:return 3
-	if p.x>88. and p.x<90. and p.z< -12. and p.z> -20.:return 3
+	if p.x>88. and p.x<90. and p.z< -11. and p.z> -20.:return 3
 	if p.x>110. and p.x<114. and p.z< -13. and p.z> -20.:return 3
 	if p.x>114. and p.x<116. and p.z< -18. and p.z> -22.:return 3
-	if p.x>119. and p.x<126. and p.z> -21. and p.z< -20.:return 3
+	if p.x>119. and p.x<126. and p.z> -22. and p.z< -20.:return 3
 	return 0
 
 func paint(color:String,finish:=0)->ShaderMaterial:

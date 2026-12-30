@@ -1,6 +1,7 @@
 extends RefCounted
 ## Decorative geometry only. Local grain coordinates follow each board.
 const UP:=Vector3.UP
+const STEPS:=5
 var st:SurfaceTool
 var dye:=0.
 var kind:=22
@@ -86,12 +87,16 @@ func flight(tool:SurfaceTool,p:Vector3,dx:Vector3,dz:Vector3,rise:Vector3):
 	st=tool
 	var run:=dz+rise
 	var side:=dx.normalized()
-	for i in 8:
-		var mid:Vector3=p+dx*.5+run*((i+.5)/8.)
-		var tone:=fposmod(.31+i*.618,1.)
-		plank(mid-UP*.11,dx-side*.074,dz/8.+dz.normalized()*.018,.22,tone)
+	# Stacked blocks, each nearly as thick as its rise. Feet follow the smooth
+	# incline, so the tops sit slightly above it.
+	var rise_each:=rise.y/STEPS
+	var ahead:=dz.normalized()
+	for i in STEPS:
+		var mid:Vector3=p+dx*.5+run*((i+.5)/STEPS)+UP*.045
+		var tone:=.14+.36*fposmod(.31+i*.618,1.)
+		plank(mid-UP*(rise_each*.5-.007),dx-side*(.074+.02*(i%2)),dz/STEPS+ahead*.05,rise_each-.014,tone)
 		for sign_x in [-1.,1.]:
-			roundwood(mid+side*sign_x*.758-UP*.005,.016,.024,.5,true)
+			roundwood(mid+side*sign_x*.758+ahead*.06*sign_x-UP*.005,.016,.026,.5,true)
 	for index in 2:
 		var out:=side*(1. if index else -1.)
 		var edge:=p+dx*index-out*.054
@@ -100,7 +105,7 @@ func flight(tool:SurfaceTool,p:Vector3,dx:Vector3,dz:Vector3,rise:Vector3):
 		plank(foot+dz*.53+UP*.067,dz*.86,out*.095,.135,.16)
 		var brace:=dz*.453-UP*.614
 		plank(foot+dz*.695+UP*.425,brace,out*.113,.139,.44)
-		plank(edge+run*.5+UP*.038,run,side*.194,.225,.22)
+		plank(edge+run*.5+UP*.1,run,side*.194,.27,.22)
 		for t in [.042,.958]:
-			roundwood(edge+dz*t-UP*(.05+p.y),.58+rise.y*t+p.y,.156,.4+t*.45)
+			roundwood(edge+dz*t-UP*(.05+p.y),.58+rise.y*t+p.y,.18,.4+t*.45)
 	st=null

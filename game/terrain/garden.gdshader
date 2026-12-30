@@ -28,7 +28,7 @@ void fragment(){
  if(mode==0 || mode==3){
   float ink=texture(paint,(v+vec2(10,8))/vec2(20,16)).r;
   int k=(mode==3 && UV.x>.5)?int(round(UV.x)):int(round(ink*255.));
-  float dist=abs(v.x-clamp((v.y-4.)*.79-5.,-5.,-2.));
+  float dist=abs(v.x-clamp((v.y-4.6)*.79-5.,-5.,-2.));
   if(v.y<0.)dist=length(v-vec2(-5.,0.))*.65;
   float spur=abs(v.y-(5.84-.054*(v.x-1.)*(v.x-1.)));
   if(v.x> -3.4 && v.x<6.2 && v.y>3.94)dist=min(dist,spur*1.24);
@@ -42,21 +42,25 @@ void fragment(){
    float ring=length(UV2+vec2(.018,-.013))*426.+noise(UV2*34.)*3.;
    c=vec3(.70,.387,.155)*(.87+.25*sin(ring)+.12*sin(.47*ring));
   }else if(k==25){
-   c=vec3(.157,.102,.057);
+   c=vec3(.43,.40,.35);
   }else if(k==22 || k==23 || k==27){
    vec2 wood=UV2;
    if(k==27)wood=vec2(p.x+p.z,p.y);
    if(k==23)wood.y=p.x*.74+p.z;
    float knot=length((wood-vec2(.66-UV.y*1.3,.08+.105*UV.y))*vec2(.41,1.));
    float lines=wood.y*134.+noise(wood*vec2(3.,9.))*5.+sin(wood.x*7.+UV.y*11.)*.78+4.*exp(-knot*14.);
-   c=mix(vec3(.263,.095,.027),vec3(.588,.27,.081),UV.y);
+   c=mix(vec3(.225,.068,.016),vec3(.57,.235,.064),UV.y);
    if(k==23)c*=.75;
    c*=.91+.143*sin(lines)+.084*sin(2.3*lines)+.38*(noise(wood*vec2(4.,77.))-.5);
+   // A few long dark checks along the grain.
+   c*=1.-.5*smoothstep(.70,.86,noise(wood*vec2(2.3,31.)+UV.y*40.));
    if(k==22)c*=(.48+.52*smoothstep(.008,.049,knot))*(.96+.14*sin(knot*244.)*exp(-knot*17.));
    if(k==27){
     float row=fract(p.y*5.);
-    c=vec3(.304,.124,.043)*(.78+.18*sin(lines)+.28*hash(vec2(floor(p.y*5.),0.))+.42*(noise(wood*vec2(3.,58.))-.5));
+    c=vec3(.40,.155,.045)*(.82+.18*sin(lines)+.28*hash(vec2(floor(p.y*5.),0.))+.42*(noise(wood*vec2(3.,58.))-.5));
     c*=.47+.53*smoothstep(.0,.065,min(row,1.-row));
+    // Warm light bounced from the lawn keeps shaded timber from turning grey.
+    EMISSION=c*vec3(.34,.17,.06);
    }
   }else if(k>=17){
    // Soft pile and petals scatter light through their thin backs.
