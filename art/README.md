@@ -31,7 +31,7 @@ blender -b art/Village.blend --python-exit-code 1 -P art/export.py
 blender -b --factory-startup --python-exit-code 1 -P art/village.py
 ```
 
-Material names read HEX_FINISH. The number selects a finish in game/models/paint.gdshader. Finishes 13 and 14 are the fountain pool and jets, drawn by game/models/fountain.gdshader. The models go to game/models/riverbend/. The square itself is built in the game by game/terrain/plaza.gd.
+Material names read HEX_FINISH. The number selects a finish in game/models/paint.gdshader. Finishes 13 and 14 are the fountain pool and jets, drawn by game/models/fountain.gdshader. The models go to game/models/riverbend/. Export also merges each model into one thinned mesh named shadow_0, which the game uses only for shadows. It is made on export and is not stored in the Blender file. The square itself is built in the game by game/terrain/plaza.gd.
 
 ## Verify
 

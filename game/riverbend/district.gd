@@ -186,24 +186,26 @@ func solid(title:String,at:Vector3,size:Vector3)->StaticBody3D:
 	body.add_child(shape)
 	return body
 
-const AWNING:=["ffe4c2","ea6d58","8fa06e","fff0da","f2a33e"]
-
-# Finished art from art/Village.blend. Material names read HEX_FINISH.
+# Finished art from art/Village.blend. Material names read HEX_FINISH. A merged,
+# thinned copy named shadow_0 casts every shadow, so the detail is drawn once.
 func model(parent:Node3D,title:String)->Array:
 	var scene:Node3D=load("res://models/riverbend/%s.glb"%title).instantiate()
 	parent.add_child(scene)
-	var meshes:=scene.find_children("*","MeshInstance3D",true,false)
-	for node in meshes:
+	var meshes:=[]
+	for node in scene.find_children("*","MeshInstance3D",true,false):
 		var code:PackedStringArray=node.mesh.surface_get_material(0).resource_name.split("_")
+		if code[0]=="shadow":
+			node.material_override=paint("ffffff")
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			continue
+		meshes.append(node)
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if int(code[1]) in [13,14]:
 			node.material_override=ShaderMaterial.new()
 			node.material_override.shader=preload("res://models/fountain.gdshader")
 			node.material_override.set_shader_parameter("jet",int(code[1])==14)
-			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			continue
 		node.material_override=paint(code[0],int(code[1]))
-		# Goods under the awning stay sunlit, as in the study.
-		if code[0] in AWNING:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return meshes
 
 func barrier(body:StaticBody3D,at:Vector3,size:Vector3,tilt:=0.):
@@ -327,6 +329,16 @@ func fountain(camera):
 	camera.register_obstacle(body,model(body,"fountain"),false)
 
 
+# Lighting is paid per pixel. Large windows draw the village at about 1280 x 720
+# and sharpen it up to size. Menus and speech keep the full resolution.
+const PIXELS:=1280.*720.
+func fit_window():
+	var view:=get_viewport()
+	var size:=Vector2(get_window().size)
+	view.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR
+	view.fsr_sharpness=.7
+	view.scaling_3d_scale=clampf(sqrt(PIXELS/maxf(size.x*size.y,1.)),.5,1.)
+
 # The village studies show crisp midday air. Keep this grade off the main island.
 func clear_air(world):
 	world.get_node("WorldSettings").haze=.25
@@ -352,6 +364,11 @@ func furnish(world):
 	barrier(board,Vector3(-.38,.22,.55),Vector3(1.64,.44,.44))
 	camera.register_obstacle(board,model(board,"notice_board"),false)
 	clear_air(world)
+	# Nothing past the far shore needs a shadow. A shorter range also sharpens near ones.
+	world.get_node("Sun").directional_shadow_max_distance=60.
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	fit_window()
+	get_viewport().size_changed.connect(fit_window)
 	var deck:=Node3D.new()
 	add_child(deck)
 	for i in 27:

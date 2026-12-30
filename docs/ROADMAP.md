@@ -27,7 +27,7 @@ The layout is playable in its own scene, game/riverbend/riverbend.tscn. Open it 
 - **Checked.** The clock tower shows from the bridge and square. Festival space stays open beside the offset fountain. Streets are 3 m wide and the ramps and lane 3.6 m. Rabbit reaches every door and stall. The loop survives losing either hill route, undo and reload.
 - **Playable.** Town hall, peach stall, flower cart, notice board, bakery, tailor, squirrel fountain and ring-laid square, modelled from the [village studies](../references/drafts/village/README.md). [Art review](../references/reviews/riverbend-art.html).
 - **Next.** Replace the remaining blocks: the four Lantern Lane homes.
-- **Open.** The new bank lacks foam and rocks, and the horizon bend warps deep buildings. No cart exists yet, so only widths were checked. The high view in front of the shops can drop below 60 frames a second on an M1 Pro.
+- **Open.** The new bank lacks foam and rocks, and the horizon bend warps deep buildings. No cart exists yet, so only widths were checked.
 
 The studies are proposals. Additional biome studies are concepts, not playable districts.
 
